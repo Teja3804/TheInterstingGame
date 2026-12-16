@@ -147,6 +147,7 @@ Everything tunable is in `config/`:
 | `risk.yaml` | Risk limits, example portfolio sizes, stop / target / holding rules, cost estimates, analysis settings |
 | `paper.yaml` | Paper account: capital, weekly target line, holdings and cash rules, risk triggers, strategy choice, AI review |
 | `council.yaml` | Review council: free models and backups, rounds, Codex settings, files never sent |
+| `strategy_lab.yaml` | Daily strategy lab: market, held-back sessions, allowed rule families and ranges, limits |
 
 Optional environment variables are listed in `.env.example` (`STI_DATABASE_URL`,
 `STI_CONFIG_DIR`, `STI_CORS_ORIGINS`). Never commit `.env`.
@@ -221,6 +222,11 @@ cd backend
 python -m app.council start "question" --context ../config/scoring.yaml
 ```
 
+**Daily strategy lab (India):** every weekday a GitHub job has free models propose rule
+ideas for the Indian watchlist, backtests them on the development period, has the models
+review the results, and saves the day to the `research` branch; a Claude scheduled task
+judges it and promotes ideas to PAPER tracking. See [docs/STRATEGY_LAB.md](docs/STRATEGY_LAB.md).
+
 Optional environment variable: `OPENROUTER_API_KEY` (free key, $0 limit), or put it in
 `~/.config/council/.env`. Never in the repository.
 
@@ -232,9 +238,11 @@ backend/app/providers/   MarketDataProvider interface + YFinanceProvider
 backend/app/services/    ingestion, calendars, analysis, research (the three screens)
 backend/app/api/         FastAPI routes
 backend/app/council/     review council (other AI models debate, Claude judges)
+backend/app/lab/         daily strategy lab for the Indian watchlist
 backend/tests/           unit tests, synthetic fixtures, integration tests
 frontend/                React + TypeScript dashboard (display only)
 config/                  YAML settings
 docs/STATUS.md           progress, verification, limitations, next steps
 docs/COUNCIL.md          how to run the review council
+docs/STRATEGY_LAB.md     the daily strategy lab and its judge
 ```

@@ -1,0 +1,312 @@
+"""Strategy lab tests on SYNTHETIC price series (generated here, labelled synthetic). No network."""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import math
+import random
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from app.core.backtest import Execution
+from app.council.clients import Reply
+from app.lab.config import LabConfig, load_lab_config
+from app.lab.daily import record_judgement, run_day, verify_day
+from app.lab.evaluate import Universe, evaluate
+from app.lab.ledger import Ledger, LedgerError
+from app.lab.specs import (
+    BASELINE,
+    Idea,
+    IdeaError,
+    extract_proposals,
+    parse_votes,
+    signals,
+    validate,
+)
+
+
+@pytest.fixture(scope="module")
+def lab() -> LabConfig:
+    return load_lab_config()
+
+
+def synthetic_frame(seed: int, sessions: int = 600) -> pd.DataFrame:
+    """SYNTHETIC: trending random walk with cycles, so every family produces trades."""
+    rng = np.random.default_rng(seed)
+    days = [d.date() for d in pd.bdate_range("2022-01-03", periods=sessions)]
+    steps = rng.normal(0.0004, 0.015, sessions) + 0.01 * np.sin(np.arange(sessions) / 9)
+    close = 100 * np.exp(np.cumsum(steps))
+    frame = pd.DataFrame(index=pd.Index(days, dtype=object))
+    frame["close"] = close
+    frame["open"] = np.r_[close[0], close[:-1]]
+    frame["high"] = np.maximum(frame["open"], frame["close"]) * 1.01
+    frame["low"] = np.minimum(frame["open"], frame["close"]) * 0.99
+    frame["atr"] = frame["close"] * 0.02
+    frame["score"] = 50 + 40 * np.sin(np.arange(sessions) / 15)
+    frame["rejected"] = False
+    return frame
+
+
+@pytest.fixture()
+def universe() -> Universe:
+    frames = {f"S{i}.NS": synthetic_frame(i) for i in range(4)}
+    index = next(iter(frames.values())).index
+    labels = ["Bullish" if (i // 60) % 2 == 0 else "Bearish" for i in range(len(index))]
+    return Universe(
+        market="IN",
+        frames=frames,
+        regime=pd.Series(labels, index=index),
+        execution=Execution(2.0, 2.0, 21, 8.0, 20.0),
+        risk_pct=0.5,
+        slots=4,
+        buy=70,
+        exit_below=45,
+    )
+
+
+# ---------- validation and parsing ----------
+
+
+def test_valid_idea_and_canonical_key(lab: LabConfig) -> None:
+    a = validate(
+        {
+            "family": "breakout",
+            "params": {"leave": 20, "enter": 55},
+            "filters": {"regime": "not_bearish"},
+        },
+        lab,
+    )
+    b = validate(
+        {"family": "breakout", "params": {"enter": 55.0, "leave": 20.0}, "regime": "not_bearish"},
+        lab,
+    )
+    assert a.key == b.key == "breakout(enter=55,leave=20)|regime=not_bearish|min_score=-"
+    assert (
+        validate({"family": "macd_cross", "params": {}, "filters": {"min_score": 0}}, lab).min_score
+        is None
+    )
+
+
+@pytest.mark.parametrize(
+    ("raw", "message"),
+    [
+        ({"family": "rm -rf", "params": {}}, "unknown family"),
+        ({"family": "breakout", "params": {"enter": 500, "leave": 10}}, "outside"),
+        ({"family": "breakout", "params": {"enter": 20.5, "leave": 10}}, "whole number"),
+        ({"family": "breakout", "params": {"enter": 20}}, "missing"),
+        (
+            {"family": "breakout", "params": {"enter": 20, "leave": 10, "code": 1}},
+            "unknown parameter",
+        ),
+        ({"family": "breakout", "params": {"enter": True, "leave": 10}}, "number"),
+        ({"family": "score_model", "params": {"buy": 60, "exit_below": 60}}, "lower than buy"),
+        ({"family": "macd_cross", "params": {}, "filters": {"regime": "moon"}}, "regime"),
+        ({"family": "macd_cross", "params": {}, "filters": {"min_score": 95}}, "outside"),
+        ("not an object", "object"),
+    ],
+)
+def test_invalid_ideas_are_rejected(lab: LabConfig, raw: Any, message: str) -> None:
+    with pytest.raises(IdeaError, match=message):
+        validate(raw, lab)
+
+
+def test_extract_proposals_from_fenced_json() -> None:
+    text = (
+        'Idea one\n```json\n{"family": "macd_cross", "params": {}}\n```\n'
+        "bad\n```json\n{not json}\n```\n"
+        '```\n[{"family": "sma_trend", "params": {"window": 30}}]\n```\n'
+        '```json\n{"ideas": [{"family": "x"}]}\n```'
+    )
+    found = extract_proposals(text)
+    assert [f["family"] for f in found] == ["macd_cross", "sma_trend", "x"]
+
+
+def test_votes_use_last_line_known_ids_and_limit() -> None:
+    text = "PROMOTE: T0001\n...\n**PROMOTE:** T0002, T0003, T0009, T0004"
+    assert parse_votes(text, {"T0002", "T0003", "T0004"}, 2) == ["T0002", "T0003"]
+    assert parse_votes("PROMOTE: none", {"T0001"}, 2) == []
+    assert parse_votes("no vote line", {"T0001"}, 2) == []
+
+
+# ---------- signals and evaluation ----------
+
+
+def test_filters_restrict_entries(universe: Universe) -> None:
+    frame = universe.frames["S0.NS"].copy()
+    frame.loc[frame.index[:200], "rejected"] = True
+    plain, _ = signals(Idea("sma_trend", {"window": 10.0}), frame, universe.regime, 70, 45)
+    bullish, _ = signals(
+        Idea("sma_trend", {"window": 10.0}, "bullish_only"), frame, universe.regime, 70, 45
+    )
+    scored, _ = signals(
+        Idea("sma_trend", {"window": 10.0}, "any", 60.0), frame, universe.regime, 70, 45
+    )
+    assert not plain.iloc[:200].any() and plain.sum() > 0
+    assert bullish.sum() < plain.sum()
+    assert (universe.regime.reindex(frame.index)[bullish] == "Bullish").all()
+    assert (frame["score"][scored] >= 60).all()
+
+
+def test_dev_end_holds_back_newest_sessions(universe: Universe) -> None:
+    index = universe.frames["S0.NS"].index
+    assert universe.dev_end(100) == index[-101]
+    assert universe.dev_end(0) == index[-1]
+    with pytest.raises(ValueError):
+        universe.dev_end(10_000)
+
+
+def test_development_results_never_use_held_back_sessions(universe: Universe) -> None:
+    end = universe.dev_end(150)
+    dev = evaluate(Idea("sma_trend", {"window": 10.0}), universe, end=end)
+    assert dev["trades"] > 0
+    assert all(int(year) <= end.year for year in dev["expectancy_by_year"])
+    full = evaluate(Idea("sma_trend", {"window": 10.0}), universe)
+    assert full["trades"] > dev["trades"]
+
+
+def test_paper_results_only_count_signals_after_freeze(universe: Universe) -> None:
+    freeze = universe.dev_end(150)
+    paper = evaluate(BASELINE, universe, after=freeze)
+    every = evaluate(BASELINE, universe)
+    assert 0 < paper["trades"] < every["trades"]
+
+
+def test_top3_share_and_limits_are_reported(universe: Universe) -> None:
+    result = evaluate(Idea("macd_cross", {}), universe)
+    assert result["with_limits"]["slots"] == 4
+    assert result["symbols_traded"] == 4
+    share = result["top3_profit_share"]
+    assert share is None or 0 < share <= 1
+
+
+# ---------- a full lab day with fake members ----------
+
+
+class FakeMember:
+    def __init__(self, name: str, answers: list[str | None]) -> None:
+        self.name = name
+        self.answers = answers
+        self.prompts: list[str] = []
+
+    def ask(self, prompt: str) -> Reply:
+        self.prompts.append(prompt)
+        text = self.answers[min(len(self.prompts), len(self.answers)) - 1]
+        return Reply(text, None if text else "busy", 0.1)
+
+
+def idea_json(family: str, params: dict[str, Any], **filters: Any) -> str:
+    return (
+        "```json\n"
+        + json.dumps({"family": family, "params": params, "filters": filters, "hypothesis": "h"})
+        + "\n```"
+    )
+
+
+def test_full_lab_day_then_judge(tmp_path: Path, lab: LabConfig, universe: Universe) -> None:
+    a = FakeMember(
+        "openrouter/a:free",
+        [
+            idea_json("sma_trend", {"window": 30})
+            + idea_json("breakout", {"enter": 40, "leave": 15}, regime="not_bearish"),
+            "fine\nPROMOTE: T0001",
+        ],
+    )
+    b = FakeMember(
+        "openrouter/b:free",
+        [
+            idea_json("sma_trend", {"window": 30})
+            + idea_json("breakout", {"enter": 999, "leave": 1}),
+            "PROMOTE: T0001, T0002",
+        ],
+    )
+    busy = FakeMember("openrouter/c:free", [None])
+    backup = FakeMember(
+        "openrouter/d:free", [idea_json("macd_cross", {}, min_score=55), "PROMOTE: none"]
+    )
+    record = run_day(
+        tmp_path, "2026-12-15", lab, universe, [a, b, busy], [backup], rng=random.Random(1)
+    )
+
+    assert [i["id"] for i in record["new_ideas"]] == ["T0001", "T0002", "T0003"]
+    reasons = " ".join(r["reason"] for r in record["rejected_proposals"])
+    assert "already tried" in reasons and "outside" in reasons
+    assert record["tally"] == {"T0001": 2, "T0002": 1}
+    seats = json.loads(
+        (tmp_path / "days" / "2026-12-15" / "seats.json").read_text(encoding="utf-8")
+    )
+    assert any("seat tried openrouter/d:free" in n for n in seats["notes"])
+    assert record["seat_changes"] == 1
+    assert "max_tokens" not in a.prompts[0] and "Allowed families" in a.prompts[0]
+    assert "PROMOTE:" in a.prompts[1] and "T0003" in a.prompts[1]
+    # Proposals carry no model names; the label map is kept separately.
+    report = (tmp_path / "days" / "2026-12-15" / "report.md").read_text(encoding="utf-8")
+    assert "openrouter/" not in report and "Awaiting the judge" in report
+
+    with pytest.raises(LedgerError, match="already ran"):
+        run_day(tmp_path, "2026-12-15", lab, universe, [a, b], [])
+
+    assert verify_day(tmp_path, "2026-12-15", universe) == []
+
+    labels = json.loads(
+        (tmp_path / "days" / "2026-12-15" / "labels.json").read_text(encoding="utf-8")
+    )
+    verdict = {
+        "verdict": "Promote T0001 to paper tracking.",
+        "promote": ["T0001"],
+        "retire": ["T0003"],
+        "ratings": {labels["openrouter/a:free"]: {"score": 4}},
+        "bench": ["openrouter/b:free"],
+    }
+    ledger = record_judgement(tmp_path, "2026-12-15", verdict, lab.max_paper_ideas)
+    assert [t["id"] for t in ledger.by_status("paper")] == ["T0001"]
+    assert ledger.get("T0001")["frozen_at"] == record["data_last_candle"]
+    assert ledger.get("T0003")["status"] == "retired"
+    assert ledger.benched == ["openrouter/b:free"]
+    assert ledger.scorecard["openrouter/a:free"]["average_score"] == 4
+    report = (tmp_path / "days" / "2026-12-15" / "report.md").read_text(encoding="utf-8")
+    assert "Promote T0001" in report and "openrouter/a:free" in report
+    with pytest.raises(LedgerError, match="already judged"):
+        record_judgement(tmp_path, "2026-12-15", verdict, lab.max_paper_ideas)
+
+    # Next day: the paper idea is simulated forward from its freeze date.
+    a2 = FakeMember(
+        "openrouter/a:free",
+        [idea_json("dip_in_uptrend", {"enter_below": 8, "exit_window": 5}), "PROMOTE: none"],
+    )
+    d2 = FakeMember("openrouter/d:free", [idea_json("sma_trend", {"window": 20}), "PROMOTE: none"])
+    day2 = run_day(tmp_path, "2026-12-16", lab, universe, [a2, d2], [])
+    assert [p["id"] for p in day2["paper"]] == ["T0001"]
+    assert day2["paper"][0]["paper"]["trades"] == 0  # nothing after the last candle yet
+    assert "T0001" in a2.prompts[0]
+
+
+def test_promotion_limits(tmp_path: Path) -> None:
+    ledger = Ledger()
+    for n in range(3):
+        ledger.add_trial(f"k{n}", {}, "m", "d", "e", {"expectancy_r": 0.1}, 0.05)
+    ledger.promote("T0001", "2026-01-01", 1)
+    with pytest.raises(LedgerError, match="already 1 paper"):
+        ledger.promote("T0002", "2026-01-01", 1)
+    with pytest.raises(LedgerError, match="only tested"):
+        ledger.promote("T0001", "2026-01-01", 5)
+    with pytest.raises(LedgerError, match="already tried"):
+        ledger.add_trial("k0", {}, "m", "d", "e", {}, None)
+    assert math.isclose(ledger.get("T0002")["edge_vs_baseline_r"], 0.05)
+    ledger.save(tmp_path)
+    assert Ledger.load(tmp_path).get("T0001")["status"] == "paper"
+
+
+def test_judge_rejects_unknown_labels(tmp_path: Path, lab: LabConfig, universe: Universe) -> None:
+    a = FakeMember("openrouter/a:free", [idea_json("macd_cross", {}), "PROMOTE: none"])
+    b = FakeMember("openrouter/b:free", ["no ideas today", "PROMOTE: none"])
+    run_day(tmp_path, "2026-12-15", lab, universe, [a, b], [])
+    with pytest.raises(LedgerError, match="no member labelled"):
+        record_judgement(
+            tmp_path, "2026-12-15", {"verdict": "x", "ratings": {"Z": {"score": 3}}}, 8
+        )
+    assert dt.date.fromisoformat("2026-12-15")

@@ -1,0 +1,78 @@
+name: Strategy lab
+
+# Daily research on the Indian watchlist (docs/STRATEGY_LAB.md): free OpenRouter models
+# propose rule ideas, the project's code backtests them on the development period, the
+# models review the results, and the run is saved to the `research` branch for the Claude
+# judge. BACKTEST and PAPER results only; nothing here places trades.
+
+on:
+  schedule:
+    # 12:23 UTC = 17:53 IST on weekdays, after the Indian close and the post-close data refresh.
+    - cron: "23 12 * * 1-5"
+  workflow_dispatch:
+  push:
+    branches: [council]
+    paths:
+      - .github/workflows/strategy-lab.yml
+
+permissions:
+  contents: write # push results to the research branch
+
+concurrency:
+  group: strategy-lab
+  cancel-in-progress: false
+
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Restore the price database from the market-data branch
+        run: |
+          mkdir -p data
+          git fetch --depth=1 origin market-data
+          git show FETCH_HEAD:market.db > data/market.db
+          echo "restored $(du -h data/market.db | cut -f1) database"
+
+      - name: Check out the research branch (created on the first run)
+        run: |
+          remote="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          if git ls-remote --exit-code --heads origin research >/dev/null; then
+            git clone -q --depth 20 --branch research "$remote" research-state
+          else
+            mkdir research-state
+            git -C research-state init -q -b research
+            git -C research-state remote add origin "$remote"
+          fi
+
+      - run: pip install -e ./backend
+
+      - name: Run today's lab
+        working-directory: backend
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: python -m app.lab daily --state ../research-state
+
+      - name: Save results to the research branch
+        working-directory: research-state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing new to save"
+            exit 0
+          fi
+          git commit -q -m "Lab run $(date -u +%FT%TZ) from ${GITHUB_REF_NAME}"
+          for attempt in 1 2 3; do
+            if git push -q origin research; then exit 0; fi
+            git pull -q --rebase origin research || true
+          done
+          exit 1

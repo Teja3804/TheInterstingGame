@@ -1,6 +1,7 @@
 # Status
 
-Last updated: 2026-12-15 (US time). Branch: `paper-trading` (built on `council`, not merged).
+Last updated: 2026-12-15 evening (US time). Branch: `paper-trading` (PR #6), now up to date
+with `main` after PR #5 (review council and daily strategy lab) was merged.
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
 
@@ -78,6 +79,54 @@ Written but not run or not checked:
 - The paper step has not run on GitHub Actions yet; it starts after `paper-trading` is merged.
 - The AI review has not called a real model (no key in this session); only a fake reviewer.
 - The account will open at the first run after merging, not on 15 Dec.
+
+## 2026-12-15: daily strategy lab for the Indian watchlist (branch `council`)
+
+Asked for: run the council on GitHub so it keeps trying new strategies daily, only for the
+selected Indian stocks. Chosen with you: a Claude scheduled task judges each day; ChatGPT is
+left out of the daily runs (its sign-in would have to be stored on GitHub); reports are
+public on a `research` branch; the free OpenRouter key goes in a GitHub secret. See
+`docs/STRATEGY_LAB.md`.
+
+- `backend/app/lab/` (`python -m app.lab daily|verify|judge|status`): free models propose
+  ideas as data only (a family from the existing strategy catalogue, numbers inside
+  `config/strategy_lab.yaml` ranges, optional Nifty-regime and score filters); the code
+  backtests each on the development period with the newest 250 sessions held back; every
+  idea ever tried is counted in `ledger.json`; members review and vote; the judge promotes
+  ideas to PAPER tracking (simulated forward from the freeze date), retires them, rates
+  members and benches models. Model names are kept out of the report for blind judging.
+- `.github/workflows/strategy-lab.yml`: weekdays 12:23 UTC, saves to the `research` branch.
+- Claude scheduled task "Strategy lab judge (India)": weekdays 13:47 UTC, runs without
+  per-run approval; verifies the backtests, records the verdict, pushes it.
+- Council model order changed: GLM 5.3 and Gemma 4 31B (always rate-limited on 2026-12-15)
+  are now backups.
+
+Verified by running:
+
+- Backend: 230 tests pass (21 new lab tests on synthetic series: validation, parsing,
+  filters, development cut-off, paper-after-freeze, a full day with fake members, judging,
+  verify); `ruff`, `ruff format --check`, `mypy --strict` clean.
+- One live lab day in this cloud session on the real database (latest candle 2026-12-15):
+  three free models proposed 6 valid ideas, all backtested; every idea did worse than the
+  current scoring model on the development period (BACKTEST: current model +0.063R over 409
+  trades; ideas from -0.067R to +0.026R), and every member voted to promote none.
+
+- On GitHub Actions (push to `council`, 2026-12-16 02:40 UTC, run 49703479114): the lab
+  ran with the `OPENROUTER_API_KEY` secret, backtested 5 new ideas (one duplicate proposal
+  refused), all below the current model (BACKTEST: -0.119R to -0.044R vs current), every
+  member voted none, and the day was pushed to the new `research` branch. `verify` in this
+  session reproduced every result.
+
+Written but not run or not checked:
+
+- The daily schedule: GitHub runs it only from `main`, so it starts after the merge.
+- The scheduled judge's first run (2026-12-16 13:47 UTC) will judge the 2026-12-15 day.
+- PAPER tracking has no promoted idea yet, so its forward results are untested on real data
+  (covered by unit tests only).
+
+Deviation to know about: the `research` branch holds generated BACKTEST and PAPER results,
+which INSTRUCTIONS.md rule A7 keeps out of code branches. Like `market-data`, it is a
+separate data branch, chosen with you, and never merged into code.
 
 ## 2026-12-15: review council (branch `council`)
 
@@ -302,12 +351,14 @@ a second price source for cross-checking, tuning or validating the score weights
 
 ## Next steps (only when asked)
 
-00. Paper trading: merge `council` and `paper-trading`; optionally add the
-    `OPENROUTER_API_KEY` repository secret; watch the first weeks. The backtest above says the
-    rules lose money in a flat market while forced 75%+ invested: decide whether to keep the
-    25% cash limit, and test any change on walk-forward data, not on this year.
+00. Paper trading: merge PR #6. Optionally keep the `OPENROUTER_API_KEY` secret (the paper
+    page's AI review shares the key's 50 free requests a day with the lab and councils). Watch
+    the first weeks. The backtest above says the rules lose money in a flat market while forced
+    75%+ invested: decide whether to keep the 25% cash limit, and test any change on
+    walk-forward data, not on this year.
 
-0. Review council: merge the `council` branch. Before the score weights are tuned, build
+0. Strategy lab (PR #5, merged): confirm the first scheduled run and the judge's verdict on
+   the `research` branch. Review council: before the score weights are tuned, build
    the measurement pieces the council's verdict lists (daily portfolio returns, block
    bootstrap, score-based tie-breaks, ranking report) and fix the same-day slot timing.
 1. One-time setup (README): make the repository public, set Pages to GitHub Actions, merge

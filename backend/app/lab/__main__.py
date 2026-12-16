@@ -1,0 +1,152 @@
+"""Daily strategy lab for the Indian watchlist.
+
+    python -m app.lab daily  --state DIR            free models propose, code backtests, review
+    python -m app.lab verify --state DIR --day D    re-run that day's backtests (for the judge)
+    python -m app.lab judge  --state DIR --day D --file VERDICT.json
+    python -m app.lab status --state DIR
+
+DIR is a checkout of the `research` branch. Results are BACKTEST or PAPER; nothing trades.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from app.council.clients import OpenRouterAccount, OpenRouterParticipant, load_api_key
+from app.council.config import load_council_config
+from app.council.protocol import plan_free_seats
+from app.lab.config import load_lab_config
+from app.lab.daily import DAYS_DIR, record_judgement, run_day, verify_day
+from app.lab.data import load_universe
+from app.lab.ledger import Ledger, LedgerError
+
+README = """# Strategy lab results (research branch)
+
+Written by the daily GitHub job `strategy-lab.yml` and judged by a Claude scheduled task.
+Research only: **BACKTEST** results use the development period (the newest sessions are held
+back), **PAPER** results are simulated forward from the date an idea was frozen. Nothing is
+advice and nothing is traded. See docs/STRATEGY_LAB.md on the main branch.
+
+- `ledger.json`: every idea ever tried, its results, paper ideas, member ratings, benched models
+- `days/<date>/report.md`: that day's report and the judge's verdict
+"""
+
+
+def cmd_daily(state: Path, day: str | None) -> int:
+    lab, council = load_lab_config(), load_council_config()
+    universe = load_universe(lab.market)
+    day = day or universe.last_date().isoformat()
+    if (state / DAYS_DIR / day / "day.json").exists():
+        print(f"The lab already ran for the {day} candle; nothing to do.")
+        return 0
+    key = load_api_key(council.openrouter)
+    if key is None:
+        print(f"No OpenRouter key ({council.openrouter.api_key_env}); cannot run.", file=sys.stderr)
+        return 1
+    ledger = Ledger.load(state)
+    account = OpenRouterAccount(council.openrouter, key)
+    live = account.free_models()
+    benched = list(council.openrouter.benched) + ledger.benched
+    plan = plan_free_seats(
+        council.openrouter.preferred_models,
+        benched,
+        live,
+        council.openrouter.seats,
+        account.free_requests_remaining(),
+        council.openrouter.daily_reserve,
+        rounds=2,
+    )
+    if len(plan.models) < 2:
+        print(
+            "Fewer than two free models available today: " + "; ".join(plan.notes), file=sys.stderr
+        )
+        return 1
+    members = [OpenRouterParticipant(m, council.openrouter, key) for m in plan.models]
+    spare = [
+        m
+        for m in council.openrouter.preferred_models
+        if m in live and m not in benched and m not in plan.models and m.endswith(":free")
+    ]
+    backups = [OpenRouterParticipant(m, council.openrouter, key) for m in spare]
+    print(f"Lab for the {day} candle with {len(members)} free models; this takes a few minutes.")
+    record = run_day(state, day, lab, universe, members, backups, plan.notes)
+    print(
+        f"{len(record['new_ideas'])} new idea(s) backtested, {len(record['rejected_proposals'])} "
+        f"rejected, {len(record['paper'])} paper idea(s) updated; {record['trials_total']} tried in total."
+    )
+    return 0
+
+
+def cmd_verify(state: Path, day: str) -> int:
+    lab = load_lab_config()
+    problems = verify_day(state, day, load_universe(lab.market))
+    if problems:
+        print("Results moved on re-run:\n" + "\n".join(f"  {p}" for p in problems))
+        return 3
+    print(f"All {day} backtests reproduce on the current data.")
+    return 0
+
+
+def cmd_judge(state: Path, day: str, file: Path) -> int:
+    lab = load_lab_config()
+    verdict = json.loads(file.read_text(encoding="utf-8"))
+    ledger = record_judgement(state, day, verdict, lab.max_paper_ideas)
+    print(
+        f"Verdict recorded for {day}. Paper ideas now: {[t['id'] for t in ledger.by_status('paper')]}"
+    )
+    return 0
+
+
+def cmd_status(state: Path) -> int:
+    ledger = Ledger.load(state)
+    print(
+        f"Days run: {len(ledger.days)}; ideas tried: {len(ledger.trials)}; invalid proposals: {ledger.invalid_proposals}"
+    )
+    for status in ("paper", "tested", "retired"):
+        print(f"{status}: {[t['id'] for t in ledger.by_status(status)]}")
+    print(f"Benched models: {ledger.benched or 'none'}")
+    for name, card in sorted(ledger.scorecard.items(), key=lambda x: -x[1].get("average_score", 0)):
+        print(f"  {name}: average {card.get('average_score')} over {int(card['councils'])} day(s)")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="python -m app.lab", description="Daily strategy lab (India)."
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("daily", "verify", "judge", "status"):
+        cmd = sub.add_parser(name)
+        cmd.add_argument(
+            "--state", required=True, type=Path, help="checkout of the research branch"
+        )
+        if name in ("verify", "judge"):
+            cmd.add_argument("--day", required=True)
+        if name == "daily":
+            cmd.add_argument("--day", help="defaults to the latest candle date")
+        if name == "judge":
+            cmd.add_argument("--file", required=True, type=Path)
+    args = parser.parse_args(argv)
+    state: Path = args.state
+    state.mkdir(parents=True, exist_ok=True)
+    readme = state / "README.md"
+    if not readme.exists():
+        readme.write_text(README, encoding="utf-8")
+    try:
+        if args.command == "daily":
+            return cmd_daily(state, args.day)
+        if args.command == "verify":
+            return cmd_verify(state, args.day)
+        if args.command == "judge":
+            return cmd_judge(state, args.day, args.file)
+        return cmd_status(state)
+    except LedgerError as exc:
+        print(f"lab: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
