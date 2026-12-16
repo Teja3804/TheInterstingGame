@@ -194,6 +194,57 @@ class RiskConfig(BaseModel):
     analysis: AnalysisConfig
 
 
+class PaperTargetConfig(BaseModel):
+    per_week: float = Field(default=50000, gt=0)
+
+
+class PaperAllocationConfig(BaseModel):
+    min_positions: int = Field(default=5, ge=1)
+    max_positions: int = Field(default=10, ge=1)
+    min_weight_pct: float = Field(default=10.0, gt=0)
+    max_weight_pct: float = Field(default=20.0, gt=0)
+    trim_above_pct: float = Field(default=20.0, gt=0)
+    trim_to_pct: float = Field(default=18.0, gt=0)
+    max_cash_pct: float = Field(default=25.0, ge=0)
+    max_sector_pct: float = Field(default=40.0, gt=0)
+    risk_per_position_pct: float = Field(default=0.75, gt=0)
+
+
+class PaperRiskConfig(BaseModel):
+    defensive_regimes: list[str] = Field(default_factory=lambda: ["Bearish", "Uncertain"])
+    defensive_drawdown_pct: float = Field(default=6.0, gt=0)
+    drawdown_window_sessions: int = Field(default=20, ge=1)
+    normal_invested_pct: float = Field(default=90.0, gt=0, le=100)
+
+
+class PaperStrategyConfig(BaseModel):
+    lookback_days: int = Field(default=365, gt=0)
+    min_trades: int = Field(default=30, ge=1)
+    switch_margin_r: float = Field(default=0.05, ge=0)
+    default: str = "score_model"
+    filler_min_score: float = Field(default=55, ge=0)
+
+
+class PaperAiReviewConfig(BaseModel):
+    enabled: bool = True
+    max_models_tried: int = Field(default=2, ge=1)
+
+
+class PaperConfig(BaseModel):
+    """The simulated (PAPER) account. See config/paper.yaml."""
+
+    market: str = "IN"
+    account_key: str = "IN-paper-50L"
+    start_capital: float = Field(default=5_000_000, gt=0)
+    inception: str | None = None
+    target: PaperTargetConfig = Field(default_factory=PaperTargetConfig)
+    allocation: PaperAllocationConfig = Field(default_factory=PaperAllocationConfig)
+    risk: PaperRiskConfig = Field(default_factory=PaperRiskConfig)
+    strategy: PaperStrategyConfig = Field(default_factory=PaperStrategyConfig)
+    backtest_preview_sessions: int = Field(default=250, ge=20)
+    ai_review: PaperAiReviewConfig = Field(default_factory=PaperAiReviewConfig)
+
+
 class Settings(BaseModel):
     scoring: ScoringConfig
     risk: RiskConfig
@@ -207,6 +258,9 @@ class Settings(BaseModel):
     api: ApiConfig
     markets: dict[str, MarketConfig]
     cors_origins: list[str]
+    paper: PaperConfig = Field(default_factory=PaperConfig)
+    # Markets that are fetched and shown. None = every market in watchlists.yaml.
+    enabled_markets: list[str] | None = None
 
     def market_of(self, symbol: str) -> str | None:
         """Market code a configured symbol belongs to, or None if it is not configured."""
@@ -238,7 +292,17 @@ def _read_yaml(path: Path) -> dict[str, Any]:
 def load_settings(config_dir: Path | None = None) -> Settings:
     directory = config_dir or Path(os.environ.get("STI_CONFIG_DIR", REPO_ROOT / "config"))
     raw = _read_yaml(directory / "settings.yaml")
-    raw["markets"] = _read_yaml(directory / "watchlists.yaml").get("markets", {})
+    markets = _read_yaml(directory / "watchlists.yaml").get("markets", {})
+    enabled = raw.get("enabled_markets")
+    if enabled is not None:
+        unknown = [code for code in enabled if code not in markets]
+        if unknown:
+            raise ValueError(f"enabled_markets names unknown markets: {unknown}")
+        # Disabled markets stay in watchlists.yaml but are not fetched, analysed or shown.
+        markets = {code: market for code, market in markets.items() if code in enabled}
+    raw["markets"] = markets
+    if (directory / "paper.yaml").is_file():
+        raw["paper"] = _read_yaml(directory / "paper.yaml")
     raw["scoring"] = _read_yaml(directory / "scoring.yaml")
     raw["risk"] = _read_yaml(directory / "risk.yaml")
 

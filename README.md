@@ -1,8 +1,12 @@
 # Short-Term Investment Intelligence
 
-A personal decision-support dashboard for short-term (5 to 30 day) trades in US and Indian
-equities. It has three screens:
+A personal decision-support dashboard for short-term (5 to 30 day) trades in Indian equities
+(US support is built but switched off: `enabled_markets` in `config/settings.yaml`). Screens:
 
+0. **Paper trading** (opens first): a simulated ₹50 lakh account that the rules trade on their
+   own, with live value against a ₹50,000-a-week target line, holdings with entry date and
+   price, stop, target, estimated date and time limit, trade history, the current strategy, the
+   risk level, a rules check and a one-year BACKTEST of the same rules. See below.
 1. **Stocks**: 20 US and 20 Indian stocks, each with price history, a rule-based suggestion,
    the reasoning behind it, a trade plan, and hold / exit / hedge advice for a position you record.
 2. **Risk analysis**: a backtest of the current strategy with chances, failure conditions and
@@ -14,7 +18,7 @@ equities. It has three screens:
   Indicators and suggestions use completed daily candles; the screens also show the latest
   delayed price with its own time.
 - **Runs in the browser.** A scheduled GitHub workflow fetches prices about every 15 minutes
-  while the US or Indian market is open and republishes the site on GitHub Pages. The site
+  while the Indian market is open and republishes the site on GitHub Pages. The site
   shows its last update time and warns when updates are late. Nothing runs on your computer.
 - Every performance number is a **BACKTEST**. A score is a ranking, not a probability.
 - Not financial advice. The stock lists are a configurable selection, not recommendations.
@@ -108,6 +112,29 @@ npm test && npm run lint && npm run typecheck
 
 CI (`.github/workflows/ci.yml`) runs all of the above except the integration tests on every push.
 
+## Paper trading
+
+A **PAPER** account (simulated money; nothing is ever sent to a broker), rules in
+`config/paper.yaml`, engine in `backend/app/core/paper.py`, service in
+`backend/app/services/paper.py`.
+
+- Starts with ₹50,00,000 on the first scheduled run after this is deployed. Decisions are made
+  at each session's close from completed daily candles and fill at the next open with estimated
+  slippage and costs; stops and targets are checked against the day's high and low.
+- 5 to 10 holdings. Each new position is 10% to 20% of the account (sized so a stop-out costs
+  about 0.75%); a holding above 20% is trimmed; a holding below 10% is not topped up (that would
+  be averaging down). Each close's decisions bring free cash to 25% or less: when the strategy
+  has too few signals, the best-scoring unrejected stocks are bought as labelled "fill-ins".
+- The strategy is re-chosen each week from the six on the Strategies screen (highest average net
+  R over the last year, using only trades closed by then). The risk level turns **Defensive**
+  when the Nifty regime is Bearish or Uncertain, or the account is 6% below its highest close of
+  the last 20 sessions: exposure is cut toward 75% and new positions use the 10% minimum.
+- With the `OPENROUTER_API_KEY` repository secret set, a free OpenRouter model writes a short
+  OPINION on each strategy or risk change. It never changes a decision.
+- `python -m app.paper` moves the account forward (the scheduled job runs it before exporting).
+  Processed sessions are never re-run. The account lives in the database on the `market-data`
+  branch; deleting that branch, or changing `account_key`, starts a new account.
+
 ## Configuration
 
 Everything tunable is in `config/`:
@@ -118,6 +145,7 @@ Everything tunable is in `config/`:
 | `settings.yaml` | Provider pacing and retries, cache times, close buffer, data-quality thresholds, quote checks, site update timing, indicator parameters |
 | `scoring.yaml` | Score weights, component scales, buy / watch / exit thresholds, rejection rules, regime rules |
 | `risk.yaml` | Risk limits, example portfolio sizes, stop / target / holding rules, cost estimates, analysis settings |
+| `paper.yaml` | Paper account: capital, weekly target line, holdings and cash rules, risk triggers, strategy choice, AI review |
 | `council.yaml` | Review council: free models and backups, rounds, Codex settings, files never sent |
 | `strategy_lab.yaml` | Daily strategy lab: market, held-back sessions, allowed rule families and ranges, limits |
 
@@ -139,6 +167,8 @@ Optional environment variables are listed in `.env.example` (`STI_DATABASE_URL`,
 | `GET /api/strategies` | Screen 3: BACKTEST strategy comparison |
 | `GET /api/quotes` | Latest stored delayed price per watchlist stock and benchmark |
 | `POST /api/quotes/refresh` | Fetch latest prices now (`{"markets": ["US"]}`, optional) |
+| `GET /api/paper` | Paper account: value, holdings, history, strategy, rules check, BACKTEST preview |
+| `POST /api/paper/update` | Move the paper account through completed sessions not yet processed |
 | `POST /api/ingest` | Manual refresh (`{"symbols": [...], "force": false}`, both optional) |
 
 ## How prices are handled
@@ -177,7 +207,8 @@ cp -r ../snapshot-data ../site/data                           # then host the `s
 See [`docs/STATUS.md`](docs/STATUS.md) for the full list. The main ones: all results are
 backtests on today's large companies (survivorship bias); earnings dates and news are not
 available, so event risk is not checked; costs are estimates; yfinance can break without notice;
-GitHub may start scheduled runs late; no alerts or paper trading yet.
+GitHub may start scheduled runs late; no alerts yet; the paper account's "live" value uses
+prices delayed by about 15 minutes plus the update interval.
 
 ## Review council (development aid)
 

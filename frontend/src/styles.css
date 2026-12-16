@@ -1301,3 +1301,70 @@ td.wrap {
     align-items: flex-start;
   }
 }
+
+/* Paper trading */
+.tag-paper {
+  background: #fdf1e6;
+  border-color: var(--in);
+  color: var(--in);
+  vertical-align: middle;
+}
+.page-head h1 .tag-paper {
+  font-size: 0.8rem;
+  margin-left: 0.4rem;
+}
+.paper-stats {
+  margin-bottom: 0.5rem;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin: 0 0 0.5rem;
+}
+.legend-key {
+  display: inline-block;
+  width: 1.4rem;
+  height: 3px;
+  border-radius: 2px;
+}
+.legend-dashed {
+  height: 0;
+  border-top: 2px dashed;
+  background: none;
+  margin-left: 0.6rem;
+}
+.split-even {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+}
+.paper-holdings td {
+  vertical-align: top;
+}
+.decisions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.decisions li {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+.decisions li:first-child {
+  border-top: 0;
+}
+.ai-review {
+  margin: 0.4rem 0 0;
+  padding: 0.4rem 0.6rem;
+  border-left: 3px solid var(--line);
+  background: #f6f8fa;
+  font-size: 0.9rem;
+}
+.paper-holdings td.num,
+.paper-holdings .sub {
+  white-space: nowrap;
+}

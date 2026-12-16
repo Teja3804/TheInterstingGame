@@ -3,7 +3,9 @@
 # Every run: restore the SQLite file from the `market-data` branch, fetch new completed
 # daily candles and the latest delayed price for every watchlist stock and benchmark (Yahoo
 # Finance via yfinance), export every screen as JSON, build the static dashboard, and save the
-# database back to `market-data` (public price data only: no positions, no secrets).
+# database back to `market-data` (public price data and the simulated PAPER account; no real
+# positions, no secrets). The paper account's state lives in that database, so deleting the
+# branch starts a new paper account.
 # Only runs on the default branch deploy the site; runs on other branches build and fetch only.
 #
 # Timing: GitHub's cron is best-effort (runs can be hours late or skipped), so on the default
@@ -80,6 +82,14 @@ jobs:
           echo "---- provider messages (last 40 lines) ----"
           tail -n 40 fetch-errors.log || true
 
+      - name: Move the paper account forward
+        working-directory: backend
+        env:
+          # Optional. Free OpenRouter models write a short second opinion on strategy and
+          # risk changes. Without the secret the page says the review is unavailable.
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: python -m app.paper
+
       - name: Export every screen as JSON
         working-directory: backend
         run: python -m app.export ../site-data --scheduled
@@ -105,7 +115,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f market.db fetch-report.txt quotes.json
-          git commit -q -m "Market data $(date -u +%FT%TZ) from ${GITHUB_REF_NAME}"
+          git commit -q -m "Market data and paper account $(date -u +%FT%TZ) from ${GITHUB_REF_NAME}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" market-data
 
   deploy:

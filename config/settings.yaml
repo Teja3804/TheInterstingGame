@@ -1,4 +1,8 @@
 # Tunable settings for Phase 1. Nothing here is market data.
+
+# Markets that are fetched, analysed and shown. The others stay in watchlists.yaml, so
+# adding a code back (for example [IN, US]) turns that market on again.
+enabled_markets: [IN]
 database:
   url: sqlite:///./data/market.db
 

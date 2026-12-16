@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { screens, SNAPSHOT, type StatusResponse } from "./api";
 import { formatInstant } from "./format";
 import { DataStatus } from "./pages/DataStatus";
+import { Paper } from "./pages/Paper";
 import { Risk } from "./pages/Risk";
 import { Stocks } from "./pages/Stocks";
 import { Strategies } from "./pages/Strategies";
@@ -9,6 +10,7 @@ import { updateIsLate } from "./siteStatus";
 import { useLoad } from "./useLoad";
 
 const VIEWS = [
+  ["paper", "Paper trading"],
   ["stocks", "Stocks"],
   ["risk", "Risk analysis"],
   ["strategies", "Strategies"],
@@ -24,7 +26,7 @@ export type MarketCode = (typeof MARKETS)[number][0];
 
 function viewFromHash(): View {
   const name = window.location.hash.replace("#", "");
-  return VIEWS.some(([key]) => key === name) ? (name as View) : "stocks";
+  return VIEWS.some(([key]) => key === name) ? (name as View) : "paper";
 }
 
 function SiteNote({ status, zone }: { status: StatusResponse | null; zone: string }) {
@@ -56,8 +58,16 @@ function SiteNote({ status, zone }: { status: StatusResponse | null; zone: strin
 
 export function App() {
   const [view, setView] = useState<View>(viewFromHash);
-  const [market, setMarket] = useState<MarketCode>("US");
+  const [chosen, setChosen] = useState<MarketCode>("IN");
   const status = useLoad(screens.status, "status");
+  // Only markets the backend serves (config/settings.yaml enabled_markets) can be chosen.
+  const served = MARKETS.filter(([code]) =>
+    status.data ? status.data.markets.some((m) => m.code === code) : code === "IN",
+  );
+  const market: MarketCode = served.some(([code]) => code === chosen)
+    ? chosen
+    : (served[0]?.[0] ?? "IN");
+  const setMarket = setChosen;
 
   useEffect(() => {
     const onHash = () => setView(viewFromHash());
@@ -89,28 +99,33 @@ export function App() {
               </button>
             ))}
           </nav>
-          <div className="market-switch" role="group" aria-label="Market">
-            {MARKETS.map(([code, label]) => (
-              <button
-                key={code}
-                type="button"
-                className={code === market ? `switch switch-${code} active` : `switch switch-${code}`}
-                aria-pressed={code === market}
-                onClick={() => setMarket(code)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          {served.length > 1 && (
+            <div className="market-switch" role="group" aria-label="Market">
+              {served.map(([code, label]) => (
+                <button
+                  key={code}
+                  type="button"
+                  className={
+                    code === market ? `switch switch-${code} active` : `switch switch-${code}`
+                  }
+                  aria-pressed={code === market}
+                  onClick={() => setMarket(code)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <p className="standing-note">
           <SiteNote status={status.data} zone={zone} />
           Prices are delayed data from Yahoo Finance (yfinance, unofficial); indicators and
-          suggestions use completed daily candles only. Decision support only, not financial
-          advice. This tool never places orders.
+          suggestions use completed daily candles only. Decision support only, not financial advice.
+          This tool never places orders.
         </p>
       </header>
       <main key={view} className="view">
+        {view === "paper" && <Paper />}
         {view === "stocks" && <Stocks market={market} />}
         {view === "risk" && <Risk market={market} />}
         {view === "strategies" && <Strategies market={market} />}

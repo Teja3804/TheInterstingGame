@@ -1,9 +1,84 @@
 # Status
 
-Last updated: 2026-12-15 evening (US time). Branch: `council` (review council and daily
-strategy lab; development aids).
+Last updated: 2026-12-15 evening (US time). Branch: `paper-trading` (PR #6), now up to date
+with `main` after PR #5 (review council and daily strategy lab) was merged.
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-15: India only, and a paper-trading page (branch `paper-trading`)
+
+Asked for: India only; a new page with a ₹50 lakh PAPER account averaging a ₹50,000-a-week
+target (a straight line, about 52% a year, not compounded), shown as a chart of account value
+against that line; live P/L; current strategy; 5 to 10 holdings, each 10% to 20%, cash at most
+25%; trade history; account value; entry date, price, target and estimated days per holding;
+picks driven by the strategies and the risk analysis, adjusting when risk warns.
+
+Decisions you made (asked first): the 10% to 20% limits apply when buying (a holding above 20%
+is trimmed; one below 10% is never topped up, because that is averaging down); the rules pick
+and size trades and AI models only write a second opinion; the target is tracked, never chased
+by sizing; US is hidden, not deleted.
+
+- **India only**: `enabled_markets: [IN]` in `config/settings.yaml`. US stays in
+  `watchlists.yaml` and is neither fetched nor shown; the market switch hides itself.
+- **Paper engine** (`app/core/paper.py`, pure): one completed session at a time, same execution
+  as the backtest simulator (close decisions, next-open fills, stops and targets on the day's
+  range, gaps fill at the open, costs and slippage from `risk.yaml`), plus splits and dividends.
+- **Allocation**: see the rules above. When the strategy has too few signals, the best-scoring
+  unrejected stocks are bought as labelled fill-ins to meet the holdings and cash rules; they
+  leave only by stop, target or time limit. A 40% sector cap applies, but yields to the holdings
+  and cash rules.
+- **Strategy**: re-chosen at the first session of each week from the six strategies (highest
+  average net R over the last 365 days, trades closed by then only, 30-trade minimum, 0.05 R
+  switching margin). Open holdings keep the exits of the strategy that bought them.
+- **Risk**: Defensive when the Nifty regime is Bearish or Uncertain, or the account is 6% below
+  its highest close of the last 20 sessions. Then exposure is cut toward 75% (the cash rule
+  stops it going lower) and new positions use the 10% minimum.
+- **Estimated days to target**: median sessions that the same strategy's past trades took to
+  reach their target (BACKTEST, last year); shown as a date next to the 21-session time limit.
+- **Service** (`app/services/paper.py`): state and append-only history in four new tables
+  (`paper_accounts`, `paper_fills`, `paper_days`, `paper_decisions`), stored with prices on the
+  `market-data` branch. A session is processed only when the held stocks and 80% of the list
+  have its candle. Processed sessions are never re-run. Live value uses the delayed quote when
+  it is newer than the last processed close.
+- **AI review**: with an `OPENROUTER_API_KEY` repository secret, a free OpenRouter model writes a
+  short OPINION on each strategy or risk change (one call per update at most). Without it the
+  page says so. It never changes a decision.
+- **Page** (opens first): value, total, today, against-target and cash figures; value vs target
+  chart; strategy and risk cards; rules check; holdings; orders for the next open; week by week;
+  trade history; decision log; and the same rules replayed over the last 250 sessions (BACKTEST).
+- Workflow: `python -m app.paper` runs after fetching and before export. Routes
+  `GET /api/paper`, `POST /api/paper/update`; export writes `paper.json`.
+
+Verified by running:
+
+- Backend: 229 tests pass (17 engine tests with hand-built prices: sizing, fills, stop, gap,
+  target, exit signal, time limit, trim, no top-up, defensive cut without churn, drawdown window,
+  sector cap, fill-ins, max 10, split, dividend, missing bar, costs, JSON round trip, strategy
+  choice without look-ahead; 2 service tests end to end; config tests). `ruff`, `ruff format
+  --check` clean. `mypy --strict`: no new errors; this sandbox's newer pandas stubs report 39
+  errors in untouched test files that were there before (CI pins Python 3.12).
+- Frontend: 18 tests, `eslint`, `tsc --noEmit`, production build clean.
+- On the real database from `market-data` (fetched 2026-12-16 01:04 UTC): the account opened at
+  the 15 Dec 2026 close with six buy orders for the next open; the static site built from that
+  export opened in headless Chrome (Paper trading and Stocks pages, India only). A separate
+  throwaway account opened on 16 Nov was used to check the page with holdings, history and the
+  chart; it was not saved anywhere.
+- First real-data replay found two faults, both fixed and covered by tests: a drawdown trigger
+  measured from the all-time peak kept the account Defensive on 217 of 250 days, and defensive
+  cuts and fill-ins traded against each other (147 cut sells); fill-ins also churned on score
+  exit signals.
+
+BACKTEST of the same rules, 10 Dec 2025 to 15 Dec 2026, real data: ₹50 lakh became about
+₹37.4 lakh (−25%), average week −₹25,000, ₹50,000 or more in 6 of 53 weeks, worst fall from a
+peak 33%, while the Nifty 50 was +0.6%. 102 stop exits lost about ₹22 lakh, 22 target exits
+gained about ₹7.6 lakh; estimated costs were a large share of the loss. The rules were not
+tuned to this result (that would be fitting to the same data the council warned about).
+
+Written but not run or not checked:
+
+- The paper step has not run on GitHub Actions yet; it starts after `paper-trading` is merged.
+- The AI review has not called a real model (no key in this session); only a fake reviewer.
+- The account will open at the first run after merging, not on 15 Dec.
 
 ## 2026-12-15: daily strategy lab for the Indian watchlist (branch `council`)
 
@@ -215,8 +290,9 @@ Ways to see it:
 - **Arithmetic in the page for positions.** Positions live with the viewer (hosted page or
   browser), so quantity x price, unrealised result, sessions held and hedge value are computed
   in `frontend/src/positionMath.ts` (tested). Everything else is computed by the backend.
-- **A `market-data` branch** holds the fetched SQLite file (public price candles only; no
-  positions, no secrets). The scheduled publishing job keeps its database there between runs,
+- **A `market-data` branch** holds the fetched SQLite file (public price candles and the
+  simulated PAPER account; no real positions, no secrets). The repository is public, so the
+  paper account is public too. The scheduled publishing job keeps its database there between runs,
   so do not delete it. `data/` and `*.db` stay gitignored on code branches.
 - **Example portfolio sizes** (10,000 USD and 500,000 INR) in `config/risk.yaml` drive the
   position-size illustrations. Replace them with your own.
@@ -269,15 +345,20 @@ Ways to see it:
 
 ## Not built
 
-Alerts, paper trading, portfolio-level risk across your real holdings,
+Alerts, portfolio-level risk across your real holdings,
 correlation and concentration analysis, earnings and news, Settings screen, FX reporting,
 a second price source for cross-checking, tuning or validating the score weights.
 
 ## Next steps (only when asked)
 
-0. Strategy lab: merge `council` into `main` (PR #5), then confirm the first scheduled run
-   and the judge's verdict on the `research` branch.
-   Review council: merge the `council` branch. Before the score weights are tuned, build
+00. Paper trading: merge PR #6. Optionally keep the `OPENROUTER_API_KEY` secret (the paper
+    page's AI review shares the key's 50 free requests a day with the lab and councils). Watch
+    the first weeks. The backtest above says the rules lose money in a flat market while forced
+    75%+ invested: decide whether to keep the 25% cash limit, and test any change on
+    walk-forward data, not on this year.
+
+0. Strategy lab (PR #5, merged): confirm the first scheduled run and the judge's verdict on
+   the `research` branch. Review council: before the score weights are tuned, build
    the measurement pieces the council's verdict lists (daily portfolio returns, block
    bootstrap, score-based tie-breaks, ranking report) and fix the same-day slot timing.
 1. One-time setup (README): make the repository public, set Pages to GitHub Actions, merge

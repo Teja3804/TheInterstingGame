@@ -118,3 +118,73 @@ class LatestQuote(Base):
     warnings: Mapped[str | None] = mapped_column(Text, nullable=True)  # one per line
     last_error_at: Mapped[dt.datetime | None] = mapped_column(DateTime, nullable=True)
     last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class PaperAccount(Base):
+    """The simulated (PAPER) account's current state. One row per account key.
+
+    `state_json` holds cash, holdings, orders waiting for the next open, the chosen strategy
+    and the risk level (app.core.paper.State). History is in the paper_* tables below, which
+    are only ever appended to."""
+
+    __tablename__ = "paper_accounts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    key: Mapped[str] = mapped_column(String(64), unique=True)
+    market: Mapped[str] = mapped_column(String(8))
+    currency: Mapped[str] = mapped_column(String(8))
+    start_capital: Mapped[float] = mapped_column(Float)
+    inception_session: Mapped[dt.date] = mapped_column(Date)
+    last_session: Mapped[dt.date | None] = mapped_column(Date, nullable=True)
+    state_json: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime)
+    updated_at: Mapped[dt.datetime] = mapped_column(DateTime)
+
+
+class PaperFill(Base):
+    __tablename__ = "paper_fills"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account: Mapped[str] = mapped_column(String(64), index=True)
+    date: Mapped[dt.date] = mapped_column(Date, index=True)
+    symbol: Mapped[str] = mapped_column(String(32))
+    side: Mapped[str] = mapped_column(String(8))
+    shares: Mapped[int] = mapped_column(Integer)
+    price: Mapped[float] = mapped_column(Float)
+    value: Mapped[float] = mapped_column(Float)
+    costs: Mapped[float] = mapped_column(Float)
+    realized_pnl: Mapped[float | None] = mapped_column(Float, nullable=True)
+    reason: Mapped[str] = mapped_column(Text)
+    strategy: Mapped[str] = mapped_column(String(64))
+
+
+class PaperDay(Base):
+    __tablename__ = "paper_days"
+    __table_args__ = (UniqueConstraint("account", "date", name="uq_paper_day"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account: Mapped[str] = mapped_column(String(64), index=True)
+    date: Mapped[dt.date] = mapped_column(Date)
+    cash: Mapped[float] = mapped_column(Float)
+    holdings_value: Mapped[float] = mapped_column(Float)
+    equity: Mapped[float] = mapped_column(Float)
+    invested_pct: Mapped[float] = mapped_column(Float)
+    positions: Mapped[int] = mapped_column(Integer)
+    strategy: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    risk_level: Mapped[str] = mapped_column(String(16))
+
+
+class PaperDecision(Base):
+    """Strategy choices, risk-level changes and notes, with an optional AI second opinion."""
+
+    __tablename__ = "paper_decisions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account: Mapped[str] = mapped_column(String(64), index=True)
+    date: Mapped[dt.date] = mapped_column(Date)
+    kind: Mapped[str] = mapped_column(String(16))
+    title: Mapped[str] = mapped_column(Text)
+    detail: Mapped[str] = mapped_column(Text)
+    ai_review: Mapped[str | None] = mapped_column(Text, nullable=True)
+    ai_model: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    ai_error: Mapped[str | None] = mapped_column(Text, nullable=True)
