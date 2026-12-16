@@ -1,0 +1,53 @@
+# Paper-trading account (PAPER: simulated money, no orders are ever sent anywhere).
+# Read by app.services.paper. Every number here is tunable; none of it is market data.
+market: IN                      # the account trades this market only
+account_key: IN-paper-50L       # changing this starts a new, separate account
+start_capital: 5000000          # INR 50 lakh
+inception: null                 # null = the first run's last completed session
+
+target:
+  # Straight line, not compounded: start capital + this much per calendar week.
+  per_week: 50000               # about 52% a year on the starting capital
+
+allocation:
+  min_positions: 5
+  max_positions: 10
+  min_weight_pct: 10.0          # each NEW position is sized between these, as % of account value
+  max_weight_pct: 20.0
+  trim_above_pct: 20.0          # a holding that drifts above this is trimmed at the next open...
+  trim_to_pct: 18.0             # ...back to this (a margin so it does not trim again next day)
+  max_cash_pct: 25.0            # free cash may not exceed this after each day's decisions
+  max_sector_pct: 40.0          # at entry; one sector may not exceed this share of the account
+  # New positions are sized so that a stop-out loses about this % of the account,
+  # then clamped to [min_weight_pct, max_weight_pct].
+  risk_per_position_pct: 0.75
+
+risk:
+  # "Defensive" when the market regime is one of these, or the account is this far below
+  # its highest close of the last `drawdown_window_sessions` sessions. Defensive: invest
+  # down to (100 - max_cash_pct)%, smallest new sizes. The cash limit sets how far down.
+  defensive_regimes: [Bearish, Uncertain]
+  defensive_drawdown_pct: 6.0
+  drawdown_window_sessions: 20
+  normal_invested_pct: 90.0     # aim to be this invested when the signals allow it
+
+strategy:
+  # Re-chosen at the first session of each week from the strategies on the Strategies
+  # screen: highest average net R over the lookback, using only trades already closed.
+  lookback_days: 365
+  min_trades: 30
+  switch_margin_r: 0.05         # a challenger must beat the current choice by this much
+  default: score_model          # used until enough trades exist
+  # Fill-ins needed to respect min_positions / max_cash_pct, when the strategy has too few
+  # signals, are the highest-scoring stocks with no hard rejection: those with at least
+  # this score first, then (only when the rules still need it) lower scores, labelled so.
+  filler_min_score: 55
+
+backtest_preview_sessions: 250  # the same rules replayed over about the last 12 months
+
+ai_review:
+  # A free OpenRouter model writes a short second opinion when the strategy or the risk
+  # level changes. OPINION only: it never changes a decision. Needs OPENROUTER_API_KEY
+  # (a GitHub secret on the site); without it the page says the review is unavailable.
+  enabled: true
+  max_models_tried: 2
