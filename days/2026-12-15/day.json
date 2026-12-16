@@ -1,0 +1,299 @@
+{
+ "day": "2026-12-15",
+ "market": "IN",
+ "data_last_candle": "2026-12-15",
+ "dev_end": "2025-12-09",
+ "holdout_sessions": 250,
+ "regime_now": "Bullish",
+ "baseline_dev": {
+  "trades": 409,
+  "win_rate": 0.435,
+  "expectancy_r": 0.063,
+  "profit_factor": 1.118,
+  "total_r": 25.89,
+  "max_drawdown_pct": -21.47,
+  "avg_holding_sessions": 13.1,
+  "exit_reasons": {
+   "stop": 142,
+   "signal": 46,
+   "target": 93,
+   "time": 106,
+   "stop (gap)": 22
+  },
+  "with_limits": {
+   "slots": 4,
+   "trades": 212,
+   "expectancy_r": 0.109,
+   "total_return_pct": 11.73,
+   "max_drawdown_pct": -11.18,
+   "signals_skipped": 201
+  },
+  "top3_profit_share": 0.594,
+  "expectancy_by_year": {
+   "2022": -0.145,
+   "2023": 0.304,
+   "2024": -0.001,
+   "2025": -0.077
+  },
+  "symbols_traded": 20,
+  "open_trades": [
+   "AXISBANK.NS",
+   "HCLTECH.NS",
+   "HDFCBANK.NS",
+   "INFY.NS",
+   "KOTAKBANK.NS",
+   "MARUTI.NS",
+   "SUNPHARMA.NS",
+   "TCS.NS"
+  ],
+  "signals_on_last_candle": []
+ },
+ "new_ideas": [
+  {
+   "id": "T0001",
+   "label": "A",
+   "description": "breakout (enter = 20, leave = 10): Enter on a close above the previous `enter`-session high; exit on a close below the previous `leave`-session low. Entry filter: only when the Nifty 50 regime is bullish only; only when the opportunity score is at least 50.",
+   "hypothesis": "Indian large-caps in a confirmed bull market tend to launch sustained trends from 20-day highs; a 10-day low exit captures the typical 1-4 week swing while limiting whipsaw in the current regime.",
+   "dev": {
+    "trades": 352,
+    "win_rate": 0.389,
+    "expectancy_r": -0.031,
+    "profit_factor": 0.948,
+    "total_r": -10.75,
+    "max_drawdown_pct": -18.93,
+    "avg_holding_sessions": 11.9,
+    "exit_reasons": {
+     "stop": 135,
+     "target": 78,
+     "signal": 66,
+     "time": 57,
+     "stop (gap)": 16
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 176,
+     "expectancy_r": -0.111,
+     "total_return_pct": -9.66,
+     "max_drawdown_pct": -14.28,
+     "signals_skipped": 178
+    },
+    "top3_profit_share": 0.64,
+    "expectancy_by_year": {
+     "2022": -0.031,
+     "2023": 0.154,
+     "2024": -0.092,
+     "2025": -0.214
+    },
+    "symbols_traded": 20,
+    "open_trades": [
+     "HCLTECH.NS",
+     "ICICIBANK.NS",
+     "INFY.NS",
+     "KOTAKBANK.NS",
+     "MARUTI.NS",
+     "TCS.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.094,
+   "key": "breakout(enter=20,leave=10)|regime=bullish_only|min_score=50"
+  },
+  {
+   "id": "T0002",
+   "label": "A",
+   "description": "dip_in_uptrend (enter_below = 10, exit_window = 5): Enter when close > SMA 200 and the 2-session RSI is below `enter_below`; exit when the close is back above its `exit_window`-session SMA. Entry filter: only when the Nifty 50 regime is not bearish; only when the opportunity score is at least 40.",
+   "hypothesis": "Quality Nifty 50 names in structural uptrends frequently revert to the mean on 2-day RSI < 10; exiting on a close above the 5-day SMA aligns with the 1-week to 1-month horizon and avoids holding through extended pullbacks.",
+   "dev": {
+    "trades": 401,
+    "win_rate": 0.554,
+    "expectancy_r": -0.045,
+    "profit_factor": 0.828,
+    "total_r": -17.99,
+    "max_drawdown_pct": -10.54,
+    "avg_holding_sessions": 4.3,
+    "exit_reasons": {
+     "stop": 64,
+     "signal": 333,
+     "stop (gap)": 3,
+     "target": 1
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 323,
+     "expectancy_r": -0.047,
+     "total_return_pct": -7.47,
+     "max_drawdown_pct": -7.78,
+     "signals_skipped": 79
+    },
+    "top3_profit_share": 0.807,
+    "expectancy_by_year": {
+     "2022": -0.185,
+     "2023": -0.072,
+     "2024": 0.041,
+     "2025": -0.073
+    },
+    "symbols_traded": 20,
+    "open_trades": [
+     "TITAN.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.108,
+   "key": "dip_in_uptrend(enter_below=10,exit_window=5)|regime=not_bearish|min_score=40"
+  },
+  {
+   "id": "T0003",
+   "label": "B",
+   "description": "breakout (enter = 55, leave = 20): Enter on a close above the previous `enter`-session high; exit on a close below the previous `leave`-session low. Entry filter: only when the Nifty 50 regime is not bearish; only when the opportunity score is at least 50.",
+   "hypothesis": "Medium-term breakouts in liquid large-cap Indian stocks can capture momentum continuation when the broad regime is not bearish.",
+   "dev": {
+    "trades": 266,
+    "win_rate": 0.421,
+    "expectancy_r": 0.019,
+    "profit_factor": 1.033,
+    "total_r": 5.06,
+    "max_drawdown_pct": -13.11,
+    "avg_holding_sessions": 13.4,
+    "exit_reasons": {
+     "stop": 117,
+     "target": 60,
+     "time": 75,
+     "stop (gap)": 10,
+     "signal": 4
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 160,
+     "expectancy_r": -0.15,
+     "total_return_pct": -11.6,
+     "max_drawdown_pct": -14.84,
+     "signals_skipped": 106
+    },
+    "top3_profit_share": 0.638,
+    "expectancy_by_year": {
+     "2022": -0.379,
+     "2023": 0.152,
+     "2024": 0.047,
+     "2025": -0.116
+    },
+    "symbols_traded": 20,
+    "open_trades": [
+     "HCLTECH.NS",
+     "INFY.NS",
+     "TCS.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.044,
+   "key": "breakout(enter=55,leave=20)|regime=not_bearish|min_score=50"
+  },
+  {
+   "id": "T0004",
+   "label": "B",
+   "description": "dip_in_uptrend (enter_below = 20, exit_window = 10): Enter when close > SMA 200 and the 2-session RSI is below `enter_below`; exit when the close is back above its `exit_window`-session SMA. Entry filter: only when the Nifty 50 regime is bullish only; only when the opportunity score is at least 60.",
+   "hypothesis": "Buying two-session RSI dips in stocks above the 200-session SMA exploits short-term mean reversion within an established uptrend.",
+   "dev": {
+    "trades": 311,
+    "win_rate": 0.624,
+    "expectancy_r": -0.007,
+    "profit_factor": 0.972,
+    "total_r": -2.28,
+    "max_drawdown_pct": -10.83,
+    "avg_holding_sessions": 4.5,
+    "exit_reasons": {
+     "stop": 62,
+     "signal": 242,
+     "stop (gap)": 5,
+     "target": 2
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 272,
+     "expectancy_r": -0.006,
+     "total_return_pct": -0.95,
+     "max_drawdown_pct": -8.52,
+     "signals_skipped": 39
+    },
+    "top3_profit_share": 0.599,
+    "expectancy_by_year": {
+     "2022": -0.182,
+     "2023": 0.037,
+     "2024": 0.02,
+     "2025": -0.045
+    },
+    "symbols_traded": 20,
+    "open_trades": [
+     "BHARTIARTL.NS",
+     "RELIANCE.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.07,
+   "key": "dip_in_uptrend(enter_below=20,exit_window=10)|regime=bullish_only|min_score=60"
+  },
+  {
+   "id": "T0005",
+   "label": "C",
+   "description": "dip_in_uptrend (enter_below = 10, exit_window = 5): Enter when close > SMA 200 and the 2-session RSI is below `enter_below`; exit when the close is back above its `exit_window`-session SMA. Entry filter: only when the Nifty 50 regime is not bearish.",
+   "hypothesis": "Extreme short-term RSI dips in liquid Indian large-caps that remain above SMA200 may reflect temporary liquidity pressure within an intact uptrend, favouring mean reversion over the next sessions.",
+   "dev": {
+    "trades": 523,
+    "win_rate": 0.558,
+    "expectancy_r": -0.056,
+    "profit_factor": 0.787,
+    "total_r": -29.38,
+    "max_drawdown_pct": -14.37,
+    "avg_holding_sessions": 4.4,
+    "exit_reasons": {
+     "stop": 81,
+     "signal": 432,
+     "stop (gap)": 9,
+     "target": 1
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 370,
+     "expectancy_r": -0.064,
+     "total_return_pct": -11.36,
+     "max_drawdown_pct": -11.66,
+     "signals_skipped": 154
+    },
+    "top3_profit_share": 0.835,
+    "expectancy_by_year": {
+     "2022": -0.103,
+     "2023": -0.089,
+     "2024": -0.008,
+     "2025": -0.062
+    },
+    "symbols_traded": 20,
+    "open_trades": [
+     "TITAN.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.119,
+   "key": "dip_in_uptrend(enter_below=10,exit_window=5)|regime=not_bearish|min_score=-"
+  }
+ ],
+ "rejected_proposals": [
+  {
+   "label": "C",
+   "reason": "already tried: breakout(enter=55,leave=20)|regime=not_bearish|min_score=50"
+  }
+ ],
+ "votes": {
+  "A": [],
+  "C": [],
+  "B": []
+ },
+ "tally": {},
+ "paper": [],
+ "seat_changes": 0,
+ "members": [
+  "A",
+  "B",
+  "C"
+ ],
+ "trials_total": 5,
+ "status": "awaiting judge"
+}
