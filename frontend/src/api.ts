@@ -213,7 +213,11 @@ function withVersion(path: string, fresh: boolean): string {
   return key ? `${path}?v=${encodeURIComponent(key)}` : path;
 }
 
-async function request<T>(path: string, init?: RequestInit, fresh = false): Promise<T> {
+async function request<T>(
+  path: string,
+  init?: RequestInit,
+  fresh = false,
+): Promise<T> {
   const snapshotFile = path.startsWith("./");
   const response = await fetch(
     withVersion(path, fresh),
@@ -238,9 +242,13 @@ export const api = {
   status: () => request<SourcesStatus>("/api/sources/status"),
   watchlists: () => request<{ markets: WatchMarket[] }>("/api/watchlists"),
   prices: (symbol: string, sessions: number) =>
-    request<PricesResponse>(`/api/symbols/${sym(symbol)}/prices?sessions=${sessions}`),
+    request<PricesResponse>(
+      `/api/symbols/${sym(symbol)}/prices?sessions=${sessions}`,
+    ),
   indicators: (symbol: string, sessions: number) =>
-    request<IndicatorsResponse>(`/api/symbols/${sym(symbol)}/indicators?sessions=${sessions}`),
+    request<IndicatorsResponse>(
+      `/api/symbols/${sym(symbol)}/indicators?sessions=${sessions}`,
+    ),
   ingest: () =>
     request<IngestResponse>("/api/ingest", {
       method: "POST",
@@ -338,7 +346,11 @@ export interface Insight {
     weight: number;
     score: number | null;
     unavailable_reason: string | null;
-    inputs: { label: string; value: number | null; kind: "price" | "pct" | "number" }[];
+    inputs: {
+      label: string;
+      value: number | null;
+      kind: "price" | "pct" | "number";
+    }[];
   }[];
   rejections: string[];
   not_checked: string[];
@@ -390,7 +402,12 @@ export interface Insight {
     limitations: string[];
   };
   alternatives: { symbol: string; score: number }[];
-  backtest_history: { label: string; strategy: string; summary: Summary; recent: TradeRow[] };
+  backtest_history: {
+    label: string;
+    strategy: string;
+    summary: Summary;
+    recent: TradeRow[];
+  };
 }
 
 export interface SymbolBundle {
@@ -504,7 +521,11 @@ export interface StrategiesResponse {
     period: { from: string | null; to: string | null };
     symbols_tested: number;
     as_of: string | null;
-    benchmark: { symbol: string; buy_and_hold_return_pct: number | null; note: string };
+    benchmark: {
+      symbol: string;
+      buy_and_hold_return_pct: number | null;
+      note: string;
+    };
     strategies: StrategyRow[];
   }[];
 }
@@ -605,8 +626,47 @@ export interface PaperPreview {
   note: string;
 }
 
+export interface LabVariant {
+  id: string;
+  name: string;
+  knobs: Record<string, string | number>;
+  conflicts: string[];
+  results: { return_pct: number; max_drawdown_pct: number }[];
+  vs_current: {
+    windows_won: number;
+    windows: number;
+    avg_return_pct: number;
+    avg_drawdown_pct: number;
+  };
+}
+
+export interface LabSummary {
+  status: "ok" | "unavailable";
+  note?: string;
+  label?: string;
+  latest_day?: string | null;
+  message?: null | {
+    day: string;
+    text: string;
+    recommend: LabVariant | null;
+    applied: (LabVariant & { variant?: string; day?: string }) | null;
+  };
+  facts?: string[];
+  ideas_tried?: number;
+  paper_ideas?: string[];
+  report_url?: string | null;
+  applied_rule_change?: null | {
+    day: string;
+    variant: string;
+    name: string;
+    knobs: Record<string, string | number>;
+  };
+  rule_change_ignored?: boolean;
+}
+
 export interface PaperResponse {
   generated_at_utc: string;
+  lab?: LabSummary;
   label: "PAPER";
   market: string;
   currency: string;
@@ -698,18 +758,32 @@ const SESSIONS = 260;
 export type StatusResponse = SourcesStatus & { snapshot?: SiteSnapshot };
 
 export const screens = {
-  status: () => request<StatusResponse>(SNAPSHOT ? "./data/status.json" : "/api/sources/status"),
+  status: () =>
+    request<StatusResponse>(
+      SNAPSHOT ? "./data/status.json" : "/api/sources/status",
+    ),
   /** Always asks the server: used to notice that a newer build has been published. */
   statusFresh: () =>
-    request<StatusResponse>(SNAPSHOT ? "./data/status.json" : "/api/sources/status", {}, true),
-  quotes: () => request<QuotesResponse>(SNAPSHOT ? "./data/quotes.json" : "/api/quotes"),
-  stocks: () => request<StocksResponse>(SNAPSHOT ? "./data/stocks.json" : "/api/stocks"),
-  risk: () => request<RiskResponse>(SNAPSHOT ? "./data/risk.json" : "/api/risk"),
+    request<StatusResponse>(
+      SNAPSHOT ? "./data/status.json" : "/api/sources/status",
+      {},
+      true,
+    ),
+  quotes: () =>
+    request<QuotesResponse>(SNAPSHOT ? "./data/quotes.json" : "/api/quotes"),
+  stocks: () =>
+    request<StocksResponse>(SNAPSHOT ? "./data/stocks.json" : "/api/stocks"),
+  risk: () =>
+    request<RiskResponse>(SNAPSHOT ? "./data/risk.json" : "/api/risk"),
   strategies: () =>
-    request<StrategiesResponse>(SNAPSHOT ? "./data/strategies.json" : "/api/strategies"),
-  paper: () => request<PaperResponse>(SNAPSHOT ? "./data/paper.json" : "/api/paper"),
+    request<StrategiesResponse>(
+      SNAPSHOT ? "./data/strategies.json" : "/api/strategies",
+    ),
+  paper: () =>
+    request<PaperResponse>(SNAPSHOT ? "./data/paper.json" : "/api/paper"),
   symbol: async (symbol: string): Promise<SymbolBundle> => {
-    if (SNAPSHOT) return request<SymbolBundle>(`./data/symbols/${safeName(symbol)}.json`);
+    if (SNAPSHOT)
+      return request<SymbolBundle>(`./data/symbols/${safeName(symbol)}.json`);
     const [prices, indicators, insight] = await Promise.all([
       api.prices(symbol, SESSIONS),
       api.indicators(symbol, SESSIONS),
