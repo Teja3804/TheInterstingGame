@@ -1,8 +1,52 @@
 # Status
 
-Last updated: 2026-11-20 evening (US time). Branch: `data` (browser-only site with latest prices).
+Last updated: 2026-12-15 (US time). Branch: `council` (review council; development aid).
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-15: review council (branch `council`)
+
+Asked for: every question goes to several AI models (ChatGPT on the existing plan, free
+open models through OpenRouter, a Claude agent), they debate, and Claude judges and may
+include or exclude models. Free only. A development aid, not a product feature: it adds
+no screen and is not part of the trading logic. See `docs/COUNCIL.md`.
+
+- `backend/app/council/` (`python -m app.council`): blind round, up to two anonymous
+  debate rounds with early stop on consensus, file-based Claude member, judge verdict with
+  0–5 ratings and a running scorecard; `retry` and blind-round seat swapping for busy free
+  models; cut-off and empty answers treated as failures.
+- Safeguards: only `:free` OpenRouter models; seats planned against the free requests left
+  today; private paths and anything that looks like a key are refused as context; Codex
+  runs read-only and ephemeral; transcripts and scorecard in gitignored `council-runs/`.
+- `config/council.yaml`; `.env.example` gains an `OPENROUTER_API_KEY` placeholder.
+- Separate fix: `mypy --strict` failed on unchanged code with current numpy and
+  pandas-stubs; type-check target is now Python 3.12 (as in CI and Docker), with explicit
+  casts in the Yahoo provider and calendar service.
+
+Verified by running:
+
+- Backend: 209 tests pass (37 new council tests with fake members, transports and Codex
+  runner; no network); `ruff`, `ruff format --check`, `mypy --strict` clean.
+- A live council in this cloud session (2026-12-16 01:49 UTC): GPT through Codex on the
+  ChatGPT plan, three free models (two seats were rate-limited and given to backups), and
+  a Claude member answered the question "how to validate and tune the score weights",
+  debated once, and were judged. Ratings: Claude member 5, GPT 4, Muse Ember 4, Nemotron
+  Ultra 3, Nemotron Super 2. Free OpenRouter requests used: 9 of the day's 50.
+- The judge checked members' code claims against the repository before ruling (see the
+  findings under Known limitations).
+
+Written but not run or not checked:
+
+- The council has not been run on GitHub Actions or on your own machine; it runs in the
+  cloud session after the one-time setup in `docs/COUNCIL.md`.
+- No model has been benched yet: one council is too few to judge a model.
+
+Council verdict on the score weights (OPINION, not yet acted on): do not tune yet. First
+build daily marked-to-market portfolio returns, a paired block bootstrap, score-based
+tie-breaking for comparisons and a ranking (IC) report; then test at most about 10
+pre-registered weight sets with purged walk-forward folds, require a win over both the
+current and equal weights in both markets, and confirm with forward PAPER tracking,
+because the last 12 months were already shown on the Risk screen.
 
 ## 2026-11-20: browser-only site with latest delayed prices (branch `data`)
 
@@ -130,6 +174,13 @@ Ways to see it:
 
 ## Known limitations
 
+- Found by the review council and confirmed in the code (2026-12-15): with the 4-position
+  limit a slot counts as free from the open of the day its trade exits, even when that trade
+  exits later the same day (`stats.apply_position_cap`); competing signals are taken in
+  alphabetical order, which can decide results when comparing settings; nothing computes
+  daily marked-to-market portfolio returns or a Sharpe ratio; drawdown is on equity
+  compounded trade by trade.
+
 - Everything on the Risk and Strategies screens is a **BACKTEST** on past data. It does not
   predict results.
 - **Survivorship bias**: the lists are today's large companies, which flatters past results.
@@ -175,6 +226,10 @@ correlation and concentration analysis, earnings and news, Settings screen, FX r
 a second price source for cross-checking, tuning or validating the score weights.
 
 ## Next steps (only when asked)
+
+0. Review council: merge the `council` branch. Before the score weights are tuned, build
+   the measurement pieces the council's verdict lists (daily portfolio returns, block
+   bootstrap, score-based tie-breaks, ranking report) and fix the same-day slot timing.
 
 1. One-time setup (README): make the repository public, set Pages to GitHub Actions, merge
    `data` into `main`. Then confirm the site deploys and updates during a session.
