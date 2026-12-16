@@ -357,3 +357,19 @@ def test_choose_strategy_best_average_r_without_look_ahead() -> None:
     # Too few trades everywhere: keep the current (or default) strategy.
     few = {"a": [(early, early, 1.0)] * 5}
     assert paper.choose_strategy(few, as_of, None, "a", 365, 30, 0.05, names)[0] == "a"
+
+
+def test_filler_modes_off_and_min_score_only() -> None:
+    off = EngineParams(**{**PARAMS.__dict__, "filler_mode": "off"})
+    state = paper.new_state(off)
+    Engine(off).step(
+        state, session(0, {s: sym(score=70.0 - i) for i, s in enumerate(NAMES)}, choose=True)
+    )
+    assert state.pending == []  # no signals and no fill-ins: the account stays in cash
+
+    strict = EngineParams(**{**PARAMS.__dict__, "filler_mode": "min_score_only"})
+    state = paper.new_state(strict)
+    symbols = {s: sym(score=40.0) for s in NAMES}
+    symbols["S0"] = sym(score=80.0)
+    Engine(strict).step(state, session(0, symbols, choose=True))
+    assert [o.symbol for o in state.pending] == ["S0"]
