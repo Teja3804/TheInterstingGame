@@ -22,6 +22,7 @@ from app.services.ingestion import IngestionService
 from app.services.paper import PaperService
 from app.services.quotes import QuoteService
 from app.services.research import ResearchService
+from app.services.riskdesk import RiskDeskService
 from tests.helpers import FakeProvider, bars_on_sessions, calendar_for, utc
 
 SATURDAY = utc(2024, 3, 9, 12, 0)
@@ -73,6 +74,8 @@ def client(
     )
     paper = PaperService(paper_settings, research, reviewer=_fake_reviewer)
     app.dependency_overrides[deps.get_paper] = lambda: paper
+    desk = RiskDeskService(paper_settings, paper)
+    app.dependency_overrides[deps.get_riskdesk] = lambda: desk
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -208,8 +211,10 @@ def test_export_writes_one_file_per_stock(
     quotes = QuoteService(settings, FakeProvider(), factory)  # type: ignore[arg-type]
     monkeypatch.setattr(module, "get_quotes", lambda: quotes)
     monkeypatch.setattr(module, "get_paper", overrides[deps.get_paper])
+    monkeypatch.setattr(module, "get_riskdesk", overrides[deps.get_riskdesk])
     count = export(tmp_path / "snap", 60, scheduled=True)
-    assert count == 6 + 11
+    assert count == 7 + 11
+    assert json.loads((tmp_path / "snap" / "riskdesk.json").read_text())["enabled"] is True
     assert json.loads((tmp_path / "snap" / "paper.json").read_text())["label"] == "PAPER"
     assert (tmp_path / "snap" / "symbols" / "AAPL.json").exists()
     status = json.loads((tmp_path / "snap" / "status.json").read_text())
@@ -241,7 +246,26 @@ def test_paper_account_before_it_opens(client: TestClient) -> None:
     assert body["rules"]["target_per_year_pct"] == 52.0
 
 
-def test_paper_account_moves_forward_once_per_session(client: TestClient) -> None:
+def _without_risk_desk(settings: Settings) -> None:
+    """Swap in a paper account whose risk desk is off, to exercise trading on synthetic
+    data (too few synthetic trades for any strategy to pass the risk desk)."""
+    research = app.dependency_overrides[deps.get_research]()
+    paper_cfg = settings.paper.model_copy(
+        update={
+            "inception": "2024-01-02",
+            "risk_desk": settings.paper.risk_desk.model_copy(update={"enabled": False}),
+        }
+    )
+    plain = PaperService(
+        settings.model_copy(update={"paper": paper_cfg}), research, reviewer=_fake_reviewer
+    )
+    app.dependency_overrides[deps.get_paper] = lambda: plain
+
+
+def test_paper_account_moves_forward_once_per_session(
+    client: TestClient, settings: Settings
+) -> None:
+    _without_risk_desk(settings)
     first = client.post("/api/paper/update").json()
     # 8 March 2024 was a BSE holiday, so the last Indian session is the 7th.
     assert first["processed"][0] == "2024-01-02" and first["last_session"] == "2024-03-07"
@@ -273,3 +297,33 @@ def test_paper_account_moves_forward_once_per_session(client: TestClient) -> Non
     reviewed = [d for d in body["decisions"] if d["ai_review"]]
     assert len(reviewed) <= 1 and REVIEW_PROMPTS  # one review per update, at most
     assert "OPINION" not in reviewed[0]["ai_review"] if reviewed else True
+
+
+def test_risk_desk_overrules_the_allocation_rules(client: TestClient) -> None:
+    first = client.post("/api/paper/update").json()
+    assert first["risk_desk"]["alerts"] >= 1 and first["risk_desk"]["new"]
+    again = client.post("/api/paper/update").json()
+    assert again["risk_desk"]["new"] == []  # deduplicated: nothing new the second time
+
+    body = client.get("/api/paper").json()
+    # Synthetic history has too few trades for any edge: nothing may be bought.
+    assert body["fills"] == [] and body["account"]["cash_pct"] == 100.0
+    desk_decisions = [d for d in body["decisions"] if d["title"].startswith("Risk desk")]
+    assert desk_decisions and "fill-ins blocked" in desk_decisions[-1]["title"]
+    assert body["strategy"]["risk_desk"]["fillins_allowed"] is False
+    cash_rule = body["compliance"][3]
+    assert "suspended by the risk desk" in cash_rule["value"] and cash_rule["ok"] is None
+
+    desk = client.get("/api/riskdesk").json()
+    assert desk["enabled"] and desk["market"] == "IN"
+    assert desk["directive"]["fillins_allowed"] is False
+    assert desk["directive"]["entries"] == "halted"
+    keys = {a["key"] for a in desk["alerts"]}
+    assert "fillins-blocked" in keys
+    for alert in desk["alerts"]:
+        assert alert["severity"] in {"CRITICAL", "HIGH", "MEDIUM", "INFO"}
+        assert alert["first_seen_utc"] and alert["title"] and alert["action"]
+    assert {s["key"] for s in desk["strategies"]} >= {"score_model"}
+    assert sum(1 for s in desk["strategies"] if s["in_use"]) == 1
+    for year in desk["years"]:
+        assert year["label"] == "BACKTEST" and year["start"] < year["end"]

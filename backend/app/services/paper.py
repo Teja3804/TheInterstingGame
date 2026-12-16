@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.core import paper as engine_mod
-from app.core import strategies
+from app.core import riskdesk, strategies
 from app.models import (
     CorporateAction,
     LatestQuote,
@@ -147,14 +147,7 @@ class PaperService:
         for row in rows:
             actions.setdefault((row.symbol, row.date), {})[row.action_type] = row.value
 
-        trades: dict[str, list[tuple[dt.date, dt.date, float]]] = {}
-        to_target: dict[str, list[tuple[dt.date, int]]] = {}
-        for key, items in market.trades.items():
-            closed = [t for t in items if t.closed and t.r_multiple is not None]
-            trades[key] = [(_d(t.entry_date), _d(t.exit_date), _f(t.r_multiple)) for t in closed]
-            to_target[key] = sorted(
-                (_d(t.exit_date), t.holding_sessions) for t in closed if t.reason == "target"
-            )
+        trades, to_target = self.trade_table(market)
         sectors = {s: item.sector for s, item in market.symbols.items()}
         regimes = market.regimes["regime"] if not market.regimes.empty else pd.Series(dtype=str)
         s_cfg = self.cfg.strategy
@@ -209,10 +202,62 @@ class PaperService:
                 recent = [n for d, n in items if day - lookback <= d <= day]
                 est[key] = int(round(statistics.median(recent))) if recent else None
             regime_label = str(regimes.get(day)) if day in regimes.index else None
-            return engine_mod.SessionInput(day, symbols, regime_label, choice, sectors, est)
+            chosen = choice[0] if choice else current_strategy
+            rule = self._directive(trades, day, chosen, names)
+            return engine_mod.SessionInput(
+                day, symbols, regime_label, choice, sectors, est, directive=rule
+            )
 
         _ = current
         return build
+
+    @staticmethod
+    def trade_table(
+        market: MarketResearch,
+    ) -> tuple[
+        dict[str, list[tuple[dt.date, dt.date, float]]], dict[str, list[tuple[dt.date, int]]]
+    ]:
+        """Closed BACKTEST trades per strategy, (entry, exit, R), and (exit, sessions) of
+        those that reached their target."""
+        trades: dict[str, list[tuple[dt.date, dt.date, float]]] = {}
+        to_target: dict[str, list[tuple[dt.date, int]]] = {}
+        for key, items in market.trades.items():
+            closed = [t for t in items if t.closed and t.r_multiple is not None]
+            trades[key] = [(_d(t.entry_date), _d(t.exit_date), _f(t.r_multiple)) for t in closed]
+            to_target[key] = sorted(
+                (_d(t.exit_date), t.holding_sessions) for t in closed if t.reason == "target"
+            )
+        return trades, to_target
+
+    def edges(
+        self, trades: dict[str, list[tuple[dt.date, dt.date, float]]], day: dt.date
+    ) -> dict[str, riskdesk.Edge]:
+        """Each strategy's edge on trades that entered within the lookback and had closed
+        by `day` (the same trades the strategy choice uses; no look-ahead)."""
+        s_cfg, desk = self.cfg.strategy, self.cfg.risk_desk
+        start = day - dt.timedelta(days=s_cfg.lookback_days)
+        return {
+            key: riskdesk.edge(
+                [r for entry, exit_, r in items if entry >= start and exit_ <= day],
+                s_cfg.min_trades,
+                desk.edge_z,
+            )
+            for key, items in trades.items()
+        }
+
+    def _directive(
+        self,
+        trades: dict[str, list[tuple[dt.date, dt.date, float]]],
+        day: dt.date,
+        strategy_key: str | None,
+        names: dict[str, str],
+    ) -> riskdesk.Directive:
+        desk = self.cfg.risk_desk
+        if not desk.enabled:
+            return riskdesk.Directive()
+        return riskdesk.directive(
+            strategy_key, self.edges(trades, day), desk.filler_source, desk.fillins_need, names
+        )
 
     def _processable(
         self, market: MarketResearch, day: dt.date, state: engine_mod.State
@@ -633,6 +678,7 @@ class PaperService:
             "updated_at_utc": iso_utc(account.updated_at),
             "close_value": _r(state.cash + close_value),
         }
+        directive = state.directive or {}
         base["strategy"] = {
             "key": state.strategy,
             "name": names.get(state.strategy or "", state.strategy),
@@ -642,6 +688,7 @@ class PaperService:
             "reviewed": "Re-chosen at the first session of each week.",
             "risk_level": state.risk_level,
             "risk_reasons": state.risk_reasons,
+            "risk_desk": directive or None,
             "regime": market.regimes["regime"].iloc[-1] if not market.regimes.empty else None,
         }
         base["compliance"] = [
@@ -675,6 +722,11 @@ class PaperService:
                 "ok": cash_pct <= a.max_cash_pct + 0.5,
             },
         ]
+        if directive and not directive.get("fillins_allowed", True):
+            for index in (0, 3):  # the holdings minimum and the cash limit
+                item = base["compliance"][index]
+                item["ok"] = None
+                item["value"] += " (suspended by the risk desk: fill-ins blocked)"
         if not deployed:
             for item in base["compliance"]:
                 item["ok"] = None  # nothing is held until the first orders fill
@@ -781,16 +833,36 @@ class PaperService:
         dates = all_dates[-self.cfg.backtest_preview_sessions :]
         if len(dates) < 20:
             return None
+        result_json = self.replay(db, market, dates)
+        self._preview_key, self._preview = key, result_json
+        return result_json
+
+    def session_dates(self, market: MarketResearch) -> list[dt.date]:
+        """Every stored session of the market's watchlist up to the last completed one."""
+        last = market.last_completed
+        return sorted(
+            {
+                d
+                for item in market.symbols.values()
+                for d in item.data.frame.index
+                if last is not None and d <= last
+            }
+        )
+
+    def replay(self, db: Session, market: MarketResearch, dates: list[dt.date]) -> dict[str, Any]:
+        """The account's rules replayed from a fresh account over `dates` (BACKTEST)."""
         params = self._params()
         state = engine_mod.new_state(params)
         build = self._session_inputs(db, market, dates, None)
         engine = engine_mod.Engine(params)
         fills: list[engine_mod.Fill] = []
         points: list[engine_mod.DayPoint] = []
+        decisions: list[engine_mod.Decision] = []
         switches = 0
         for day in dates:
             result = engine.step(state, build(day, state.strategy))
             fills.extend(result.fills)
+            decisions.extend(result.decisions)
             switches += sum(1 for d in result.decisions if d.kind == "strategy")
             if result.point:
                 points.append(result.point)
@@ -847,15 +919,16 @@ class PaperService:
                 statistics.fmean(p.invested_pct for p in points[5:]) if len(points) > 5 else None
             ),
             "series": series,
+            "risk_desk_changes": sum(1 for d in decisions if d.title.startswith("Risk desk")),
             "note": (
-                "BACKTEST: the same rules, strategy choice and risk cuts replayed from a fresh "
+                "BACKTEST: the same rules, strategy choice, risk cuts and risk-desk directives "
+                "replayed from a fresh "
                 f"{self.cfg.start_capital:,.0f} {market.config.currency} account over the "
                 "sessions shown. Past results on past data; they do not predict the paper "
                 "account's results. Survivorship bias: the stock list is today's large "
                 "companies. The strategy choice uses only trades closed before each date."
             ),
         }
-        self._preview_key, self._preview = key, result_json
         return result_json
 
 

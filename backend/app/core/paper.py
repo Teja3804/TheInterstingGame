@@ -16,6 +16,11 @@ Allocation rules (config/paper.yaml): 5 to 10 holdings; each new position is 10 
 the account when bought; a holding that drifts above the cap is trimmed; a holding that
 drifts below 10% is NOT topped up (no averaging down); free cash is brought to at most 25%
 by each close's decisions. Positions are never leveraged and never short.
+
+The risk desk (app.core.riskdesk) overrules the allocation rules: each session carries a
+directive that can block fill-ins (then the holdings minimum and the cash limit are
+suspended and cash may sit idle), shrink new strategy entries to the minimum size, or halt
+them. Exits are never blocked.
 """
 
 from __future__ import annotations
@@ -25,6 +30,8 @@ import math
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field
 from typing import Any
+
+from app.core.riskdesk import ENTRIES_HALTED, ENTRIES_MINIMUM, Directive
 
 NORMAL = "Normal"
 DEFENSIVE = "Defensive"
@@ -129,6 +136,8 @@ class State:
     strategy_reason: str | None = None
     risk_level: str = NORMAL
     risk_reasons: list[str] = field(default_factory=list)
+    # The risk desk's directive in force: fillins_allowed, entries, reasons.
+    directive: dict[str, Any] | None = None
     peak_equity: float = 0.0
     realized_pnl: float = 0.0
     dividends: float = 0.0
@@ -177,6 +186,7 @@ class SessionInput:
     strategy_choice: tuple[str, str] | None
     sectors: Mapping[str, str | None]
     est_sessions: Mapping[str, int | None]  # strategy key -> median sessions to target
+    directive: Directive = Directive()  # the risk desk's directive at this close
 
 
 @dataclass
@@ -432,6 +442,25 @@ class Engine:
             state.strategy_reason = why
         strategy = state.strategy
 
+        # 6b. The risk desk's directive for this close.
+        rule = session.directive
+        current = {
+            "fillins_allowed": rule.fillins_allowed,
+            "entries": rule.entries,
+            "reasons": list(rule.reasons),
+        }
+        previous = state.directive
+        if previous is None or (previous["fillins_allowed"], previous["entries"]) != rule.key():
+            out.decisions.append(
+                Decision(
+                    day,
+                    "risk",
+                    f"Risk desk: {rule.headline()}",
+                    " ".join(rule.reasons) or "No risk-desk restriction is active.",
+                )
+            )
+        state.directive = current
+
         # 7. Orders for the next open.
         state.pending = [o for o in state.pending]  # carried-over orders (missing bars)
         selling: dict[str, int] = {o.symbol: o.shares for o in state.pending if o.side == "sell"}
@@ -531,7 +560,10 @@ class Engine:
             (
                 s
                 for s, i in syms.items()
-                if strategy and eligible(s, i) and i.entries.get(strategy, False)
+                if strategy
+                and rule.entries != ENTRIES_HALTED
+                and eligible(s, i)
+                and i.entries.get(strategy, False)
             ),
             key=lambda s: (-_rank(syms[s].score), s),
         )
@@ -547,7 +579,7 @@ class Engine:
         )
 
         def weight_for(info: SymbolDay) -> float:
-            if level == DEFENSIVE:
+            if level == DEFENSIVE or rule.entries == ENTRIES_MINIMUM:
                 return self.p.min_weight_pct
             stop_pct = self.p.stop_atr_multiple * float(info.atr or 0) / info.bar.close * 100.0
             raw_weight = self.p.risk_per_position_pct / stop_pct * 100.0 if stop_pct > 0 else 0
@@ -604,8 +636,9 @@ class Engine:
                     break
                 try_open(symbol, False, aim - invested)
             # Fill-ins respect the sector cap first. The holdings and cash rules come before
-            # the sector cap, so a second pass may ignore it.
-            for respect_sector in (True, False):
+            # the sector cap, so a second pass may ignore it. None when the risk desk blocks
+            # them: then the holdings minimum and the cash limit are suspended.
+            for respect_sector in (True, False) if rule.fillins_allowed else ():
                 for symbol in fillers:
                     short_count = count < self.p.min_positions
                     short_cash = cash_after > self.p.max_cash_pct / 100.0 * equity
