@@ -1,0 +1,51 @@
+"""Loads config/strategy_lab.yaml."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Literal
+
+import yaml
+from pydantic import BaseModel, Field
+
+from app.config import REPO_ROOT
+
+LAB_CONFIG_PATH = REPO_ROOT / "config" / "strategy_lab.yaml"
+
+
+class ParamRule(BaseModel):
+    type: Literal["int", "float"]
+    min: float
+    max: float
+
+
+class Family(BaseModel):
+    description: str
+    params: dict[str, ParamRule] = Field(default_factory=dict)
+
+
+class Filters(BaseModel):
+    regime: list[str]
+    min_score: ParamRule
+
+
+class PromotionGuidance(BaseModel):
+    min_closed_trades: int = Field(ge=0)
+    min_edge_vs_baseline_r: float
+    max_top3_profit_share: float = Field(gt=0, le=1)
+
+
+class LabConfig(BaseModel):
+    market: str
+    holdout_sessions: int = Field(ge=0)
+    ideas_per_member: int = Field(ge=1)
+    max_paper_ideas: int = Field(ge=0)
+    max_votes_per_member: int = Field(ge=0)
+    families: dict[str, Family]
+    filters: Filters
+    promotion_guidance: PromotionGuidance
+
+
+def load_lab_config(path: Path = LAB_CONFIG_PATH) -> LabConfig:
+    with path.open(encoding="utf-8") as handle:
+        return LabConfig.model_validate(yaml.safe_load(handle))
