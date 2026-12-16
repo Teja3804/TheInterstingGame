@@ -149,6 +149,16 @@ class MarketCalendar:
             calendar_warning=self.calendar_warning(now),
         )
 
+    def open_local(self, session: dt.date) -> dt.datetime | None:
+        """That session's opening time in market time. None when the calendar does not list
+        the date as a session (including dates past the library's holiday data)."""
+        try:
+            if not self.sessions_between(session, session):
+                return None
+            return self.session_open_utc(session).astimezone(self.tz)
+        except Exception:  # dates outside the calendar's range
+            return None
+
     def candle_as_of_local(self, session: dt.date) -> dt.datetime | None:
         """When a daily candle became final: that session's close, in market time.
         None when the calendar does not list that date as a session."""

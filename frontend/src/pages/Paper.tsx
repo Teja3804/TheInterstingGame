@@ -5,6 +5,7 @@ import {
   formatDate,
   formatInstant,
   formatLocal,
+  localClock,
   formatNumber,
   formatPercent,
   formatRupees,
@@ -84,6 +85,11 @@ function Holdings({ rows, zone, limit }: { rows: PaperHolding[]; zone: string; l
               <td>
                 {formatDate(h.entry_date)}
                 <div className="sub">
+                  {h.entry_time_local
+                    ? `${localClock(h.entry_time_local)} IST, at the open`
+                    : "at the open"}
+                </div>
+                <div className="sub">
                   {formatRupees(h.entry_price, 2)} · {formatNumber(h.entry_weight_pct, 1)}% at entry
                 </div>
               </td>
@@ -92,7 +98,7 @@ function Holdings({ rows, zone, limit }: { rows: PaperHolding[]; zone: string; l
                 {formatRupees(h.price, 2)}
                 <div className="sub">
                   {h.price_kind === "delayed quote" ? "delayed" : "close"}{" "}
-                  {formatLocal(h.price_time_local, "").trim()}
+                  {formatLocal(h.price_time_local, "IST")}
                 </div>
               </td>
               <td className="num">
@@ -257,34 +263,52 @@ function Account({ data }: { data: PaperResponse }) {
       </Section>
 
       {(data.pending_orders?.length ?? 0) > 0 && (
-        <Section title="Orders for the next open">
+        <Section title="Orders waiting to fill" aside={<PaperTag />}>
           <div className="table-scroll">
-            <table className="compare">
+            <table className="compare paper-holdings">
               <thead>
                 <tr>
                   <th>Stock</th>
                   <th>Side</th>
                   <th className="num">Shares</th>
+                  <th className="num">Price now</th>
+                  <th className="num">About</th>
+                  <th>Fills at</th>
                   <th>Why</th>
-                  <th>Decided at close of</th>
                 </tr>
               </thead>
               <tbody>
                 {data.pending_orders!.map((o) => (
                   <tr key={`${o.symbol}-${o.side}`}>
-                    <td className="strong">{o.symbol.replace(".NS", "")}</td>
+                    <td>
+                      <span className="strong">{o.symbol.replace(".NS", "")}</span>
+                      <div className="sub">{o.name ?? ""}</div>
+                    </td>
                     <td className={o.side === "buy" ? "up" : "down"}>{o.side}</td>
                     <td className="num">{o.shares.toLocaleString("en-IN")}</td>
+                    <td className="num">
+                      {formatRupees(o.price_now, 2)}
+                      <div className="sub">
+                        {o.price_now_kind === "delayed quote" ? "delayed" : "close"}{" "}
+                        {formatLocal(o.price_now_time_local, "IST")}
+                      </div>
+                    </td>
+                    <td className="num">{formatRupees(o.approx_value)}</td>
+                    <td>
+                      {o.fills_at_local ? formatLocal(o.fills_at_local, "IST") : "next open"}
+                      <div className="sub">decided at the {formatDate(o.decided_on)} close</div>
+                    </td>
                     <td>{o.reason}</td>
-                    <td>{formatDate(o.decided_on)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <p className="footnote">
-            Simulated orders. They fill at the next session's opening price with estimated slippage
-            and costs; the fill is recorded once that session's candle is complete.
+            Simulated orders. Each fills at that session's opening price (plus estimated slippage
+            and costs), and moves to Holdings with its exact entry price, stop and target once the
+            session closes and its daily candle is complete, about 15 to 45 minutes after the close.
+            "About" is shares × the price now, a guide only.
           </p>
         </Section>
       )}

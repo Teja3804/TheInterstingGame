@@ -92,6 +92,9 @@ jobs:
 
       - name: Export every screen as JSON
         working-directory: backend
+        env:
+          # Read only to report whether AI reviews are available; export calls no model.
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: python -m app.export ../site-data --scheduled
 
       - name: Build the dashboard

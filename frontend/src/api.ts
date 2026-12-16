@@ -524,6 +524,7 @@ export interface PaperHolding {
   sector: string | null;
   shares: number;
   entry_date: string;
+  entry_time_local: string | null;
   entry_price: number | null;
   entry_weight_pct: number | null;
   price: number | null;
@@ -680,6 +681,12 @@ export interface PaperResponse {
     strategy: string;
     decided_on: string;
     filler: boolean;
+    name: string | null;
+    fills_at_local: string | null;
+    price_now: number | null;
+    price_now_kind: "close" | "delayed quote" | null;
+    price_now_time_local: string | null;
+    approx_value: number | null;
   }[];
   series?: PaperPoint[];
   weekly?: PaperWeek[];
