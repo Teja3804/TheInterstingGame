@@ -33,3 +33,6 @@ frontend/dist/
 .vscode/
 site/
 snapshot-data/
+
+# Council transcripts and scorecard (may hold private questions)
+council-runs/

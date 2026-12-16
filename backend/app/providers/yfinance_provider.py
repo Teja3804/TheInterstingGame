@@ -7,7 +7,7 @@ import logging
 import math
 import time
 from collections.abc import Callable, Mapping
-from typing import Any, TypeVar
+from typing import Any, TypeVar, cast
 
 import pandas as pd
 
@@ -206,7 +206,7 @@ class YFinanceProvider(MarketDataProvider):
             for stamp, value in frame["Close"].items():
                 number = float(value)
                 if math.isfinite(number):
-                    closes.append((pd.Timestamp(stamp).date(), number))  # type: ignore[arg-type]
+                    closes.append((cast(pd.Timestamp, stamp).date(), number))
         return RawQuote(
             symbol=symbol,
             price=float(price),
@@ -229,7 +229,7 @@ class YFinanceProvider(MarketDataProvider):
         actions: list[RawAction] = []
         # The index is in the exchange's local time zone, so .date() is the session date.
         for stamp, row in frame.iterrows():
-            day = pd.Timestamp(stamp).date()  # type: ignore[arg-type]
+            day = cast(pd.Timestamp, stamp).date()  # index checked to be a DatetimeIndex
             bars.append(
                 RawBar(
                     date=day,

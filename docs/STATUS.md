@@ -1,8 +1,101 @@
 # Status
 
-Last updated: 2026-11-20 evening (US time). Branch: `data` (browser-only site with latest prices).
+Last updated: 2026-12-15 evening (US time). Branch: `council` (review council and daily
+strategy lab; development aids).
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-15: daily strategy lab for the Indian watchlist (branch `council`)
+
+Asked for: run the council on GitHub so it keeps trying new strategies daily, only for the
+selected Indian stocks. Chosen with you: a Claude scheduled task judges each day; ChatGPT is
+left out of the daily runs (its sign-in would have to be stored on GitHub); reports are
+public on a `research` branch; the free OpenRouter key goes in a GitHub secret. See
+`docs/STRATEGY_LAB.md`.
+
+- `backend/app/lab/` (`python -m app.lab daily|verify|judge|status`): free models propose
+  ideas as data only (a family from the existing strategy catalogue, numbers inside
+  `config/strategy_lab.yaml` ranges, optional Nifty-regime and score filters); the code
+  backtests each on the development period with the newest 250 sessions held back; every
+  idea ever tried is counted in `ledger.json`; members review and vote; the judge promotes
+  ideas to PAPER tracking (simulated forward from the freeze date), retires them, rates
+  members and benches models. Model names are kept out of the report for blind judging.
+- `.github/workflows/strategy-lab.yml`: weekdays 12:23 UTC, saves to the `research` branch.
+- Claude scheduled task "Strategy lab judge (India)": weekdays 13:47 UTC, runs without
+  per-run approval; verifies the backtests, records the verdict, pushes it.
+- Council model order changed: GLM 5.3 and Gemma 4 31B (always rate-limited on 2026-12-15)
+  are now backups.
+
+Verified by running:
+
+- Backend: 230 tests pass (21 new lab tests on synthetic series: validation, parsing,
+  filters, development cut-off, paper-after-freeze, a full day with fake members, judging,
+  verify); `ruff`, `ruff format --check`, `mypy --strict` clean.
+- One live lab day in this cloud session on the real database (latest candle 2026-12-15):
+  three free models proposed 6 valid ideas, all backtested; every idea did worse than the
+  current scoring model on the development period (BACKTEST: current model +0.063R over 409
+  trades; ideas from -0.067R to +0.026R), and every member voted to promote none.
+
+- On GitHub Actions (push to `council`, 2026-12-16 02:40 UTC, run 49703479114): the lab
+  ran with the `OPENROUTER_API_KEY` secret, backtested 5 new ideas (one duplicate proposal
+  refused), all below the current model (BACKTEST: -0.119R to -0.044R vs current), every
+  member voted none, and the day was pushed to the new `research` branch. `verify` in this
+  session reproduced every result.
+
+Written but not run or not checked:
+
+- The daily schedule: GitHub runs it only from `main`, so it starts after the merge.
+- The scheduled judge's first run (2026-12-16 13:47 UTC) will judge the 2026-12-15 day.
+- PAPER tracking has no promoted idea yet, so its forward results are untested on real data
+  (covered by unit tests only).
+
+Deviation to know about: the `research` branch holds generated BACKTEST and PAPER results,
+which INSTRUCTIONS.md rule A7 keeps out of code branches. Like `market-data`, it is a
+separate data branch, chosen with you, and never merged into code.
+
+## 2026-12-15: review council (branch `council`)
+
+Asked for: every question goes to several AI models (ChatGPT on the existing plan, free
+open models through OpenRouter, a Claude agent), they debate, and Claude judges and may
+include or exclude models. Free only. A development aid, not a product feature: it adds
+no screen and is not part of the trading logic. See `docs/COUNCIL.md`.
+
+- `backend/app/council/` (`python -m app.council`): blind round, up to two anonymous
+  debate rounds with early stop on consensus, file-based Claude member, judge verdict with
+  0–5 ratings and a running scorecard; `retry` and blind-round seat swapping for busy free
+  models; cut-off and empty answers treated as failures.
+- Safeguards: only `:free` OpenRouter models; seats planned against the free requests left
+  today; private paths and anything that looks like a key are refused as context; Codex
+  runs read-only and ephemeral; transcripts and scorecard in gitignored `council-runs/`.
+- `config/council.yaml`; `.env.example` gains an `OPENROUTER_API_KEY` placeholder.
+- Separate fix: `mypy --strict` failed on unchanged code with current numpy and
+  pandas-stubs; type-check target is now Python 3.12 (as in CI and Docker), with explicit
+  casts in the Yahoo provider and calendar service.
+
+Verified by running:
+
+- Backend: 209 tests pass (37 new council tests with fake members, transports and Codex
+  runner; no network); `ruff`, `ruff format --check`, `mypy --strict` clean.
+- A live council in this cloud session (2026-12-16 01:49 UTC): GPT through Codex on the
+  ChatGPT plan, three free models (two seats were rate-limited and given to backups), and
+  a Claude member answered the question "how to validate and tune the score weights",
+  debated once, and were judged. Ratings: Claude member 5, GPT 4, Muse Ember 4, Nemotron
+  Ultra 3, Nemotron Super 2. Free OpenRouter requests used: 9 of the day's 50.
+- The judge checked members' code claims against the repository before ruling (see the
+  findings under Known limitations).
+
+Written but not run or not checked:
+
+- The council has not been run on GitHub Actions or on your own machine; it runs in the
+  cloud session after the one-time setup in `docs/COUNCIL.md`.
+- No model has been benched yet: one council is too few to judge a model.
+
+Council verdict on the score weights (OPINION, not yet acted on): do not tune yet. First
+build daily marked-to-market portfolio returns, a paired block bootstrap, score-based
+tie-breaking for comparisons and a ranking (IC) report; then test at most about 10
+pre-registered weight sets with purged walk-forward folds, require a win over both the
+current and equal weights in both markets, and confirm with forward PAPER tracking,
+because the last 12 months were already shown on the Risk screen.
 
 ## 2026-11-20: browser-only site with latest delayed prices (branch `data`)
 
@@ -130,6 +223,12 @@ Ways to see it:
 
 ## Known limitations
 
+- Found by the review council and confirmed in the code (2026-12-15): with the 4-position
+  limit a slot counts as free from the open of the day its trade exits, even when that trade
+  exits later the same day (`stats.apply_position_cap`); competing signals are taken in
+  alphabetical order, which can decide results when comparing settings; nothing computes
+  daily marked-to-market portfolio returns or a Sharpe ratio; drawdown is on equity
+  compounded trade by trade.
 - Everything on the Risk and Strategies screens is a **BACKTEST** on past data. It does not
   predict results.
 - **Survivorship bias**: the lists are today's large companies, which flatters past results.
@@ -176,6 +275,11 @@ a second price source for cross-checking, tuning or validating the score weights
 
 ## Next steps (only when asked)
 
+0. Strategy lab: merge `council` into `main` (PR #5), then confirm the first scheduled run
+   and the judge's verdict on the `research` branch.
+   Review council: merge the `council` branch. Before the score weights are tuned, build
+   the measurement pieces the council's verdict lists (daily portfolio returns, block
+   bootstrap, score-based tie-breaks, ranking report) and fix the same-day slot timing.
 1. One-time setup (README): make the repository public, set Pages to GitHub Actions, merge
    `data` into `main`. Then confirm the site deploys and updates during a session.
 2. Optional: add free Finnhub / Twelve Data keys as GitHub secrets to cross-check US prices.

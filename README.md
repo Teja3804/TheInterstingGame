@@ -118,6 +118,8 @@ Everything tunable is in `config/`:
 | `settings.yaml` | Provider pacing and retries, cache times, close buffer, data-quality thresholds, quote checks, site update timing, indicator parameters |
 | `scoring.yaml` | Score weights, component scales, buy / watch / exit thresholds, rejection rules, regime rules |
 | `risk.yaml` | Risk limits, example portfolio sizes, stop / target / holding rules, cost estimates, analysis settings |
+| `council.yaml` | Review council: free models and backups, rounds, Codex settings, files never sent |
+| `strategy_lab.yaml` | Daily strategy lab: market, held-back sessions, allowed rule families and ranges, limits |
 
 Optional environment variables are listed in `.env.example` (`STI_DATABASE_URL`,
 `STI_CONFIG_DIR`, `STI_CORS_ORIGINS`). Never commit `.env`.
@@ -177,6 +179,26 @@ backtests on today's large companies (survivorship bias); earnings dates and new
 available, so event risk is not checked; costs are estimates; yfinance can break without notice;
 GitHub may start scheduled runs late; no alerts or paper trading yet.
 
+## Review council (development aid)
+
+Free OpenRouter models, GPT (through the Codex CLI on a ChatGPT plan) and a Claude agent
+answer a development question blind, debate it anonymously, and Claude judges and rates
+them. Answers are opinions, never data, and nothing is traded. Setup, commands and
+safeguards: [docs/COUNCIL.md](docs/COUNCIL.md).
+
+```bash
+cd backend
+python -m app.council start "question" --context ../config/scoring.yaml
+```
+
+**Daily strategy lab (India):** every weekday a GitHub job has free models propose rule
+ideas for the Indian watchlist, backtests them on the development period, has the models
+review the results, and saves the day to the `research` branch; a Claude scheduled task
+judges it and promotes ideas to PAPER tracking. See [docs/STRATEGY_LAB.md](docs/STRATEGY_LAB.md).
+
+Optional environment variable: `OPENROUTER_API_KEY` (free key, $0 limit), or put it in
+`~/.config/council/.env`. Never in the repository.
+
 ## Layout
 
 ```
@@ -184,8 +206,12 @@ backend/app/core/        pure logic: indicators, scoring, sizing, backtest, stat
 backend/app/providers/   MarketDataProvider interface + YFinanceProvider
 backend/app/services/    ingestion, calendars, analysis, research (the three screens)
 backend/app/api/         FastAPI routes
+backend/app/council/     review council (other AI models debate, Claude judges)
+backend/app/lab/         daily strategy lab for the Indian watchlist
 backend/tests/           unit tests, synthetic fixtures, integration tests
 frontend/                React + TypeScript dashboard (display only)
 config/                  YAML settings
 docs/STATUS.md           progress, verification, limitations, next steps
+docs/COUNCIL.md          how to run the review council
+docs/STRATEGY_LAB.md     the daily strategy lab and its judge
 ```
