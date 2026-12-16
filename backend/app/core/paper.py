@@ -198,6 +198,24 @@ def _rank(score: float | None) -> float:
     return float(score) if score is not None and math.isfinite(score) else -1.0
 
 
+def on_pre_split_scale(entry_price: float, open_price: float, ratio: float) -> bool:
+    """True when a holding's prices are on the scale from before a split, so the split must
+    be applied to it.
+
+    Yahoo's stored prices are split-adjusted for all history, back-filled when a split is
+    fetched. A holding bought on prices fetched before the split was known is on the old
+    scale (about `ratio` times today's price); one bought on already adjusted prices (any
+    replay over stored history, or a holding bought after the re-fetch) is not. The entry
+    price is compared with the ex-date open on a log scale: nearer to `ratio` x open means
+    the old scale. Holdings last at most a few weeks, so a genuine move that large is not
+    expected; the decision is logged either way.
+    """
+    if not (entry_price > 0 and open_price > 0 and ratio > 0) or ratio == 1:
+        return False
+    relative = math.log(entry_price / open_price)
+    return abs(relative - math.log(ratio)) < abs(relative)
+
+
 def holdings_value(state: State, prices: Mapping[str, float]) -> float:
     return sum(h.shares * prices.get(s, h.entry_price) for s, h in state.holdings.items())
 
@@ -285,15 +303,31 @@ class Engine:
             info = syms.get(symbol)
             if info is None:
                 continue
-            if _finite(info.split_ratio) and info.split_ratio and info.split_ratio > 0:
+            if (
+                _finite(info.split_ratio)
+                and info.split_ratio
+                and info.split_ratio > 0
+                and info.split_ratio != 1
+            ):
                 ratio = float(info.split_ratio)
-                holding.shares = int(round(holding.shares * ratio))
-                holding.entry_price /= ratio
-                holding.stop /= ratio
-                holding.target /= ratio
-                out.decisions.append(
-                    Decision(day, "note", f"Split in {symbol}", f"{ratio:g}-for-1 applied.")
-                )
+                if on_pre_split_scale(holding.entry_price, info.bar.open, ratio):
+                    holding.shares = int(round(holding.shares * ratio))
+                    holding.entry_price /= ratio
+                    holding.stop /= ratio
+                    holding.target /= ratio
+                    out.decisions.append(
+                        Decision(day, "note", f"Split in {symbol}", f"{ratio:g}-for-1 applied.")
+                    )
+                else:
+                    out.decisions.append(
+                        Decision(
+                            day,
+                            "note",
+                            f"Split in {symbol}",
+                            f"{ratio:g}-for-1 on this date. Not applied: the holding was bought "
+                            "on prices already adjusted for it.",
+                        )
+                    )
             if _finite(info.dividend) and info.dividend:
                 amount = holding.shares * float(info.dividend)
                 state.cash += amount
