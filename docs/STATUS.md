@@ -80,7 +80,9 @@ MEDIUM MACD turn edge unproven, minimum size only.
 
 Verified by running:
 
-- Backend: 262 tests pass (new: split scale check, no double split, edge statuses by hand,
+- After merging `main` (PR #7, #8): backend 270 tests pass, frontend 20; CI green on the
+  branch; the paper update, export and both pages re-checked on the real database.
+- Backend: 262 tests pass before the merge (new: split scale check, no double split, edge statuses by hand,
   directive rules, engine obeying blocked / minimum / halted, directive JSON round trip,
   alert rules, alert history dedup and resolve, API and export end to end). `ruff`,
   `ruff format --check`, `mypy --strict` clean.
@@ -101,10 +103,6 @@ Written but not run or not checked:
   only reports that the risk desk is not merged.
 - The lower bound treats trades as independent; overlapping trades make the real
   uncertainty larger, so "proven" is a minimum bar.
-Last updated: 2026-12-15 night (US time). Branch: `lab-desk` (the lab reviews the paper
-account). PR #5 (review council, daily strategy lab) and PR #6 (paper trading) are merged.
-Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
-three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
 
 ## 2026-12-15 night: the lab reviews the paper account, and the paper account uses the lab
 
