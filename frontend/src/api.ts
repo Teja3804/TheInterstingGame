@@ -509,6 +509,186 @@ export interface StrategiesResponse {
   }[];
 }
 
+// -- Paper trading (PAPER account; BACKTEST preview) ------------------------------------
+
+export interface PaperPoint {
+  date: string;
+  equity: number | null;
+  expected: number | null;
+  live?: boolean;
+}
+
+export interface PaperHolding {
+  symbol: string;
+  name: string | null;
+  sector: string | null;
+  shares: number;
+  entry_date: string;
+  entry_price: number | null;
+  entry_weight_pct: number | null;
+  price: number | null;
+  price_kind: "close" | "delayed quote";
+  price_time_local: string | null;
+  value: number | null;
+  weight_pct: number | null;
+  unrealized_pnl: number | null;
+  unrealized_pct: number | null;
+  stop: number | null;
+  stop_pct: number | null;
+  target: number | null;
+  target_pct: number | null;
+  sessions_held: number;
+  est_sessions_to_target: number | null;
+  est_target_date: string | null;
+  est_basis: string;
+  est_target_date_passed: boolean;
+  time_exit_date: string | null;
+  dates_approximate: boolean;
+  strategy: string;
+  strategy_name: string;
+  filler: boolean;
+}
+
+export interface PaperWeek {
+  week_start: string;
+  last_session: string;
+  equity: number | null;
+  pnl: number | null;
+  target: number;
+  vs_target: number | null;
+  partial: boolean;
+}
+
+export interface PaperFill {
+  date: string;
+  symbol: string;
+  side: "buy" | "sell";
+  shares: number;
+  price: number | null;
+  value: number | null;
+  costs: number | null;
+  realized_pnl: number | null;
+  reason: string;
+  strategy: string;
+}
+
+export interface PaperDecision {
+  date: string;
+  kind: string;
+  title: string;
+  detail: string;
+  ai_review: string | null;
+  ai_model: string | null;
+  ai_error: string | null;
+}
+
+export interface PaperPreview {
+  label: "BACKTEST";
+  from: string;
+  to: string;
+  sessions: number;
+  final_value: number | null;
+  total_pnl: number | null;
+  total_return_pct: number | null;
+  expected_at_end: number | null;
+  average_week_pnl: number | null;
+  weeks: number;
+  weeks_at_or_above_target: number;
+  max_drawdown_pct: number | null;
+  sells: number;
+  winning_sells: number;
+  strategy_switches: number;
+  average_invested_pct: number | null;
+  benchmark: string;
+  benchmark_return_pct: number | null;
+  series: PaperPoint[];
+  note: string;
+}
+
+export interface PaperResponse {
+  generated_at_utc: string;
+  label: "PAPER";
+  market: string;
+  currency: string;
+  timezone: string;
+  notes: string[];
+  rules: {
+    start_capital: number;
+    target_per_week: number;
+    target_per_year_pct: number | null;
+    min_positions: number;
+    max_positions: number;
+    min_weight_pct: number;
+    max_weight_pct: number;
+    max_cash_pct: number;
+    max_sector_pct: number;
+    stop: string;
+    target: string;
+    time_limit_sessions: number;
+    sizing: string;
+    defensive_when: string;
+    costs_bps_per_side: number;
+    slippage_bps: number;
+  };
+  backtest_preview: PaperPreview | null;
+  unavailable_reason?: string;
+  account: null | {
+    key: string;
+    inception_session: string;
+    last_session: string | null;
+    start_capital: number;
+    value: number | null;
+    cash: number | null;
+    cash_pct: number | null;
+    holdings_value: number | null;
+    invested_pct: number | null;
+    total_pnl: number | null;
+    total_pnl_pct: number | null;
+    realized_pnl: number | null;
+    unrealized_pnl: number | null;
+    dividends: number | null;
+    today_pnl: number | null;
+    today_note: string;
+    expected_now: number | null;
+    vs_target: number | null;
+    weeks_elapsed: number | null;
+    peak_value: number | null;
+    drawdown_pct: number | null;
+    valued_with: string;
+    updated_at_utc: string | null;
+    close_value: number | null;
+  };
+  strategy?: {
+    key: string | null;
+    name: string | null;
+    rule: string | null;
+    since: string | null;
+    reason: string | null;
+    reviewed: string;
+    risk_level: string;
+    risk_reasons: string[];
+    regime: string | null;
+  };
+  compliance?: { rule: string; value: string; ok: boolean | null }[];
+  compliance_note?: string;
+  holdings?: PaperHolding[];
+  pending_orders?: {
+    symbol: string;
+    side: "buy" | "sell";
+    shares: number;
+    reason: string;
+    strategy: string;
+    decided_on: string;
+    filler: boolean;
+  }[];
+  series?: PaperPoint[];
+  weekly?: PaperWeek[];
+  fills?: PaperFill[];
+  decisions?: PaperDecision[];
+  ai_review_status?: string;
+  started?: boolean;
+}
+
 /** A hosted snapshot build reads exported JSON files instead of calling the backend. */
 export const SNAPSHOT = import.meta.env.VITE_STATIC === "1";
 
@@ -527,6 +707,7 @@ export const screens = {
   risk: () => request<RiskResponse>(SNAPSHOT ? "./data/risk.json" : "/api/risk"),
   strategies: () =>
     request<StrategiesResponse>(SNAPSHOT ? "./data/strategies.json" : "/api/strategies"),
+  paper: () => request<PaperResponse>(SNAPSHOT ? "./data/paper.json" : "/api/paper"),
   symbol: async (symbol: string): Promise<SymbolBundle> => {
     if (SNAPSHOT) return request<SymbolBundle>(`./data/symbols/${safeName(symbol)}.json`);
     const [prices, indicators, insight] = await Promise.all([
