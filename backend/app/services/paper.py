@@ -395,6 +395,11 @@ class PaperService:
         return day, True
 
     @staticmethod
+    def _open_time(calendar: MarketCalendar, session: dt.date) -> str | None:
+        moment = calendar.open_local(session)
+        return moment.isoformat() if moment else None
+
+    @staticmethod
     def _close_time(calendar: MarketCalendar, session: dt.date | None) -> str | None:
         moment = calendar.candle_as_of_local(session) if session else None
         return moment.isoformat() if moment else None
@@ -468,7 +473,9 @@ class PaperService:
             q.symbol: q
             for q in db.scalars(
                 select(LatestQuote).where(
-                    LatestQuote.symbol.in_(list(state.holdings) or [""]),
+                    LatestQuote.symbol.in_(
+                        list(state.holdings) + [o.symbol for o in state.pending] or [""]
+                    ),
                     LatestQuote.source == self._settings.provider.name,
                 )
             )
@@ -509,6 +516,7 @@ class PaperService:
                     "sector": h.sector,
                     "shares": h.shares,
                     "entry_date": h.entry_date,
+                    "entry_time_local": self._open_time(calendar, entry),
                     "entry_price": _r(h.entry_price),
                     "entry_weight_pct": _r(h.entry_weight_pct),
                     "price": _r(price),
@@ -583,18 +591,42 @@ class PaperService:
             )
         )
         expected_now = self._expected(inception, today_local)
-        pending = [
-            {
-                "symbol": o.symbol,
-                "side": o.side,
-                "shares": o.shares,
-                "reason": o.reason,
-                "strategy": o.strategy,
-                "decided_on": o.decided_on,
-                "filler": o.filler,
-            }
-            for o in state.pending
-        ]
+        # Orders fill at the open of the session after `last`; they are recorded once that
+        # session's candle is complete. Show when, and the latest delayed price as a guide.
+        fill_session, _ = self._sessions_after(calendar, last, 1) if last else (None, False)
+        open_time = calendar.open_local(fill_session) if fill_session else None
+        pending: list[dict[str, Any]] = []
+        for o in state.pending:
+            item = market.symbols.get(o.symbol)
+            frame = item.data.frame if item else pd.DataFrame()
+            o_price: float | None = None
+            o_time: str | None = None
+            o_kind: str | None = None
+            if last is not None and last in frame.index:
+                o_price, o_kind = _f(frame.loc[last]["close"]), "close"
+                o_time = self._close_time(calendar, last)
+            quote = quotes.get(o.symbol)
+            if quote and quote.price and quote.market_time is not None:
+                local = as_utc(quote.market_time).astimezone(calendar.tz)
+                if last is None or local.date() > last:
+                    o_price, o_time, o_kind = float(quote.price), local.isoformat(), "delayed quote"
+            pending.append(
+                {
+                    "symbol": o.symbol,
+                    "name": self._name(db, o.symbol),
+                    "side": o.side,
+                    "shares": o.shares,
+                    "reason": o.reason,
+                    "strategy": o.strategy,
+                    "decided_on": o.decided_on,
+                    "filler": o.filler,
+                    "fills_at_local": open_time.isoformat() if open_time else None,
+                    "price_now": _r(o_price),
+                    "price_now_kind": o_kind,
+                    "price_now_time_local": o_time,
+                    "approx_value": _r(o.shares * o_price) if o_price else None,
+                }
+            )
         invested_pct = held_value / equity * 100.0 if equity else 0.0
         cash_pct = state.cash / equity * 100.0 if equity else 0.0
         a = cfg.allocation
