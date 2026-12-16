@@ -4,6 +4,7 @@
     python -m app.lab verify --state DIR --day D    re-run that day's backtests (for the judge)
     python -m app.lab judge  --state DIR --day D --file VERDICT.json
     python -m app.lab status --state DIR
+    python -m app.lab export --state DIR --out DIR   files the paper account reads (lab-*.json)
 
 DIR is a checkout of the `research` branch. Results are BACKTEST or PAPER; nothing trades.
 """
@@ -20,7 +21,7 @@ from app.council.config import load_council_config
 from app.council.protocol import plan_free_seats
 from app.lab.config import load_lab_config
 from app.lab.daily import DAYS_DIR, record_judgement, run_day, verify_day
-from app.lab.data import load_universe
+from app.lab.data import load_desk, load_universe
 from app.lab.ledger import Ledger, LedgerError
 
 README = """# Strategy lab results (research branch)
@@ -71,8 +72,14 @@ def cmd_daily(state: Path, day: str | None) -> int:
         if m in live and m not in benched and m not in plan.models and m.endswith(":free")
     ]
     backups = [OpenRouterParticipant(m, council.openrouter, key) for m in spare]
+    desk = None
+    try:
+        desk = load_desk(lab.desk)
+        print("Desk review: " + " ".join(desk[1]["facts"][:1]))
+    except Exception as exc:  # the idea search still runs; the report says the desk is unavailable
+        print(f"Desk review unavailable: {type(exc).__name__}: {exc}", file=sys.stderr)
     print(f"Lab for the {day} candle with {len(members)} free models; this takes a few minutes.")
-    record = run_day(state, day, lab, universe, members, backups, plan.notes)
+    record = run_day(state, day, lab, universe, members, backups, plan.notes, desk=desk)
     print(
         f"{len(record['new_ideas'])} new idea(s) backtested, {len(record['rejected_proposals'])} "
         f"rejected, {len(record['paper'])} paper idea(s) updated; {record['trials_total']} tried in total."
@@ -100,6 +107,43 @@ def cmd_judge(state: Path, day: str, file: Path) -> int:
     return 0
 
 
+def cmd_export(state: Path, out: Path, repo: str) -> int:
+    """Writes what the paper account uses: promoted ideas, applied rule change, latest message."""
+    ledger = Ledger.load(state)
+    out.mkdir(parents=True, exist_ok=True)
+    ideas = [
+        {"id": t["id"], "key": t["key"], "idea": t["idea"], "frozen_at": t["frozen_at"]}
+        for t in ledger.by_status("paper")
+    ]
+    (out / "lab-ideas.json").write_text(json.dumps({"ideas": ideas}, indent=1), encoding="utf-8")
+    (out / "lab-rules.json").write_text(
+        json.dumps({"applied": ledger.rules.get("applied")}, indent=1), encoding="utf-8"
+    )
+    latest = ledger.days[-1] if ledger.days else None
+    facts: list[str] = []
+    if latest:
+        day_file = state / DAYS_DIR / latest / "day.json"
+        if day_file.is_file():
+            facts = (json.loads(day_file.read_text(encoding="utf-8")).get("desk") or {}).get(
+                "facts", []
+            )
+    desk = {
+        "latest_day": latest,
+        "message": ledger.message or None,
+        "facts": facts,
+        "ideas_tried": len(ledger.trials),
+        "paper_ideas": [i["id"] for i in ideas],
+        "report_url": f"https://github.com/{repo}/blob/research/days/{latest}/report.md"
+        if repo and latest
+        else None,
+    }
+    (out / "lab-desk.json").write_text(json.dumps(desk, indent=1), encoding="utf-8")
+    print(
+        f"Exported {len(ideas)} paper idea(s), rule change: {'yes' if ledger.rules.get('applied') else 'none'}."
+    )
+    return 0
+
+
 def cmd_status(state: Path) -> int:
     ledger = Ledger.load(state)
     print(
@@ -118,7 +162,7 @@ def main(argv: list[str] | None = None) -> int:
         prog="python -m app.lab", description="Daily strategy lab (India)."
     )
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("daily", "verify", "judge", "status"):
+    for name in ("daily", "verify", "judge", "status", "export"):
         cmd = sub.add_parser(name)
         cmd.add_argument(
             "--state", required=True, type=Path, help="checkout of the research branch"
@@ -129,6 +173,9 @@ def main(argv: list[str] | None = None) -> int:
             cmd.add_argument("--day", help="defaults to the latest candle date")
         if name == "judge":
             cmd.add_argument("--file", required=True, type=Path)
+        if name == "export":
+            cmd.add_argument("--out", required=True, type=Path)
+            cmd.add_argument("--repo", default="", help="owner/name, for the report link")
     args = parser.parse_args(argv)
     state: Path = args.state
     state.mkdir(parents=True, exist_ok=True)
@@ -142,6 +189,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_verify(state, args.day)
         if args.command == "judge":
             return cmd_judge(state, args.day, args.file)
+        if args.command == "export":
+            return cmd_export(state, args.out, args.repo)
         return cmd_status(state)
     except LedgerError as exc:
         print(f"lab: {exc}", file=sys.stderr)

@@ -59,6 +59,9 @@ class EngineParams:
     max_holding_sessions: int
     slippage_bps: float
     cost_bps_per_side: float
+    # Fill-ins: "any" unrejected stock (best score first), "min_score_only" (score at or above
+    # filler_min_score), or "off" (cash stays uninvested when signals are short).
+    filler_mode: str = "any"
 
 
 @dataclass
@@ -570,7 +573,17 @@ class Engine:
         # Fill-ins: stocks at or above the usual minimum score first (best first), then,
         # only if the holdings and cash rules still need it, any unrejected stock.
         fillers = sorted(
-            (s for s, i in syms.items() if eligible(s, i) and s not in signals),
+            (
+                s
+                for s, i in syms.items()
+                if eligible(s, i)
+                and s not in signals
+                and self.p.filler_mode != "off"
+                and (
+                    self.p.filler_mode != "min_score_only"
+                    or _rank(i.score) >= self.p.filler_min_score
+                )
+            ),
             key=lambda s: (
                 _rank(syms[s].score) < self.p.filler_min_score,
                 -_rank(syms[s].score),

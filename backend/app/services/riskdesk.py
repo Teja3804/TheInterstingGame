@@ -79,7 +79,7 @@ class RiskDeskService:
         key = (id(market), market.last_completed, self.cfg.yearly_windows)
         if key == self._years_key:
             return self._years
-        dates = self._paper.session_dates(market)
+        dates = self._paper.completed_dates(market)
         out: list[riskdesk.YearResult] = []
         for k in range(self.cfg.yearly_windows):
             end = len(dates) - SESSIONS_PER_YEAR * k
@@ -87,7 +87,7 @@ class RiskDeskService:
             if start < 0:
                 break
             window = dates[start:end]
-            result = self._paper.replay(db, market, window)
+            result = self._paper.replay_summary(db, market, window)
             out.append(
                 riskdesk.YearResult(
                     start=window[0].isoformat(),
@@ -174,7 +174,7 @@ class RiskDeskService:
             bench_return = self._benchmark_change(market, account.inception_session, days[-1].date)
             peak = max(start_capital, *(d.equity for d in days))
             drawdown = (1 - last_equity / peak) * 100.0
-            all_dates = paper.session_dates(market)
+            all_dates = paper.completed_dates(market)
             behind = sum(1 for d in all_dates if d > days[-1].date)
         if state is not None and account is not None and account.last_session is not None:
             last = account.last_session

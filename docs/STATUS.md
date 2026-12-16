@@ -1,7 +1,7 @@
 # Status
 
-Last updated: 2026-12-16 (US night of 15 Dec). Branch: `risk-desk`, from `main` after PR #6
-(paper trading) was merged.
+Last updated: 2026-12-16 (US night of 15 Dec). Branch: `risk-desk`, up to date with `main`
+after PR #7 (paper page waiting orders) and PR #8 (strategy lab reviews the paper account).
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
 
@@ -26,6 +26,13 @@ What was wrong (found on the real database, BACKTEST unless marked):
   into 11,730, a fake ₹35.8 lakh gain). It did not affect the published −25% replay; it
   would corrupt any replay holding a stock through a split. A split is now applied only to a
   holding bought on the pre-split price scale.
+- **The same bug corrupted the strategy lab's desk facts (PR #8).** Its replays use the same
+  engine. With the bug: current settings −25.3%, **+18.4%**, +15.9%, +2.8% and "no
+  fill-ins" **+64.6%**, +19.0%, +10.1%, −2.5% (newest year first). With the fix: current
+  −25.3%, **−4.1%**, +15.9%, +2.8%; no fill-ins −5.4%, −0.5%, +10.1%, −2.5% (BACKTEST,
+  risk desk off, real data). The "+22.8% a year" for no fill-ins and any lab verdict built on
+  the 2024–25 window, including the vote for "defensive at 4% drawdown", should be redone
+  after this merge; the lab's replays are correct from its next run.
 
 Built:
 
@@ -87,10 +94,61 @@ Verified by running:
 Written but not run or not checked:
 
 - Not yet run on GitHub Actions; it starts after `risk-desk` is merged.
+- With the lab's rule changes: the risk desk's directive is applied on top of any rule change
+  the lab's judge applies, so a lab change that relies on fill-ins has no effect while the
+  risk desk blocks them.
 - The daily phone task has not fired yet (first run 16 Dec 16:43 IST). Before the merge it
   only reports that the risk desk is not merged.
 - The lower bound treats trades as independent; overlapping trades make the real
   uncertainty larger, so "proven" is a minimum bar.
+Last updated: 2026-12-15 night (US time). Branch: `lab-desk` (the lab reviews the paper
+account). PR #5 (review council, daily strategy lab) and PR #6 (paper trading) are merged.
+Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
+three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-15 night: the lab reviews the paper account, and the paper account uses the lab
+
+Asked for (bluntly): the lab was not tracking or analysing the live paper account, only said
+"promote none", and the paper account did not use it. Both were true. Changes:
+
+- **Desk review** (`app/lab/desk.py`, `config/strategy_lab.yaml` `desk:`): every lab day replays
+  the paper rules over four separate one-year windows with the current settings and variants,
+  breaks last year's losses down (fill-ins vs strategy signals, exits, stocks, costs) and
+  writes facts. Members must write a blunt DESK NOTE, may propose one rule change as data
+  (validated knobs, replayed by the code) and vote APPLY. Ideas are now also backtested on the
+  held-back recent year.
+- **Judge**: writes a message for you, may apply a rule change only if it stays inside your
+  account limits, wins at least 3 of 4 years and does not deepen the average worst fall
+  (enforced in code), may recommend one that needs your OK, or revert.
+- **Paper account uses the lab**: the publishing job exports the lab's results
+  (`python -m app.lab export`) before the paper step; judge-promoted ideas join the weekly
+  strategy choice under the same rule; an applied rule change is checked again against your
+  limits and used from the next session; the Paper page opens with the judge's message, the
+  facts, the change in force and a link to the report.
+- **Paper engine**: new `filler_mode` (`any` = unchanged default, `min_score_only`, `off`).
+
+Verified by running:
+
+- Backend: 258 tests pass (new: desk logic on hand-built fills, knob validation, your-rules
+  conflicts, auto-apply checks, a lab day with a fake desk, judge apply/recommend checks,
+  export, the paper service applying or refusing a change, filler modes); `ruff`, `ruff
+  format --check`, `mypy --strict` clean. Frontend: 18 tests, `eslint`, `tsc --noEmit` clean.
+- On the real database (latest candle 2026-12-15), BACKTEST replays of the paper rules:
+  current settings -25.3%, +18.4%, +15.9%, +2.8% in the four years (newest first; Nifty
+  +0.6%, +5.0%, +21.8%, +8.5%). Last year fill-ins lost ₹11.5 lakh over 135 exits, positions
+  from strategy signals ₹2.0 lakh; stop-outs lost ₹22.2 lakh, targets made ₹7.6 lakh. "No
+  fill-ins" averaged +22.8% a year but won only 2 of 4 years and breaks your cash rule;
+  "defensive at 4% drawdown" is the only variant inside your rules that won 3 of 4 years
+  (+3.8% vs +2.9% average).
+- A live lab day in the cloud session with the desk: all three free models wrote desk notes
+  from the computed numbers and all voted to apply V6 (defensive at 4% drawdown).
+
+Written but not run or not checked:
+
+- The desk inside the GitHub workflow and the export step in the publishing job (first run
+  after merging). The Paper page card was type-checked and linted, not opened in a browser.
+- An applied rule change changes the paper account's future decisions only; the page states
+  it, but the account's decision log does not yet record the change as its own entry.
 
 ## 2026-12-15: India only, and a paper-trading page (branch `paper-trading`)
 
@@ -438,7 +496,8 @@ a second price source for cross-checking, tuning or validating the score weights
 
 ## Next steps (only when asked)
 
-000. Risk desk: merge the `risk-desk` PR, then watch the first alerts and the phone push.
+000. Risk desk: merge PR #9, then watch the first alerts and the phone push. Re-check the
+     strategy lab's desk verdict on its next run (its earlier facts had the split bug).
      Decide on the risk desk's suggestion to park idle cash in a Nifty 50 index fund
      (needs a tradable ETF such as NIFTYBEES.NS added to the fetch list).
 

@@ -82,6 +82,18 @@ jobs:
           echo "---- provider messages (last 40 lines) ----"
           tail -n 40 fetch-errors.log || true
 
+      - name: Take the strategy lab's results for the paper account
+        # Judge-promoted ideas join the weekly strategy choice; a rule change the judge applied
+        # (only inside the account's limits, checked again by the paper service) and the
+        # judge's latest message are shown on the Paper page. No research branch: skipped.
+        run: |
+          if git ls-remote --exit-code --heads origin research >/dev/null; then
+            git clone -q --depth 1 --branch research "https://github.com/${{ github.repository }}" research-state
+            (cd backend && python -m app.lab export --state ../research-state --out ../data --repo "${{ github.repository }}")
+          else
+            echo "no research branch yet: the paper account runs without lab results"
+          fi
+
       - name: Move the paper account forward
         working-directory: backend
         env:
@@ -92,6 +104,9 @@ jobs:
 
       - name: Export every screen as JSON
         working-directory: backend
+        env:
+          # Read only to report whether AI reviews are available; export calls no model.
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: python -m app.export ../site-data --scheduled
 
       - name: Build the dashboard

@@ -291,6 +291,11 @@ def test_paper_account_moves_forward_once_per_session(
         assert row["time_exit_date"] > row["entry_date"]
         if row["est_sessions_to_target"]:
             assert row["entry_date"] <= row["est_target_date"] <= row["time_exit_date"]
+    for row in body["holdings"]:
+        assert row["entry_time_local"].startswith(row["entry_date"] + "T09:15")
+    for order in body["pending_orders"]:
+        assert order["price_now"] and order["approx_value"]
+        assert order["fills_at_local"].startswith("2024-03-11T09:15")  # session after the 7th
     assert [c["ok"] for c in body["compliance"]]
     assert body["weekly"][0]["partial"] is True
     assert body["decisions"][-1]["kind"] == "start"

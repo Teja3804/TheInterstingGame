@@ -44,6 +44,16 @@ strategy:
   # signals, are the highest-scoring stocks with no hard rejection: those with at least
   # this score first, then (only when the rules still need it) lower scores, labelled so.
   filler_min_score: 55
+  # any = the behaviour above; min_score_only = only stocks at or above filler_min_score;
+  # off = no fill-ins (cash can then exceed max_cash_pct). The strategy lab tests these.
+  filler_mode: any
+  # Strategy-lab ideas the judge promoted to PAPER tracking join the weekly choice above
+  # under the same rule. The publishing job writes this file from the research branch.
+  lab_ideas_file: data/lab-ideas.json
+  # A rule change the lab's judge applied (it must stay inside the limits above; checked
+  # again here) and the judge's latest message, both written by the publishing job.
+  lab_rules_file: data/lab-rules.json
+  lab_desk_file: data/lab-desk.json
 
 backtest_preview_sessions: 250  # the same rules replayed over about the last 12 months
 

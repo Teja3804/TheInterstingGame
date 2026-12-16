@@ -1477,3 +1477,13 @@ td.wrap {
 .tag-data {
   background: #eef1f4;
 }
+.lab-message {
+  border-left: 4px solid var(--down, #b42318);
+  padding: 0.5rem 0.75rem;
+  margin: 0 0 0.75rem;
+  background: var(--error-bg);
+}
+.lab-facts {
+  margin: 0 0 0.75rem 1.1rem;
+  font-size: 0.9rem;
+}
