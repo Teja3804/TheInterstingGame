@@ -1,9 +1,96 @@
 # Status
 
-Last updated: 2026-12-15 evening (US time). Branch: `paper-trading` (PR #6), now up to date
-with `main` after PR #5 (review council and daily strategy lab) was merged.
+Last updated: 2026-12-16 (US night of 15 Dec). Branch: `risk-desk`, from `main` after PR #6
+(paper trading) was merged.
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-16: risk desk with authority over the paper account (branch `risk-desk`)
+
+Asked for: the risk side must track what is live, analyse it, keep suggesting, send hard
+messages, and drive the paper account. Decisions you made (asked first): when no strategy has
+an edge, the risk desk blocks fill-ins and losing strategies and **cash may sit idle** (the
+25% cash limit and 5-stock minimum are suspended); hard messages go to the site and to your
+phone daily.
+
+What was wrong (found on the real database, BACKTEST unless marked):
+
+- The Risk page analysed only the original scoring model. It never looked at the strategy
+  the paper account uses, at the account itself, or at fill-ins, and gave no verdicts.
+- The paper account ignored risk: its six opening orders on 15 Dec were all fill-ins picked
+  by the scoring model, the worst of the six strategies over the last year (−0.32 R, 80
+  trades). In the 12-month replay, fill-ins made 139 of 207 sales (24% winners) and lost
+  about ₹11.4 lakh of the ₹13.5 lakh realised loss.
+- **Bug, fixed:** stored prices are already split-adjusted, but the paper engine applied
+  splits to holdings again (Kotak 5-for-1 on 14 Jan 2026 would have turned 2,346 shares
+  into 11,730, a fake ₹35.8 lakh gain). It did not affect the published −25% replay; it
+  would corrupt any replay holding a stock through a split. A split is now applied only to a
+  holding bought on the pre-split price scale.
+
+Built:
+
+- `app/core/riskdesk.py` (pure): edge verdicts per strategy (proven / unproven / losing /
+  too few) on trades that closed by the decision date; directives; alert rules with
+  CRITICAL / HIGH / MEDIUM severity, a plain instruction and a BACKTEST / PAPER / RULE /
+  DATA label.
+- Directives the paper engine obeys at every close (logged as decisions when they change):
+  fill-ins only when the scoring model has a proven edge, otherwise blocked and the cash
+  and holdings rules suspended; the chosen strategy's new entries at normal size (proven),
+  minimum 10% size (unproven) or halted (losing / too few trades). Exits are never blocked.
+- `app/services/riskdesk.py`: tracks the strategy in use, every strategy's edge and its
+  newest 20 trades, the account against the Nifty 50 since it opened, holdings near their
+  stops, processing lag, and the rules replayed over the last four years; deduplicated
+  alert history in a new `risk_alerts` table (resolved alerts kept).
+- `GET /api/riskdesk`; `riskdesk.json` in the export; `python -m app.paper` records alerts
+  after each paper update (the scheduled workflow already runs it, no workflow change).
+- Site: the Risk page opens with the risk desk (alerts, what the account may do, strategy
+  verdicts, rules vs Nifty by year); HIGH/CRITICAL alerts show as a banner on every page;
+  the paper page shows the directive and marks suspended rules.
+- New paper account key `IN-paper-50L-riskdesk`: the 15 Dec account (no fills yet) is left
+  in the database and replaced. The new one opens at the first scheduled run after merging.
+- Claude scheduled task "Risk desk daily alerts (India)": weekdays 16:43 IST, rebuilds the
+  risk desk from the `market-data` database and pushes HIGH and CRITICAL alerts to your
+  phone. It runs without per-run approval.
+
+The rules with the risk desk, replayed from ₹50 lakh in each window (BACKTEST, real data):
+
+| Window | Nifty 50 | Rules before | Rules with risk desk |
+|---|---|---|---|
+| 10 Dec 2025 – 15 Dec 2026 | +0.6% | −25.3% (worst fall 32.7%) | −7.2% (worst fall 8.4%) |
+| 9 Dec 2024 – 9 Dec 2025 | +5.0% | −4.1% | −3.4% |
+| 1 Dec 2023 – 6 Dec 2024 | +21.8% | +15.9% | +7.4% |
+| 28 Nov 2022 – 30 Nov 2023 | +8.5% | +2.8% | −0.1% |
+
+Smaller losses and drawdowns in weak years, less upside in the strong one, and still behind
+the index in every window. The risk desk was designed after seeing the latest year, so that
+year is not an independent test; no thresholds were tuned to these numbers.
+
+Alerts on the real data at 15 Dec close: HIGH fill-ins blocked; HIGH no strategy has a
+proven edge (best: MACD turn +0.08 R over 170 trades, lower bound −0.07 R); HIGH the
+₹50,000-a-week target is not realistic (1 of 53 weeks); HIGH the Nifty 50 beat these rules
+every year tested (suggestion: park idle cash in an index fund, needs your approval);
+MEDIUM MACD turn edge unproven, minimum size only.
+
+Verified by running:
+
+- Backend: 262 tests pass (new: split scale check, no double split, edge statuses by hand,
+  directive rules, engine obeying blocked / minimum / halted, directive JSON round trip,
+  alert rules, alert history dedup and resolve, API and export end to end). `ruff`,
+  `ruff format --check`, `mypy --strict` clean.
+- Frontend: 20 tests, `eslint`, `tsc --noEmit`, production build clean.
+- On the real database from `market-data` (16 Dec 03:47 UTC): `python -m app.paper` opened
+  the new account at the 15 Dec close with no orders (fill-ins blocked, MACD turn gave no
+  signal) and recorded five alerts; the static site built from that export opened in
+  headless Chrome (Paper trading with the banner, Risk desk page).
+- The GitHub Pages site answers at https://teja3804.github.io/TheInterstingGame/.
+
+Written but not run or not checked:
+
+- Not yet run on GitHub Actions; it starts after `risk-desk` is merged.
+- The daily phone task has not fired yet (first run 16 Dec 16:43 IST). Before the merge it
+  only reports that the risk desk is not merged.
+- The lower bound treats trades as independent; overlapping trades make the real
+  uncertainty larger, so "proven" is a minimum bar.
 
 ## 2026-12-15: India only, and a paper-trading page (branch `paper-trading`)
 
@@ -350,6 +437,10 @@ correlation and concentration analysis, earnings and news, Settings screen, FX r
 a second price source for cross-checking, tuning or validating the score weights.
 
 ## Next steps (only when asked)
+
+000. Risk desk: merge the `risk-desk` PR, then watch the first alerts and the phone push.
+     Decide on the risk desk's suggestion to park idle cash in a Nifty 50 index fund
+     (needs a tradable ETF such as NIFTYBEES.NS added to the fetch list).
 
 00. Paper trading: merge PR #6. Optionally keep the `OPENROUTER_API_KEY` secret (the paper
     page's AI review shares the key's 50 free requests a day with the lab and councils). Watch
