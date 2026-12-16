@@ -36,11 +36,16 @@ Verified by running:
   current scoring model on the development period (BACKTEST: current model +0.063R over 409
   trades; ideas from -0.067R to +0.026R), and every member voted to promote none.
 
+- On GitHub Actions (push to `council`, 2026-12-16 02:40 UTC, run 49703479114): the lab
+  ran with the `OPENROUTER_API_KEY` secret, backtested 5 new ideas (one duplicate proposal
+  refused), all below the current model (BACKTEST: -0.119R to -0.044R vs current), every
+  member voted none, and the day was pushed to the new `research` branch. `verify` in this
+  session reproduced every result.
+
 Written but not run or not checked:
 
-- The GitHub workflow and the scheduled judge have not run yet: the workflow needs the
-  `OPENROUTER_API_KEY` secret (GitHub's secrets API is blocked from this workspace, so it
-  must be added on github.com) and, for its schedule, a merge into `main`.
+- The daily schedule: GitHub runs it only from `main`, so it starts after the merge.
+- The scheduled judge's first run (2026-12-16 13:47 UTC) will judge the 2026-12-15 day.
 - PAPER tracking has no promoted idea yet, so its forward results are untested on real data
   (covered by unit tests only).
 
@@ -270,8 +275,8 @@ a second price source for cross-checking, tuning or validating the score weights
 
 ## Next steps (only when asked)
 
-0. Strategy lab: add the `OPENROUTER_API_KEY` Actions secret, merge `council` into `main`,
-   then confirm the first scheduled run and judge verdict on the `research` branch.
+0. Strategy lab: merge `council` into `main` (PR #5), then confirm the first scheduled run
+   and the judge's verdict on the `research` branch.
    Review council: merge the `council` branch. Before the score weights are tuned, build
    the measurement pieces the council's verdict lists (daily portfolio returns, block
    bootstrap, score-based tie-breaks, ranking report) and fix the same-day slot timing.
