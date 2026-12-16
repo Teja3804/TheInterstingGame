@@ -180,7 +180,6 @@ Ways to see it:
   alphabetical order, which can decide results when comparing settings; nothing computes
   daily marked-to-market portfolio returns or a Sharpe ratio; drawdown is on equity
   compounded trade by trade.
-
 - Everything on the Risk and Strategies screens is a **BACKTEST** on past data. It does not
   predict results.
 - **Survivorship bias**: the lists are today's large companies, which flatters past results.
@@ -230,7 +229,6 @@ a second price source for cross-checking, tuning or validating the score weights
 0. Review council: merge the `council` branch. Before the score weights are tuned, build
    the measurement pieces the council's verdict lists (daily portfolio returns, block
    bootstrap, score-based tie-breaks, ranking report) and fix the same-day slot timing.
-
 1. One-time setup (README): make the repository public, set Pages to GitHub Actions, merge
    `data` into `main`. Then confirm the site deploys and updates during a session.
 2. Optional: add free Finnhub / Twelve Data keys as GitHub secrets to cross-check US prices.
