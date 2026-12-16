@@ -64,11 +64,13 @@ class MarketCalendar:
     @property
     def valid_through(self) -> dt.date:
         """Last session the calendar library has data for."""
-        return pd.Timestamp(self._cal.last_session).date()
+        last: dt.date = pd.Timestamp(self._cal.last_session).date()
+        return last
 
     @property
     def valid_from(self) -> dt.date:
-        return pd.Timestamp(self._cal.first_session).date()
+        first: dt.date = pd.Timestamp(self._cal.first_session).date()
+        return first
 
     def sessions_between(self, start: dt.date, end: dt.date) -> list[dt.date]:
         """Trading sessions in start..end inclusive, clipped to the calendar's range."""
@@ -80,11 +82,13 @@ class MarketCalendar:
 
     def session_close_utc(self, session: dt.date) -> dt.datetime:
         close = pd.Timestamp(self._cal.session_close(pd.Timestamp(session)))
-        return close.to_pydatetime().astimezone(UTC)
+        result: dt.datetime = close.to_pydatetime().astimezone(UTC)
+        return result
 
     def session_open_utc(self, session: dt.date) -> dt.datetime:
         open_ = pd.Timestamp(self._cal.session_open(pd.Timestamp(session)))
-        return open_.to_pydatetime().astimezone(UTC)
+        result: dt.datetime = open_.to_pydatetime().astimezone(UTC)
+        return result
 
     def last_completed_session(self, now: dt.datetime) -> dt.date | None:
         """Most recent session whose close plus the configured buffer has passed."""
