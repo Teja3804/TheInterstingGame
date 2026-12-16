@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, Field
@@ -35,6 +35,32 @@ class PromotionGuidance(BaseModel):
     max_top3_profit_share: float = Field(gt=0, le=1)
 
 
+class Knob(BaseModel):
+    type: Literal["int", "float", "choice"] = "choice"
+    min: float | None = None
+    max: float | None = None
+    choices: list[str] | None = None
+
+
+class Limit(BaseModel):
+    min: float | None = None
+    max: float | None = None
+
+
+class Variant(BaseModel):
+    name: str
+    knobs: dict[str, Any] = Field(default_factory=dict)
+
+
+class DeskConfig(BaseModel):
+    window_sessions: int = Field(gt=20)
+    windows: int = Field(ge=1)
+    your_rules: dict[str, Limit]
+    auto_apply_min_windows_won: int = Field(ge=1)
+    knobs: dict[str, Knob]
+    variants: list[Variant]
+
+
 class LabConfig(BaseModel):
     market: str
     holdout_sessions: int = Field(ge=0)
@@ -44,6 +70,7 @@ class LabConfig(BaseModel):
     families: dict[str, Family]
     filters: Filters
     promotion_guidance: PromotionGuidance
+    desk: DeskConfig
 
 
 def load_lab_config(path: Path = LAB_CONFIG_PATH) -> LabConfig:
