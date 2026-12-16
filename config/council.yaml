@@ -1,0 +1,68 @@
+# Multi-model review council (development aid). See docs/COUNCIL.md.
+# Answers from the council are OPINION, never data. Nothing here places trades.
+
+# Where run transcripts are kept (gitignored; relative to the repo root).
+runs_dir: council-runs
+
+# One blind round, then up to this many debate rounds (stops early on consensus).
+max_debate_rounds: 2
+
+# Context files longer than this (characters, all files together) are refused.
+max_context_chars: 60000
+
+# Every participant gets an anonymous label; the judge sees labels only until the verdict.
+anonymize: true
+
+openrouter:
+  enabled: true
+  base_url: https://openrouter.ai/api/v1
+  # Environment variable that holds the key (loaded from ~/.config/council/.env if unset).
+  api_key_env: OPENROUTER_API_KEY
+  key_file: ~/.config/council/.env
+  # How many free models take part in one council.
+  seats: 3
+  # Tried in this order; only IDs ending in ":free" are ever used, so nothing is billed.
+  # The judge moves weak models to `benched` (with a reason in the scorecard).
+  preferred_models:
+    - nvidia/nemotron-3-ultra-550b-a55b:free
+    - z-ai/glm-5.3:free
+    - google/gemma-4-31b-it:free
+    - meta/muse-ember-1.1:free
+    - nvidia/nemotron-3.5-super-vl:free
+  benched: []
+  # Reasoning models spend part of this on thinking, so keep it generous.
+  max_tokens: 8000
+  temperature: 0.3
+  timeout_seconds: 240
+  # Retries for a busy model (HTTP 429/5xx). Failed attempts count toward the daily limit.
+  max_retries: 1
+  # Keep this many free requests in reserve when planning a council.
+  daily_reserve: 2
+
+codex:
+  enabled: true
+  # Uses the ChatGPT plan you signed in with (`codex login --device-auth`). No API key.
+  command: codex
+  # null = the plan's default model.
+  model: null
+  reasoning_effort: high
+  timeout_seconds: 900
+  # Codex may read (never write) the repository so it can check code it is asked about.
+  read_repo: true
+
+claude:
+  # A separate Claude agent answers through files (`submit`); it never sees the judge's view.
+  enabled: true
+
+# Context files the council may never receive (private data and secrets).
+blocked_context_globs:
+  - "**/.env"
+  - "**/.env.*"
+  - "**/data/**"
+  - "**/*.db"
+  - "**/*.sqlite"
+  - "**/*.sqlite3"
+  - "**/exports/**"
+  - "**/portfolio*"
+  - "**/*.xlsx"
+  - "**/council-runs/**"
