@@ -39,6 +39,8 @@ from app.council.runs import (
     pending_members,
     read_context,
     record_verdict,
+    replace_failed_member,
+    retry_failed,
     round_consensus,
     run_debate_round,
     start_run,
@@ -381,3 +383,59 @@ def test_run_record_is_valid_json_on_disk(config: CouncilConfig) -> None:
     data = json.loads((run.path / "run.json").read_text(encoding="utf-8"))
     assert data["question"] == "Q?" and data["context_files"] == ["notes.md"]
     assert "CONTEXT FILE: notes.md" in a.prompts[0]
+
+
+def test_retry_asks_only_failed_members_with_the_saved_prompt(config: CouncilConfig) -> None:
+    ok = FakeMember("codex/x", ["fine"])
+    busy = FakeMember("openrouter/a:free", [None, "second try works"])
+    run = start_run(config, "Q?", {}, [ok, busy], True)
+    assert retry_failed(run, [ok, busy]) == ["openrouter/a:free"]
+    assert len(ok.prompts) == 1 and busy.prompts[0] == busy.prompts[1]
+    assert run.rounds[0]["answers"]["openrouter/a:free"]["text"] == "second try works"
+    assert pending_members(run) == [CLAUDE]
+    with pytest.raises(CouncilError, match="no failed"):
+        retry_failed(run, [ok, busy])
+
+
+def test_failed_blind_seat_goes_to_backup_with_same_letter(config: CouncilConfig) -> None:
+    ok = FakeMember("codex/x", ["fine", "debate"])
+    busy = FakeMember("openrouter/a:free", [None])
+    backup = FakeMember("openrouter/b:free", ["backup answer", "debate"])
+    run = start_run(config, "Q?", {}, [ok, busy], False)
+    letter = run.labels["openrouter/a:free"]
+    assert replace_failed_member(run, "openrouter/a:free", backup)
+    assert run.labels["openrouter/b:free"] == letter and "openrouter/a:free" not in run.labels
+    assert backup.prompts[0] == busy.prompts[0]
+    assert any("seat given to openrouter/b:free" in n for n in run.data["seat_notes"])
+    with pytest.raises(CouncilError, match="not failed"):
+        replace_failed_member(run, "codex/x", FakeMember("openrouter/c:free", ["x"]))
+    run_debate_round(config, run, [ok, backup])
+    with pytest.raises(CouncilError, match="blind round"):
+        replace_failed_member(run, "codex/x", FakeMember("openrouter/c:free", ["x"]))
+
+
+def test_openrouter_cut_off_answer_is_retried_then_reported(config: CouncilConfig) -> None:
+    cut = HttpResult(
+        200, {}, {"choices": [{"message": {"content": "half an"}, "finish_reason": "length"}]}
+    )
+    calls: list[int] = []
+
+    def transport(
+        method: str, url: str, headers: dict[str, str], body: Any, timeout: float
+    ) -> HttpResult:
+        calls.append(1)
+        return cut
+
+    member = OpenRouterParticipant("a:free", config.openrouter, FAKE_KEY, transport, lambda s: None)
+    reply = member.ask("x")
+    assert reply.text is None and reply.error is not None and "cut off" in reply.error
+    assert len(calls) == config.openrouter.max_retries + 1
+
+
+def test_retry_can_force_a_member_the_judge_found_unusable(config: CouncilConfig) -> None:
+    a = FakeMember("codex/x", ["fine"])
+    b = FakeMember("openrouter/a:free", ["truncated mid", "complete answer"])
+    run = start_run(config, "Q?", {}, [a, b], False)
+    assert retry_failed(run, [a, b], [run.labels["openrouter/a:free"]]) == ["openrouter/a:free"]
+    assert run.rounds[0]["answers"]["openrouter/a:free"]["text"] == "complete answer"
+    assert len(a.prompts) == 1

@@ -4,6 +4,7 @@
     python -m app.council start "question" [--context FILE ...] [--no-claude] [--no-codex]
     python -m app.council submit RUN --file ANSWER.md            (the Claude member's answer)
     python -m app.council debate RUN [--allow-missing]
+    python -m app.council retry RUN                              (busy members try again)
     python -m app.council show RUN [--reveal]
     python -m app.council verdict RUN --file VERDICT.json
     python -m app.council scorecard
@@ -37,6 +38,8 @@ from app.council.runs import (
     read_context,
     rebuild_external,
     record_verdict,
+    replace_failed_member,
+    retry_failed,
     round_consensus,
     run_debate_round,
     start_run,
@@ -145,6 +148,47 @@ def cmd_debate(config: CouncilConfig, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_retry(config: CouncilConfig, args: argparse.Namespace) -> int:
+    run = load_run(config, args.run)
+    external = rebuild_external(run, _factory(config, load_api_key(config.openrouter)))
+    print("Retrying members whose answer failed this round...")
+    retry_failed(run, external, args.labels or [])
+    if len(run.rounds) == 1 and args.swap:
+        _swap_busy_free_models(config, run)
+    _print_round_summary(run)
+    return 0
+
+
+def _swap_busy_free_models(config: CouncilConfig, run: Run) -> None:
+    """Blind round: give seats of free models that still failed to backup free models."""
+    key = load_api_key(config.openrouter)
+    if key is None:
+        return
+    answers = run.rounds[0]["answers"]
+    failed = [
+        n for n, a in answers.items() if n.startswith(OPENROUTER_PREFIX) and not a.get("text")
+    ]
+    if not failed:
+        return
+    live = set(OpenRouterAccount(config.openrouter, key).free_models())
+    backups = [
+        m
+        for m in config.openrouter.preferred_models
+        if m in live
+        and m not in config.openrouter.benched
+        and OPENROUTER_PREFIX + m not in run.labels
+    ]
+    for old in failed:
+        while backups:
+            model = backups.pop(0)
+            print(f"  seat of {old} -> trying {model}")
+            if replace_failed_member(
+                run, old, OpenRouterParticipant(model, config.openrouter, key)
+            ):
+                break
+            old = OPENROUTER_PREFIX + model
+
+
 def cmd_submit(config: CouncilConfig, args: argparse.Namespace) -> int:
     run = load_run(config, args.run)
     submit_answer(run, args.participant, Path(args.file).read_text(encoding="utf-8"))
@@ -199,6 +243,12 @@ def main(argv: list[str] | None = None) -> int:
     debate = sub.add_parser("debate", help="next debate round")
     debate.add_argument("run")
     debate.add_argument("--allow-missing", action="store_true")
+    retry = sub.add_parser("retry", help="ask members whose answer failed this round again")
+    retry.add_argument("run")
+    retry.add_argument("--labels", nargs="*", help="also re-ask these members (e.g. cut off)")
+    retry.add_argument(
+        "--swap", action="store_true", help="blind round: give busy free seats to backup models"
+    )
     show = sub.add_parser("show", help="transcript (anonymous unless --reveal)")
     show.add_argument("run")
     show.add_argument("--reveal", action="store_true")
@@ -218,6 +268,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_submit(config, args)
         if args.command == "debate":
             return cmd_debate(config, args)
+        if args.command == "retry":
+            return cmd_retry(config, args)
         if args.command == "show":
             return cmd_show(config, args)
         if args.command == "verdict":

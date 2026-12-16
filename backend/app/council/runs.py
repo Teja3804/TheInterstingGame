@@ -291,6 +291,61 @@ def run_debate_round(
     return new_round
 
 
+def retry_failed(
+    run: Run, external: Sequence[Participant], also_labels: Sequence[str] = ()
+) -> list[str]:
+    """Ask members whose answer failed this round again, with the same saved prompt.
+
+    `also_labels` re-asks members the judge found unusable (for example cut off mid-answer).
+    """
+    current = run.data["rounds"][-1]
+    folder = run.path / f"round-{current['number']}"
+    forced = {name for name, label in run.labels.items() if label in also_labels}
+    failed = {
+        name
+        for name, answer in current["answers"].items()
+        if answer.get("error") != PENDING and (not answer.get("text") or name in forced)
+    }
+    targets = [p for p in external if p.name in failed]
+    if not targets:
+        raise CouncilError("no failed answers to retry in this round")
+    prompts = {
+        p.name: (folder / f"prompt-{run.labels[p.name]}.md").read_text(encoding="utf-8")
+        for p in targets
+    }
+    replies = _ask_all(targets, prompts)
+    for name, reply in replies.items():
+        current["answers"][name] = _record(reply)
+    _write_round_files(run, current["number"], {}, {n: current["answers"][n] for n in replies})
+    run.save()
+    return [name for name, reply in replies.items() if reply.text]
+
+
+def replace_failed_member(run: Run, old: str, new: Participant) -> bool:
+    """Blind round only: give a failed member's seat (and letter) to a backup model.
+
+    Safe because nobody has seen any blind answer yet. Returns True if the backup answered.
+    """
+    if len(run.data["rounds"]) != 1:
+        raise CouncilError("members can only be replaced in the blind round")
+    current = run.data["rounds"][0]
+    answer = current["answers"].get(old)
+    if answer is None or answer.get("text") or answer.get("error") == PENDING:
+        raise CouncilError(f"{old} has not failed in the blind round")
+    if new.name in run.labels:
+        raise CouncilError(f"{new.name} is already a member")
+    label = run.data["labels"].pop(old)
+    prompt = (run.path / "round-1" / f"prompt-{label}.md").read_text(encoding="utf-8")
+    reply = new.ask(prompt)
+    run.data["labels"][new.name] = label
+    del current["answers"][old]
+    current["answers"][new.name] = _record(reply)
+    run.data["seat_notes"].append(f"{old} failed ({answer.get('error')}); seat given to {new.name}")
+    _write_round_files(run, 1, {}, {new.name: current["answers"][new.name]})
+    run.save()
+    return bool(reply.text)
+
+
 def transcript(run: Run, reveal: bool = False) -> str:
     labels = run.labels
     by_label = sorted(labels.items(), key=lambda item: item[1])

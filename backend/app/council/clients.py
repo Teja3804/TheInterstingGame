@@ -179,16 +179,24 @@ class OpenRouterParticipant:
                 ok_body = isinstance(result.body, dict) and not result.body.get("error")
                 if result.status == 200 and ok_body:
                     text = _choice_text(result.body)
-                    if text:
+                    if text and _finish_reason(result.body) == "length":
+                        error = (
+                            f"answer cut off at the {self._settings.max_tokens}-token limit "
+                            f"({len(text.split())} words received)"
+                        )
+                        retryable = True
+                        wait = 1.0
+                    elif text:
                         return Reply(text, None, time.monotonic() - started)
-                    error = (
-                        "empty answer (the model may have used its whole token budget on reasoning)"
-                    )
-                    break
-                error = f"HTTP {result.status}: {_error_message(result.body)}"
-                # OpenRouter can also report an upstream failure inside a 200 response.
-                retryable = result.status in (200, 429, 500, 502, 503, 504)
-                wait = _retry_after(result)
+                    else:
+                        error = "empty answer (the model may have spent its token budget thinking)"
+                        retryable = True
+                        wait = 1.0
+                else:
+                    error = f"HTTP {result.status}: {_error_message(result.body)}"
+                    # OpenRouter can also report an upstream failure inside a 200 response.
+                    retryable = result.status in (200, 429, 500, 502, 503, 504)
+                    wait = _retry_after(result)
             if not retryable or attempt == self._settings.max_retries:
                 break
             self._sleep(wait)
@@ -202,6 +210,11 @@ def _choice_text(body: dict[str, Any]) -> str:
     message = choices[0].get("message") or {}
     content = message.get("content")
     return content.strip() if isinstance(content, str) else ""
+
+
+def _finish_reason(body: dict[str, Any]) -> str:
+    choices = body.get("choices") or []
+    return str(choices[0].get("finish_reason") or "") if choices else ""
 
 
 def _retry_after(result: HttpResult) -> float:

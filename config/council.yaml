@@ -21,7 +21,7 @@ openrouter:
   key_file: ~/.config/council/.env
   # How many free models take part in one council.
   seats: 3
-  # Tried in this order; only IDs ending in ":free" are ever used, so nothing is billed.
+  # Tried in this order (models after the first `seats` are backups for busy seats); only IDs ending in ":free" are ever used, so nothing is billed.
   # The judge moves weak models to `benched` (with a reason in the scorecard).
   preferred_models:
     - nvidia/nemotron-3-ultra-550b-a55b:free
@@ -29,13 +29,15 @@ openrouter:
     - google/gemma-4-31b-it:free
     - meta/muse-ember-1.1:free
     - nvidia/nemotron-3.5-super-vl:free
+    - google/gemma-4-26b-a4b-it:free
+    - nvidia/nemotron-3.5-lightning:free
   benched: []
   # Reasoning models spend part of this on thinking, so keep it generous.
-  max_tokens: 8000
+  max_tokens: 16000
   temperature: 0.3
   timeout_seconds: 240
   # Retries for a busy model (HTTP 429/5xx). Failed attempts count toward the daily limit.
-  max_retries: 1
+  max_retries: 2
   # Keep this many free requests in reserve when planning a council.
   daily_reserve: 2
 
