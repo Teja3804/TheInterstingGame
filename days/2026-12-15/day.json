@@ -295,5 +295,36 @@
   "C"
  ],
  "trials_total": 5,
- "status": "awaiting judge"
+ "status": "judged",
+ "verdict": {
+  "verdict": "**Ruling for 2026-12-15: promote nothing, retire nothing, apply nothing.**\n\nVerify re-ran all six backtests on today's data: they reproduce. This day was produced before the desk review existed, so there are no variants to apply or recommend and no recent-year (holdout) results for the ideas.\n\nAll five ideas lose to the current model on the development period (BACKTEST): T0001 -0.031R (-0.094R vs current), T0002 -0.045R (-0.108R), T0003 +0.019R (-0.044R), T0004 -0.007R (-0.070R), T0005 -0.056R (-0.119R). Every one has a top-3 profit share above 0.5 (0.60 to 0.84). All pass the 100-trade count; none passes the edge or concentration guidance.\n\nWhy the dip ideas fail: win rates of 0.55 to 0.62 (BACKTEST) but exits on a short SMA after about 4.4 sessions take small wins, while stops take a full 1R. T0005 is T0002 without the score filter, so it is not independent evidence.\n\nThe bigger problem is the yardstick. The current model's 0.063R (BACKTEST, 409 trades) rests on 2023 alone (+0.304R); 2022 -0.145R, 2024 -0.001R, 2025 -0.077R. Beating it by 0.05R is a low bar on a weak base, and the paper account's own selection table shows the scoring model at -0.32R per trade over 80 trades entered in the last 365 days (BACKTEST).\n\nFive trials so far; the count only grows from here.",
+  "message": "What is losing money: the scoring model. BACKTEST, trades entered in the last 365 days: -0.32R per trade over 80 trades. Its whole development-period edge (0.063R, BACKTEST) comes from 2023 (+0.304R); 2022, 2024 and 2025 were flat or negative. The paper account has six fill-in buys queued (SUNPHARMA, HCLTECH, TCS, AXISBANK, HDFCBANK, INFY), all picked by that same model; the risk-desk copy blocks fill-ins and queues one MACD entry (LT). PAPER so far: Rs 50 lakh, no fills, no closed trades. Today's 5 ideas all lost to the current model (-0.044R to -0.119R, BACKTEST): none promoted, nothing applied (no desk review this day). Needs your decision: switch fill-ins off in the paper account.",
+  "apply": null,
+  "recommend": null,
+  "revert": false,
+  "promote": [],
+  "retire": [],
+  "ratings": {
+   "A": {
+    "score": 3,
+    "caught_errors": 1,
+    "fabrications": 0,
+    "note": "Numbers mostly read right and correctly flagged the current model as weak (3 of 4 years negative) and that dropping the score filter made T0005 worse. Error: called T0003's 2022 expectancy of -0.379R a '-38%' loss, mixing R with percent."
+   },
+   "B": {
+    "score": 3,
+    "caught_errors": 0,
+    "fabrications": 0,
+    "note": "Every figure checked against day.json is correct and proposals stated what would prove them wrong. Review restated numbers without spotting the T0002/T0005 overlap or the weak baseline; 'variation of ideas already in the trial set' for T0001 was loose."
+   },
+   "C": {
+    "score": 4,
+    "caught_errors": 1,
+    "fabrications": 0,
+    "note": "All figures correct (4-slot returns, drawdowns, years), caught that T0005 duplicates T0002's core logic, named survivorship bias. Lost a point: its second proposal duplicated an idea already tried, and it missed the weak baseline."
+   }
+  },
+  "bench": [],
+  "unbench": []
+ }
 }

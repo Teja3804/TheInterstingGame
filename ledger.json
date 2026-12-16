@@ -298,10 +298,39 @@
    "votes": 0
   }
  ],
- "scorecard": {},
+ "scorecard": {
+  "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
+   "councils": 1.0,
+   "score_total": 3.0,
+   "fabrications": 0.0,
+   "caught_errors": 1.0,
+   "average_score": 3.0
+  },
+  "openrouter/nvidia/nemotron-3.5-super-vl:free": {
+   "councils": 1.0,
+   "score_total": 3.0,
+   "fabrications": 0.0,
+   "caught_errors": 0.0,
+   "average_score": 3.0
+  },
+  "openrouter/meta/muse-ember-1.1:free": {
+   "councils": 1.0,
+   "score_total": 4.0,
+   "fabrications": 0.0,
+   "caught_errors": 1.0,
+   "average_score": 4.0
+  }
+ },
  "benched": [],
  "invalid_proposals": 0,
  "days": [
   "2026-12-15"
- ]
+ ],
+ "rules": {},
+ "message": {
+  "day": "2026-12-15",
+  "text": "What is losing money: the scoring model. BACKTEST, trades entered in the last 365 days: -0.32R per trade over 80 trades. Its whole development-period edge (0.063R, BACKTEST) comes from 2023 (+0.304R); 2022, 2024 and 2025 were flat or negative. The paper account has six fill-in buys queued (SUNPHARMA, HCLTECH, TCS, AXISBANK, HDFCBANK, INFY), all picked by that same model; the risk-desk copy blocks fill-ins and queues one MACD entry (LT). PAPER so far: Rs 50 lakh, no fills, no closed trades. Today's 5 ideas all lost to the current model (-0.044R to -0.119R, BACKTEST): none promoted, nothing applied (no desk review this day). Needs your decision: switch fill-ins off in the paper account.",
+  "recommend": null,
+  "applied": null
+ }
 }

@@ -32,4 +32,18 @@ None yet.
 
 ## Judge's verdict
 
-_Awaiting the judge._
+**Ruling for 2026-12-15: promote nothing, retire nothing, apply nothing.**
+
+Verify re-ran all six backtests on today's data: they reproduce. This day was produced before the desk review existed, so there are no variants to apply or recommend and no recent-year (holdout) results for the ideas.
+
+All five ideas lose to the current model on the development period (BACKTEST): T0001 -0.031R (-0.094R vs current), T0002 -0.045R (-0.108R), T0003 +0.019R (-0.044R), T0004 -0.007R (-0.070R), T0005 -0.056R (-0.119R). Every one has a top-3 profit share above 0.5 (0.60 to 0.84). All pass the 100-trade count; none passes the edge or concentration guidance.
+
+Why the dip ideas fail: win rates of 0.55 to 0.62 (BACKTEST) but exits on a short SMA after about 4.4 sessions take small wins, while stops take a full 1R. T0005 is T0002 without the score filter, so it is not independent evidence.
+
+The bigger problem is the yardstick. The current model's 0.063R (BACKTEST, 409 trades) rests on 2023 alone (+0.304R); 2022 -0.145R, 2024 -0.001R, 2025 -0.077R. Beating it by 0.05R is a low bar on a weak base, and the paper account's own selection table shows the scoring model at -0.32R per trade over 80 trades entered in the last 365 days (BACKTEST).
+
+Five trials so far; the count only grows from here.
+
+Promoted to PAPER: none · Retired: none
+
+Members (revealed): A = openrouter/nvidia/nemotron-3-ultra-550b-a55b:free, B = openrouter/nvidia/nemotron-3.5-super-vl:free, C = openrouter/meta/muse-ember-1.1:free
