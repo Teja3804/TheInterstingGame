@@ -3,6 +3,7 @@ import { screens, type Bucket, type RiskMarket } from "../api";
 import type { MarketCode } from "../App";
 import { BacktestTag, pct, r, Section, signed, Stat, Warnings } from "../components/bits";
 import { CurveChart } from "../components/CurveChart";
+import { RiskDeskPanel } from "../components/RiskDesk";
 import { formatDate, signClass } from "../format";
 import { useLoad } from "../useLoad";
 
@@ -289,13 +290,43 @@ function MarketRisk({ market, riskPct }: { market: RiskMarket; riskPct: number }
 
 export function Risk({ market: code }: { market: MarketCode }) {
   const { data, error } = useLoad(screens.risk, "risk");
-  if (error) return <p className="notice notice-error">Could not load the analysis ({error}).</p>;
-  if (!data) return <p className="notice">Running the analysis…</p>;
+  const desk = useLoad(screens.riskdesk, "riskdesk");
+  const zone = code === "US" ? "America/New_York" : "Asia/Kolkata";
+  const deskBlock = desk.error ? (
+    <p className="notice notice-error">Could not load the risk desk ({desk.error}).</p>
+  ) : !desk.data ? (
+    <p className="notice">Loading the risk desk…</p>
+  ) : desk.data.market && desk.data.market !== code ? null : (
+    <RiskDeskPanel desk={desk.data} zone={zone} />
+  );
+  if (error)
+    return (
+      <>
+        {deskBlock}
+        <p className="notice notice-error">Could not load the analysis ({error}).</p>
+      </>
+    );
+  if (!data)
+    return (
+      <>
+        {deskBlock}
+        <p className="notice">Running the analysis…</p>
+      </>
+    );
   const market = data.markets.find((m) => m.code === code) ?? data.markets[0];
   return (
     <>
       <div className="page-head">
-        <h1>Risk analysis of the current strategy</h1>
+        <h1>Risk desk</h1>
+        <p>
+          Watches what is live: the paper account, the strategy it uses now, and whether any
+          strategy beats simply holding the index. Its directives are followed by the paper
+          account at every close.
+        </p>
+      </div>
+      {deskBlock}
+      <div className="page-head">
+        <h2>Background: risk analysis of the original scoring model</h2>
         <p>
           <strong>{data.strategy.name}.</strong> {data.strategy.rule} {data.execution.fills}{" "}
           Stop: {data.execution.stop} Target: {data.execution.target} Time exit:{" "}
