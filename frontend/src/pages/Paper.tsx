@@ -311,6 +311,28 @@ function Account({ data }: { data: PaperResponse }) {
             <p className="footnote">
               Defensive when the {data.rules.defensive_when}.
             </p>
+            {strategy.risk_desk && (
+              <>
+                <p>
+                  <span className="strong">Risk desk: </span>
+                  fill-ins {strategy.risk_desk.fillins_allowed ? "allowed" : "blocked"}; new
+                  entries{" "}
+                  {strategy.risk_desk.entries === "normal"
+                    ? "at normal size"
+                    : strategy.risk_desk.entries === "minimum"
+                      ? "at the minimum size only"
+                      : "halted"}
+                  .
+                </p>
+                {strategy.risk_desk.reasons.length > 0 && (
+                  <p className="footnote">{strategy.risk_desk.reasons.join(" ")}</p>
+                )}
+                <p className="footnote">
+                  The risk desk overrules the cash and holdings rules. Details and alerts are on
+                  the Risk desk page.
+                </p>
+              </>
+            )}
           </Section>
         </div>
       )}
@@ -636,7 +658,13 @@ export function Paper() {
           {rules.max_weight_pct}% of the account when bought, at most{" "}
           {rules.max_cash_pct}% in cash. Stop {rules.stop}; target{" "}
           {rules.target}; sold after {rules.time_limit_sessions} sessions at the
-          latest. New positions are {rules.sizing}.
+          latest. New positions are {rules.sizing}.{" "}
+          <strong>
+            The risk desk overrules these rules: when no strategy has an edge
+            it blocks fill-ins (cash may then sit idle and fewer than{" "}
+            {rules.min_positions} stocks may be held) and shrinks or halts new
+            entries.
+          </strong>
         </p>
         <details className="warnings">
           <summary>How to read this page ({data.notes.length} notes)</summary>

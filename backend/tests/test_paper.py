@@ -309,6 +309,31 @@ def test_split_and_dividend_on_ex_date() -> None:
     assert state.cash >= cash + dividend - 1e-6 or state.pending  # credited (maybe re-used)
 
 
+def test_split_not_applied_twice_when_prices_are_already_adjusted() -> None:
+    # Stored prices are split-adjusted for all history: the holding was bought at 100 on
+    # that adjusted scale and the ex-date open is still about 100. Applying the 5-for-1
+    # split again would multiply the shares by five and create a fake gain.
+    engine, state = started()
+    shares = state.holdings["S00"].shares
+    value_before = state.cash + sum(h.shares * 100.0 for h in state.holdings.values())
+    symbols = {s: sym() for s in NAMES}
+    symbols["S00"] = sym(99.0, split=5.0)
+    result = engine.step(state, session(2, symbols))
+    assert state.holdings["S00"].shares == shares
+    assert any("Not applied" in d.detail for d in result.decisions)
+    assert result.point is not None
+    assert result.point.equity == pytest.approx(value_before - shares * 1.0)
+
+
+def test_pre_split_scale_check() -> None:
+    assert paper.on_pre_split_scale(500.0, 101.0, 5.0)  # bought before, prices now 1/5
+    assert not paper.on_pre_split_scale(100.0, 101.0, 5.0)  # already adjusted
+    assert paper.on_pre_split_scale(100.0, 52.0, 2.0)
+    assert not paper.on_pre_split_scale(100.0, 90.0, 2.0)  # a 10% fall is not a split
+    assert paper.on_pre_split_scale(150.0, 101.0, 1.5)  # 3-for-2 bonus
+    assert not paper.on_pre_split_scale(100.0, 100.0, 1.0)
+
+
 def test_missing_bar_keeps_order_pending() -> None:
     engine = Engine(PARAMS)
     state = paper.new_state(PARAMS)

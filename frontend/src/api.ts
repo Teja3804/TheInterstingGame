@@ -728,6 +728,7 @@ export interface PaperResponse {
     reviewed: string;
     risk_level: string;
     risk_reasons: string[];
+    risk_desk: RiskDeskDirective | null;
     regime: string | null;
   };
   compliance?: { rule: string; value: string; ok: boolean | null }[];
@@ -754,6 +755,91 @@ export interface PaperResponse {
   decisions?: PaperDecision[];
   ai_review_status?: string;
   started?: boolean;
+}
+
+export type Severity = "CRITICAL" | "HIGH" | "MEDIUM" | "INFO";
+
+export interface RiskAlert {
+  key: string;
+  severity: Severity;
+  label: string;
+  title: string;
+  message: string;
+  action: string;
+  first_seen_utc: string | null;
+  last_seen_utc: string | null;
+}
+
+export interface RiskDeskDirective {
+  fillins_allowed: boolean;
+  entries: "normal" | "minimum" | "halted";
+  reasons: string[];
+}
+
+export interface RiskDeskStrategy {
+  key: string;
+  name: string;
+  in_use: boolean;
+  filler_source: boolean;
+  trades: number;
+  mean_r: number | null;
+  lower_r: number | null;
+  status: "proven" | "unproven" | "losing" | "too_few";
+  status_text: string;
+  recent_trades: number;
+  recent_mean_r: number | null;
+}
+
+export interface RiskDeskYear {
+  start: string;
+  end: string;
+  rules_pct: number | null;
+  benchmark_pct: number | null;
+  vs_benchmark_pts: number | null;
+  max_drawdown_pct: number | null;
+  weeks: number;
+  weeks_at_target: number;
+  label: "BACKTEST";
+}
+
+export interface RiskDeskResponse {
+  generated_at_utc: string;
+  enabled: boolean;
+  push_min_severity: Severity;
+  notes: string[];
+  unavailable_reason?: string;
+  market?: string;
+  market_name?: string;
+  currency?: string;
+  as_of?: string;
+  counts?: Record<Severity, number>;
+  alerts?: RiskAlert[];
+  resolved?: {
+    key: string;
+    severity: Severity;
+    title: string;
+    first_seen_utc: string;
+    resolved_at_utc: string;
+  }[];
+  strategy_in_use?: { key: string | null; name: string | null; source: string };
+  directive?: RiskDeskDirective & {
+    headline: string;
+    applies_from: string;
+    in_force: RiskDeskDirective | null;
+  };
+  strategies?: RiskDeskStrategy[];
+  account?: {
+    started: boolean;
+    return_pct: number | null;
+    benchmark_return_pct: number | null;
+    vs_benchmark_pts: number | null;
+    drawdown_pct: number | null;
+    sessions_behind: number;
+    label: "PAPER";
+  };
+  benchmark_name?: string;
+  years?: RiskDeskYear[];
+  years_note?: string;
 }
 
 /** A hosted snapshot build reads exported JSON files instead of calling the backend. */
@@ -788,6 +874,10 @@ export const screens = {
     ),
   paper: () =>
     request<PaperResponse>(SNAPSHOT ? "./data/paper.json" : "/api/paper"),
+  riskdesk: () =>
+    request<RiskDeskResponse>(
+      SNAPSHOT ? "./data/riskdesk.json" : "/api/riskdesk",
+    ),
   symbol: async (symbol: string): Promise<SymbolBundle> => {
     if (SNAPSHOT)
       return request<SymbolBundle>(`./data/symbols/${safeName(symbol)}.json`);

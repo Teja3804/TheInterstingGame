@@ -13,6 +13,7 @@ from app.services.ingestion import IngestionService
 from app.services.paper import PaperService, openrouter_reviewer
 from app.services.quotes import QuoteService
 from app.services.research import ResearchService
+from app.services.riskdesk import RiskDeskService
 
 
 def get_settings_dep() -> Settings:
@@ -54,3 +55,9 @@ def get_paper() -> PaperService:
         else None
     )
     return PaperService(settings, get_research(), reviewer)
+
+
+@lru_cache(maxsize=1)
+def get_riskdesk() -> RiskDeskService:
+    """The risk desk. One instance per process: it caches its yearly replays."""
+    return RiskDeskService(get_settings(), get_paper())

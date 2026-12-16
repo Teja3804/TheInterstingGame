@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { screens, SNAPSHOT, type StatusResponse } from "./api";
 import { formatInstant } from "./format";
+import { AlertBanner } from "./components/RiskDesk";
 import { DataStatus } from "./pages/DataStatus";
 import { Paper } from "./pages/Paper";
 import { Risk } from "./pages/Risk";
@@ -12,7 +13,7 @@ import { useLoad } from "./useLoad";
 const VIEWS = [
   ["paper", "Paper trading"],
   ["stocks", "Stocks"],
-  ["risk", "Risk analysis"],
+  ["risk", "Risk desk"],
   ["strategies", "Strategies"],
   ["data", "Data"],
 ] as const;
@@ -60,6 +61,7 @@ export function App() {
   const [view, setView] = useState<View>(viewFromHash);
   const [chosen, setChosen] = useState<MarketCode>("IN");
   const status = useLoad(screens.status, "status");
+  const desk = useLoad(screens.riskdesk, "riskdesk");
   // Only markets the backend serves (config/settings.yaml enabled_markets) can be chosen.
   const served = MARKETS.filter(([code]) =>
     status.data ? status.data.markets.some((m) => m.code === code) : code === "IN",
@@ -124,6 +126,7 @@ export function App() {
           This tool never places orders.
         </p>
       </header>
+      {view !== "risk" && <AlertBanner desk={desk.data} onOpen={() => go("risk")} />}
       <main key={view} className="view">
         {view === "paper" && <Paper />}
         {view === "stocks" && <Stocks market={market} />}

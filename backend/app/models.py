@@ -188,3 +188,23 @@ class PaperDecision(Base):
     ai_review: Mapped[str | None] = mapped_column(Text, nullable=True)
     ai_model: Mapped[str | None] = mapped_column(String(128), nullable=True)
     ai_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class RiskAlert(Base):
+    """The risk desk's alerts, one row per alert key while it stays active (deduplicated).
+
+    An alert that is no longer raised is marked resolved, not deleted, so the history stays."""
+
+    __tablename__ = "risk_alerts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    account: Mapped[str] = mapped_column(String(64), index=True)
+    key: Mapped[str] = mapped_column(String(160), index=True)
+    severity: Mapped[str] = mapped_column(String(16))
+    label: Mapped[str] = mapped_column(String(16))
+    title: Mapped[str] = mapped_column(Text)
+    message: Mapped[str] = mapped_column(Text)
+    action: Mapped[str] = mapped_column(Text)
+    first_seen: Mapped[dt.datetime] = mapped_column(DateTime)
+    last_seen: Mapped[dt.datetime] = mapped_column(DateTime)
+    resolved_at: Mapped[dt.datetime | None] = mapped_column(DateTime, nullable=True)

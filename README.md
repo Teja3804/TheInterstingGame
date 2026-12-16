@@ -9,8 +9,11 @@ A personal decision-support dashboard for short-term (5 to 30 day) trades in Ind
    risk level, a rules check and a one-year BACKTEST of the same rules. See below.
 1. **Stocks**: 20 US and 20 Indian stocks, each with price history, a rule-based suggestion,
    the reasoning behind it, a trade plan, and hold / exit / hedge advice for a position you record.
-2. **Risk analysis**: a backtest of the current strategy with chances, failure conditions and
-   worst-case losses.
+2. **Risk desk**: watches the paper account and the strategy it uses, judges every strategy's
+   edge, compares the rules with holding the Nifty 50 year by year, and raises CRITICAL / HIGH /
+   MEDIUM alerts. Its directives (block fill-ins, shrink or halt new entries) are obeyed by
+   the paper account. Below it, the original backtest of the scoring model with chances,
+   failure conditions and worst-case losses.
 3. **Strategies**: alternative strategies compared with the current one on the same data.
 
 - **No live trading.** There are no broker connections and no order placement.
@@ -164,6 +167,7 @@ Optional environment variables are listed in `.env.example` (`STI_DATABASE_URL`,
 | `GET /api/stocks` | Screen 1 list: score and suggestion for every watchlist stock |
 | `GET /api/symbols/{symbol}/insight` | Screen 1 detail: score breakdown, plan, holder advice, hedge estimate |
 | `GET /api/risk` | Screen 2: BACKTEST risk analysis of the current strategy |
+| `GET /api/riskdesk` | Risk desk: alerts, directives for the paper account, strategy edges, rules vs index |
 | `GET /api/strategies` | Screen 3: BACKTEST strategy comparison |
 | `GET /api/quotes` | Latest stored delayed price per watchlist stock and benchmark |
 | `POST /api/quotes/refresh` | Fetch latest prices now (`{"markets": ["US"]}`, optional) |

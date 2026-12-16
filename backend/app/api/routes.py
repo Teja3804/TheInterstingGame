@@ -15,6 +15,7 @@ from app.api.deps import (
     get_paper,
     get_quotes,
     get_research,
+    get_riskdesk,
     get_settings_dep,
 )
 from app.config import Settings
@@ -26,6 +27,7 @@ from app.services.ingestion import IngestionService
 from app.services.paper import PaperService
 from app.services.quotes import QuoteService
 from app.services.research import ResearchService
+from app.services.riskdesk import RiskDeskService
 
 router = APIRouter(prefix="/api")
 
@@ -404,7 +406,21 @@ def paper_account(
 
 @router.post("/paper/update")
 def paper_update(
-    db: Session = Depends(get_db), paper: PaperService = Depends(get_paper)
+    db: Session = Depends(get_db),
+    paper: PaperService = Depends(get_paper),
+    desk: RiskDeskService = Depends(get_riskdesk),
 ) -> dict[str, Any]:
-    """Move the paper account forward through every completed session not yet processed."""
-    return paper.update(db, utc_now())
+    """Move the paper account forward through every completed session not yet processed,
+    then record the risk desk's alerts."""
+    report = paper.update(db, utc_now())
+    report["risk_desk"] = desk.update(db, utc_now())
+    return report
+
+
+@router.get("/riskdesk")
+def risk_desk(
+    db: Session = Depends(get_db), desk: RiskDeskService = Depends(get_riskdesk)
+) -> dict[str, Any]:
+    """The risk desk: alerts, directives for the paper account, strategy edges, and the
+    account's rules against the index year by year (BACKTEST)."""
+    return desk.payload(db, utc_now())

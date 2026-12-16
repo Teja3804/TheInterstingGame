@@ -232,6 +232,22 @@ class PaperStrategyConfig(BaseModel):
     lab_desk_file: str | None = "data/lab-desk.json"
 
 
+class PaperRiskDeskConfig(BaseModel):
+    """The risk desk's verdicts and directives. See config/paper.yaml."""
+
+    enabled: bool = True
+    filler_source: str = "score_model"
+    fillins_need: Literal["proven", "unproven"] = "proven"
+    edge_z: float = Field(default=1.645, gt=0)
+    recent_trades: int = Field(default=20, ge=5)
+    recent_decay_r: float = Field(default=-0.2)
+    account_drawdown_alert_pct: float = Field(default=8.0, gt=0)
+    lag_vs_benchmark_alert_pct: float = Field(default=3.0, gt=0)
+    stop_warning_atr: float = Field(default=0.5, gt=0)
+    yearly_windows: int = Field(default=4, ge=0, le=6)
+    push_min_severity: Literal["CRITICAL", "HIGH", "MEDIUM"] = "HIGH"
+
+
 class PaperAiReviewConfig(BaseModel):
     enabled: bool = True
     max_models_tried: int = Field(default=2, ge=1)
@@ -250,6 +266,7 @@ class PaperConfig(BaseModel):
     strategy: PaperStrategyConfig = Field(default_factory=PaperStrategyConfig)
     backtest_preview_sessions: int = Field(default=250, ge=20)
     ai_review: PaperAiReviewConfig = Field(default_factory=PaperAiReviewConfig)
+    risk_desk: PaperRiskDeskConfig = Field(default_factory=PaperRiskDeskConfig)
 
 
 class Settings(BaseModel):

@@ -1,7 +1,9 @@
 # Paper-trading account (PAPER: simulated money, no orders are ever sent anywhere).
 # Read by app.services.paper. Every number here is tunable; none of it is market data.
 market: IN                      # the account trades this market only
-account_key: IN-paper-50L       # changing this starts a new, separate account
+# Changing this starts a new, separate account. IN-paper-50L (opened 15 Dec 2026, no fills)
+# was replaced on 16 Dec 2026 when the risk desk was given authority over the account.
+account_key: IN-paper-50L-riskdesk
 start_capital: 5000000          # INR 50 lakh
 inception: null                 # null = the first run's last completed session
 
@@ -54,6 +56,23 @@ strategy:
   lab_desk_file: data/lab-desk.json
 
 backtest_preview_sessions: 250  # the same rules replayed over about the last 12 months
+
+risk_desk:
+  # The risk desk judges each strategy's edge on trades already closed (no look-ahead) and
+  # gives the paper account directives it must follow. It overrules the allocation rules:
+  # blocked fill-ins suspend the holdings minimum and the cash limit, so cash may sit idle.
+  enabled: true
+  filler_source: score_model    # the model that picks fill-ins
+  fillins_need: proven          # proven | unproven: the edge status fill-ins require
+  edge_z: 1.645                 # lower bound = mean R - this x standard error (one-sided 95%)
+  # Messages (alerts) only, no directive:
+  recent_trades: 20             # a strategy's newest closed trades, compared with its year
+  recent_decay_r: -0.2          # HIGH alert when their average is at or below this
+  account_drawdown_alert_pct: 8.0     # CRITICAL when the account is this far below its peak
+  lag_vs_benchmark_alert_pct: 3.0     # HIGH when the account trails the Nifty 50 by this
+  stop_warning_atr: 0.5               # HIGH when a holding closes within this x ATR of its stop
+  yearly_windows: 4             # the rules replayed over this many past years (BACKTEST)
+  push_min_severity: HIGH       # the daily phone push sends alerts at or above this
 
 ai_review:
   # A free OpenRouter model writes a short second opinion when the strategy or the risk

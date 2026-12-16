@@ -1369,6 +1369,114 @@ td.wrap {
   white-space: nowrap;
 }
 
+/* Risk desk */
+.alert-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.6rem;
+  align-items: baseline;
+  margin: 0 auto;
+  padding: 0.55rem 1.25rem;
+  background: var(--warn-bg);
+  border-bottom: 1px solid #e6cf8f;
+  color: var(--warn-ink);
+}
+.alert-banner-critical {
+  background: var(--down);
+  border-bottom-color: #7a1710;
+  color: #fff;
+}
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.alert-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.75rem 0;
+}
+.alert {
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--muted);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.alert p {
+  margin: 0.3rem 0 0;
+  max-width: 95ch;
+}
+.alert-critical {
+  border-color: #efb8b1;
+  border-left-color: var(--down);
+  background: var(--error-bg);
+}
+.alert-high {
+  border-left-color: #d9480f;
+}
+.alert-medium {
+  border-left-color: #b98900;
+}
+.alert-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+.alert-head h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.alert-head .tag {
+  margin-left: auto;
+}
+.alert-action {
+  font-weight: 500;
+}
+.alert-meta {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.severity {
+  padding: 0.05rem 0.45rem;
+  border-radius: var(--radius);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+  background: var(--muted);
+}
+.severity-critical {
+  background: var(--down);
+}
+.severity-high {
+  background: #d9480f;
+}
+.severity-medium {
+  background: #b98900;
+}
+.directive-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+.desk-table td.num,
+.desk-table th.num {
+  white-space: nowrap;
+}
+.desk-account {
+  margin: 0 0 0.75rem;
+}
+.tag-rule,
+.tag-data {
+  background: #eef1f4;
+}
 .lab-message {
   border-left: 4px solid var(--down, #b42318);
   padding: 0.5rem 0.75rem;
