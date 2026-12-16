@@ -19,11 +19,20 @@ from app.export import export, safe_name
 from app.main import app
 from app.services.analysis import AnalysisService
 from app.services.ingestion import IngestionService
+from app.services.paper import PaperService
 from app.services.quotes import QuoteService
 from app.services.research import ResearchService
 from tests.helpers import FakeProvider, bars_on_sessions, calendar_for, utc
 
 SATURDAY = utc(2024, 3, 9, 12, 0)
+REVIEW_PROMPTS: list[str] = []
+
+
+def _fake_reviewer(prompt: str) -> tuple[str | None, str | None, str | None]:
+    REVIEW_PROMPTS.append(prompt)
+    return "Reasonable; watch concentration.", "fake/model:free", None
+
+
 LAST = dt.date(2024, 3, 8)
 
 
@@ -59,6 +68,11 @@ def client(
     app.dependency_overrides[deps.get_settings_dep] = lambda: settings
     app.dependency_overrides[deps.get_analysis] = lambda: analysis
     app.dependency_overrides[deps.get_research] = lambda: research
+    paper_settings = settings.model_copy(
+        update={"paper": settings.paper.model_copy(update={"inception": "2024-01-02"})}
+    )
+    paper = PaperService(paper_settings, research, reviewer=_fake_reviewer)
+    app.dependency_overrides[deps.get_paper] = lambda: paper
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -193,8 +207,10 @@ def test_export_writes_one_file_per_stock(
     monkeypatch.setattr(module, "get_session_factory", lambda: factory)
     quotes = QuoteService(settings, FakeProvider(), factory)  # type: ignore[arg-type]
     monkeypatch.setattr(module, "get_quotes", lambda: quotes)
+    monkeypatch.setattr(module, "get_paper", overrides[deps.get_paper])
     count = export(tmp_path / "snap", 60, scheduled=True)
-    assert count == 5 + 11
+    assert count == 6 + 11
+    assert json.loads((tmp_path / "snap" / "paper.json").read_text())["label"] == "PAPER"
     assert (tmp_path / "snap" / "symbols" / "AAPL.json").exists()
     status = json.loads((tmp_path / "snap" / "status.json").read_text())
     assert status["snapshot"]["scheduled"] is True
@@ -213,3 +229,47 @@ class _Ctx:
 
     def __exit__(self, *args: object) -> None:
         return None
+
+
+def test_paper_account_before_it_opens(client: TestClient) -> None:
+    body = client.get("/api/paper").json()
+    assert body["label"] == "PAPER" and body["account"] is None
+    assert "not been opened" in body["unavailable_reason"]
+    preview = body["backtest_preview"]
+    assert preview["label"] == "BACKTEST" and preview["series"]
+    assert preview["series"][0]["expected"] == 5_000_000
+    assert body["rules"]["target_per_year_pct"] == 52.0
+
+
+def test_paper_account_moves_forward_once_per_session(client: TestClient) -> None:
+    first = client.post("/api/paper/update").json()
+    # 8 March 2024 was a BSE holiday, so the last Indian session is the 7th.
+    assert first["processed"][0] == "2024-01-02" and first["last_session"] == "2024-03-07"
+    assert first["waiting"] is None
+    again = client.post("/api/paper/update").json()
+    assert again["processed"] == []  # nothing is ever re-run
+
+    body = client.get("/api/paper").json()
+    account = body["account"]
+    assert account["inception_session"] == "2024-01-02"
+    assert account["value"] == pytest.approx(account["cash"] + account["holdings_value"], abs=0.05)
+    assert body["strategy"]["key"] and body["strategy"]["reason"]
+    days = body["series"]
+    assert days[0]["date"] == "2024-01-02" and days[0]["expected"] == 5_000_000
+    # Straight line: 50,000 per 7 calendar days.
+    last = days[-1]
+    weeks = (dt.date.fromisoformat(last["date"]) - dt.date(2024, 1, 2)).days / 7
+    assert last["expected"] == pytest.approx(5_000_000 + 50_000 * weeks, abs=0.01)
+    assert body["fills"] and all(f["side"] in ("buy", "sell") for f in body["fills"])
+    for row in body["holdings"]:
+        assert 10.0 - 0.6 <= row["entry_weight_pct"] <= 20.0 + 0.6
+        assert row["target"] > row["entry_price"] > row["stop"]
+        assert row["time_exit_date"] > row["entry_date"]
+        if row["est_sessions_to_target"]:
+            assert row["entry_date"] <= row["est_target_date"] <= row["time_exit_date"]
+    assert [c["ok"] for c in body["compliance"]]
+    assert body["weekly"][0]["partial"] is True
+    assert body["decisions"][-1]["kind"] == "start"
+    reviewed = [d for d in body["decisions"] if d["ai_review"]]
+    assert len(reviewed) <= 1 and REVIEW_PROMPTS  # one review per update, at most
+    assert "OPINION" not in reviewed[0]["ai_review"] if reviewed else True

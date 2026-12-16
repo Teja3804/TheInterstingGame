@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import (
     get_analysis,
     get_ingestion,
+    get_paper,
     get_quotes,
     get_research,
     get_settings_dep,
@@ -22,6 +23,7 @@ from app.db import get_db
 from app.services.analysis import AnalysisService, iso_utc, series_to_json
 from app.services.calendars import MarketClock, utc_now
 from app.services.ingestion import IngestionService
+from app.services.paper import PaperService
 from app.services.quotes import QuoteService
 from app.services.research import ResearchService
 
@@ -390,3 +392,19 @@ def ingest(
             for r in results
         ],
     }
+
+
+@router.get("/paper")
+def paper_account(
+    db: Session = Depends(get_db), paper: PaperService = Depends(get_paper)
+) -> dict[str, Any]:
+    """The PAPER account: value, holdings, history, strategy and the BACKTEST preview."""
+    return paper.payload(db, utc_now())
+
+
+@router.post("/paper/update")
+def paper_update(
+    db: Session = Depends(get_db), paper: PaperService = Depends(get_paper)
+) -> dict[str, Any]:
+    """Move the paper account forward through every completed session not yet processed."""
+    return paper.update(db, utc_now())

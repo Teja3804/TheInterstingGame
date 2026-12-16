@@ -10,6 +10,7 @@ from app.providers.base import MarketDataProvider
 from app.providers.yfinance_provider import YFinanceProvider
 from app.services.analysis import AnalysisService
 from app.services.ingestion import IngestionService
+from app.services.paper import PaperService, openrouter_reviewer
 from app.services.quotes import QuoteService
 from app.services.research import ResearchService
 
@@ -41,3 +42,15 @@ def get_quotes() -> QuoteService:
 def get_research() -> ResearchService:
     """One instance per process: it caches the backtests until new data is stored."""
     return ResearchService(get_settings(), get_analysis())
+
+
+@lru_cache(maxsize=1)
+def get_paper() -> PaperService:
+    """The paper account. AI reviews are on only when an OpenRouter key is available."""
+    settings = get_settings()
+    reviewer = (
+        openrouter_reviewer(settings.paper.ai_review.max_models_tried)
+        if settings.paper.ai_review.enabled
+        else None
+    )
+    return PaperService(settings, get_research(), reviewer)

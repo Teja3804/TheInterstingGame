@@ -1,0 +1,28 @@
+"""Move the paper account forward from the command line.
+
+    python -m app.paper
+
+Processes every completed session not yet processed (see app.services.paper). The scheduled
+GitHub workflow runs this after fetching prices and before exporting the site."""
+
+from __future__ import annotations
+
+import json
+import logging
+
+from app.api.deps import get_paper
+from app.db import get_session_factory, init_db
+from app.services.calendars import utc_now
+
+
+def main() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    init_db()
+    with get_session_factory()() as db:
+        report = get_paper().update(db, utc_now())
+    print(json.dumps(report, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
