@@ -53,3 +53,42 @@ promotion_guidance:
   min_closed_trades: 100
   min_edge_vs_baseline_r: 0.05
   max_top3_profit_share: 0.5   # share of all winning stocks' profit made by the best three
+
+# Desk review of the PAPER account (docs/STRATEGY_LAB.md): each day the lab replays the paper
+# rules over several separate one-year windows, with the current settings and with variants,
+# breaks down where money is lost, and the members propose rule changes ("knobs").
+desk:
+  window_sessions: 250
+  windows: 4                    # newest window first; a change must hold up across them
+  # The limits you set for the paper account. A variant outside them is shown, but flagged,
+  # and can only be applied after you agree.
+  your_rules:
+    min_positions: {min: 5}
+    max_positions: {max: 10}
+    min_weight_pct: {min: 10}
+    max_weight_pct: {max: 20}
+    max_cash_pct: {max: 25}
+  # The judge may apply a variant to the paper account by itself only if it is inside your
+  # rules, beats the current settings in at least this many windows, and its average worst
+  # fall is no larger.
+  auto_apply_min_windows_won: 3
+  knobs:
+    filler_mode: {choices: [any, min_score_only, "off"]}
+    filler_min_score: {type: float, min: 40, max: 90}
+    max_cash_pct: {type: float, min: 5, max: 60}
+    normal_invested_pct: {type: float, min: 40, max: 100}
+    min_positions: {type: int, min: 1, max: 10}
+    max_positions: {type: int, min: 3, max: 10}
+    stop_atr_multiple: {type: float, min: 1, max: 4}
+    target_r_multiple: {type: float, min: 1, max: 4}
+    max_holding_sessions: {type: int, min: 5, max: 30}
+    defensive_drawdown_pct: {type: float, min: 2, max: 15}
+    risk_per_position_pct: {type: float, min: 0.25, max: 2}
+  variants:
+    - {name: "current settings", knobs: {}}
+    - {name: "fill-ins only at the minimum score", knobs: {filler_mode: min_score_only}}
+    - {name: "no fill-ins", knobs: {filler_mode: "off"}}
+    - {name: "stop at 3x ATR", knobs: {stop_atr_multiple: 3}}
+    - {name: "target at 3R", knobs: {target_r_multiple: 3}}
+    - {name: "hold at most 10 sessions", knobs: {max_holding_sessions: 10}}
+    - {name: "defensive at 4% drawdown", knobs: {defensive_drawdown_pct: 4}}

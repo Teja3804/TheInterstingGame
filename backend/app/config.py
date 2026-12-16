@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, Field
@@ -223,6 +223,13 @@ class PaperStrategyConfig(BaseModel):
     switch_margin_r: float = Field(default=0.05, ge=0)
     default: str = "score_model"
     filler_min_score: float = Field(default=55, ge=0)
+    filler_mode: Literal["any", "min_score_only", "off"] = "any"
+    # Judge-promoted strategy-lab ideas (JSON written from the research branch) that join
+    # the weekly strategy choice. Missing file = no extra strategies.
+    lab_ideas_file: str | None = "data/lab-ideas.json"
+    # A rule change the lab's judge applied (only inside your rules), and its latest message.
+    lab_rules_file: str | None = "data/lab-rules.json"
+    lab_desk_file: str | None = "data/lab-desk.json"
 
 
 class PaperAiReviewConfig(BaseModel):

@@ -27,6 +27,10 @@ class Ledger:
     benched: list[str] = field(default_factory=list)
     invalid_proposals: int = 0
     days: list[str] = field(default_factory=list)
+    # Rule changes the judge applied to the paper account: {"applied": {...} | None, "history": [...]}
+    rules: dict[str, Any] = field(default_factory=dict)
+    # The judge's latest message for the account owner.
+    message: dict[str, Any] = field(default_factory=dict)
 
     # -- persistence -------------------------------------------------------------------
 
@@ -42,6 +46,8 @@ class Ledger:
             benched=list(raw.get("benched", [])),
             invalid_proposals=int(raw.get("invalid_proposals", 0)),
             days=list(raw.get("days", [])),
+            rules=dict(raw.get("rules", {})),
+            message=dict(raw.get("message", {})),
         )
 
     def save(self, folder: Path) -> None:
@@ -55,6 +61,8 @@ class Ledger:
             "benched": self.benched,
             "invalid_proposals": self.invalid_proposals,
             "days": self.days,
+            "rules": self.rules,
+            "message": self.message,
         }
         (folder / LEDGER_FILE).write_text(json.dumps(body, indent=1), encoding="utf-8")
 

@@ -50,6 +50,55 @@ def _short(result: Mapping[str, Any] | None) -> str:
     )
 
 
+def desk_digest(desk: Mapping[str, Any] | None) -> str:
+    """The paper account and its replayed rule variants, as text for the members."""
+    if not desk:
+        return "The desk review of the paper account is unavailable today."
+    acct = desk.get("account") or {}
+    account = acct.get("account") or {}
+    strategy = acct.get("strategy") or {}
+    holdings = acct.get("holdings") or []
+    pending = acct.get("pending_orders") or []
+    lines = [
+        "PAPER ACCOUNT (simulated, INR): value {v}, cash {c}%, holdings {h}, pending orders {o} "
+        "({f} of them fill-ins), strategy {s}, risk level {r}, Nifty regime {g}.".format(
+            v=account.get("value"),
+            c=account.get("cash_pct"),
+            h=len(holdings),
+            o=len(pending),
+            f=sum(1 for o in pending if o.get("filler")),
+            s=strategy.get("name"),
+            r=strategy.get("risk_level"),
+            g=strategy.get("regime"),
+        ),
+        "Why this strategy: " + str(strategy.get("reason", "n/a")),
+        "FACTS computed by the project's code (BACKTEST replays of the paper rules):",
+    ]
+    lines += [f"- {fact}" for fact in desk.get("facts", [])]
+    lines.append(
+        "Rule variants, return per one-year window (newest first), windows won vs current:"
+    )
+    for v in desk.get("variants", []):
+        returns = ", ".join(f"{r['return_pct']:+.1f}%" for r in v["results"])
+        drawdowns = ", ".join(f"{r['max_drawdown_pct']:.0f}%" for r in v["results"])
+        flag = f" BREAKS YOUR RULES: {'; '.join(v['conflicts'])}" if v["conflicts"] else ""
+        lines.append(
+            f"- {v['id']} {v['name']} {json.dumps(v['knobs'])}: returns {returns}; worst falls "
+            f"{drawdowns}; won {v['vs_current']['windows_won']}/{v['vs_current']['windows']}.{flag}"
+        )
+    return "\n".join(lines)
+
+
+def knob_menu(knobs: Mapping[str, Any]) -> str:
+    parts = []
+    for name, rule in knobs.items():
+        if rule.type == "choice":
+            parts.append(f"{name} one of {rule.choices}")
+        else:
+            parts.append(f"{name} ({rule.type} {rule.min:g}..{rule.max:g})")
+    return "; ".join(parts)
+
+
 def ledger_digest(trials: Sequence[Mapping[str, Any]], limit: int = 40) -> str:
     if not trials:
         return "No ideas have been tried yet."
@@ -92,6 +141,8 @@ def proposal_prompt(
     trials: Sequence[Mapping[str, Any]],
     paper: Sequence[Mapping[str, Any]],
     regime_now: str,
+    desk_text: str = "",
+    knobs_text: str = "",
 ) -> str:
     example = {
         "family": "breakout",
@@ -113,7 +164,20 @@ def proposal_prompt(
             "Current scoring model on the development period (BACKTEST): " + _short(baseline),
             "What has been tried:\n" + ledger_digest(trials),
             "Paper-tracked ideas:\n" + paper_digest(paper),
-            f"Propose up to {config.ideas_per_member} NEW ideas that are not in the tried list. "
+            "DESK REVIEW of the paper account (it trades on the project's rules every day):\n"
+            + desk_text,
+            "Your job has two parts.\n"
+            "PART 1, DESK NOTE: start your answer with a line 'DESK NOTE:' followed by a blunt "
+            "paragraph (at most 120 words) for the account owner: what is losing money, why, "
+            "and what to change. Use only the numbers above. No softening, no promises.\n"
+            "PART 2, CHANGES: you may propose ONE rule change for the paper account as JSON "
+            "with a 'knobs' object, using only these knobs: " + knobs_text + ". Example: "
+            '```json\n{"knobs": {"max_holding_sessions": 12}, "why": "one sentence"}\n```\n'
+            "The code will replay it over every window. A change must work in most years, not "
+            "just the last one. Propose a change that is NOT already in the table above (a "
+            "different knob or value); repeating a listed variant is wasted. Two knobs at once "
+            "are allowed when they belong together.",
+            f"Also propose up to {config.ideas_per_member} NEW strategy ideas that are not in the tried list. "
             "For each, explain briefly why it might suit these stocks and what would prove it "
             "wrong. Then give each idea as JSON in its own ```json fenced block, exactly like:\n"
             "```json\n" + json.dumps(example, indent=1) + "\n```",
@@ -128,12 +192,15 @@ def review_prompt(
     ideas: Sequence[Mapping[str, Any]],
     paper: Sequence[Mapping[str, Any]],
     trial_count: int,
+    desk_text: str = "",
 ) -> str:
     rows = "\n".join(
         f"- {i['id']} (proposed by member {i['label']}): {i['description']}\n"
         f"  Hypothesis: {i['hypothesis'] or '(none given)'}\n"
         f"  BACKTEST on the development period: {_short(i['dev'])}\n"
-        f"  Edge vs the current model: {i['edge_vs_baseline_r']}R"
+        f"  Edge vs the current model: {i['edge_vs_baseline_r']}R\n"
+        f"  BACKTEST on the held-back recent year: {_short(i.get('recent'))}; edge vs the "
+        f"current model there: {i.get('recent_edge_vs_baseline_r')}R"
         for i in ideas
     )
     guide = config.promotion_guidance
@@ -148,14 +215,21 @@ def review_prompt(
             "Current scoring model on the development period (BACKTEST): " + _short(baseline),
             "Today's ideas:\n" + (rows or "(none were valid today)"),
             "Paper-tracked ideas:\n" + paper_digest(paper),
+            "DESK REVIEW of the paper account, including the rule changes members proposed "
+            "today (ids starting with K), replayed by the code:\n" + desk_text,
             "Judge each idea: is the edge large and broad enough to be more than luck (trade "
             "count, years, concentration in a few stocks, drawdown), is there an economic "
             "reason, and is it really different from ideas already tried? The judge's "
             f"guidance for promotion: at least {guide.min_closed_trades} closed trades, edge of "
             f"at least {guide.min_edge_vs_baseline_r}R over the current model, top-3 stocks "
             f"under {guide.max_top3_profit_share:.0%} of profit. These are guidance, not rules.",
-            "Reply with: ASSESSMENT (each idea, briefly), CONCERNS (any paper idea that should "
-            f"be retired, with the reason), then a final line PROMOTE: up to "
+            "An idea should beat the current model on BOTH the development period and the "
+            "recent year.",
+            "Reply with: DESK NOTE: (a blunt paragraph, at most 120 words, for the account "
+            "owner: the single most important change to the paper account and why, from the "
+            "numbers only), ASSESSMENT (each idea, briefly), CONCERNS (any paper idea that "
+            "should be retired, with the reason), a line APPLY: one variant id (V or K) you "
+            "would apply to the paper account, or APPLY: none, and a final line PROMOTE: up to "
             f"{config.max_votes_per_member} idea ids, or PROMOTE: none.",
         ]
     )

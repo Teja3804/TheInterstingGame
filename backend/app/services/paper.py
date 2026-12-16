@@ -24,9 +24,10 @@ import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.config import Settings
+from app.config import REPO_ROOT, Settings
 from app.core import paper as engine_mod
 from app.core import strategies
+from app.core.backtest import Trade, simulate
 from app.models import (
     CorporateAction,
     LatestQuote,
@@ -47,6 +48,10 @@ BACKTEST = "BACKTEST"
 MIN_COVERAGE = 0.8
 
 Reviewer = Callable[[str], tuple[str | None, str | None, str | None]]  # text, model, error
+
+
+def _lab_key(idea: dict[str, Any]) -> str:
+    return f"lab_{idea['id']}"
 
 
 def _f(value: Any) -> float:
@@ -84,7 +89,7 @@ class PaperService:
     def cfg(self) -> Any:
         return self._settings.paper
 
-    def _params(self) -> engine_mod.EngineParams:
+    def _base_params(self) -> engine_mod.EngineParams:
         p, plan = self.cfg, self._settings.risk.plan
         cost = self._settings.risk.costs[p.market]
         a, r = p.allocation, p.risk
@@ -109,14 +114,191 @@ class PaperService:
             max_holding_sessions=plan.max_holding_sessions,
             slippage_bps=cost.slippage_bps,
             cost_bps_per_side=cost.cost_bps_per_side,
+            filler_mode=p.strategy.filler_mode,
         )
+
+    def _params(self) -> engine_mod.EngineParams:
+        base = self._base_params()
+        applied = self._lab_rules()
+        if not applied:
+            return base
+        from app.lab.config import load_lab_config
+        from app.lab.desk import KnobError, apply_knobs, rule_conflicts, validate_knobs
+
+        try:
+            desk = load_lab_config().desk
+            params = apply_knobs(base, validate_knobs(applied.get("knobs"), desk))
+        except (KnobError, OSError, ValueError) as exc:
+            log.warning("lab rule change ignored: %s", exc)
+            return base
+        conflicts = rule_conflicts(params, desk)
+        if conflicts:
+            log.warning("lab rule change ignored, it breaks the account rules: %s", conflicts)
+            return base
+        return params
+
+    def _read_lab_json(self, name: str | None) -> dict[str, Any] | None:
+        if not name:
+            return None
+        path = REPO_ROOT / name
+        if not path.is_file():
+            return None
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            log.warning("could not read %s", path)
+            return None
+        return raw if isinstance(raw, dict) else None
+
+    def _lab_rules(self) -> dict[str, Any] | None:
+        raw = self._read_lab_json(self.cfg.strategy.lab_rules_file) or {}
+        applied = raw.get("applied")
+        return applied if isinstance(applied, dict) and applied.get("knobs") else None
+
+    def lab_summary(self) -> dict[str, Any]:
+        """The strategy lab's latest message, applied rule change and paper ideas, for the page."""
+        desk = self._read_lab_json(self.cfg.strategy.lab_desk_file)
+        if desk is None:
+            return {
+                "status": "unavailable",
+                "note": "No strategy lab results have been published yet.",
+            }
+        rules = self._lab_rules()
+        effective = rules if rules and self._params() != self._base_params() else None
+        return {
+            "status": "ok",
+            "label": "OPINION and BACKTEST from the strategy lab; not advice.",
+            "latest_day": desk.get("latest_day"),
+            "message": desk.get("message"),
+            "facts": desk.get("facts", []),
+            "ideas_tried": desk.get("ideas_tried"),
+            "paper_ideas": desk.get("paper_ideas", []),
+            "report_url": desk.get("report_url"),
+            "applied_rule_change": effective,
+            "rule_change_ignored": bool(rules) and effective is None,
+        }
 
     def _catalogue(self) -> list[strategies.StrategySpec]:
         t = self._settings.scoring.thresholds
         return strategies.catalogue(t.buy_candidate, t.exit_below)
 
     def _names(self) -> dict[str, str]:
-        return {spec.key: spec.name for spec in self._catalogue()}
+        names = {spec.key: spec.name for spec in self._catalogue()}
+        for idea in self._lab_ideas():
+            names[_lab_key(idea)] = f"Lab idea {idea['id']}"
+        return names
+
+    # -- strategy-lab ideas promoted to PAPER tracking ---------------------------------
+
+    def _lab_ideas(self) -> list[dict[str, Any]]:
+        """Judge-promoted lab ideas from the file the publishing job writes (may be absent)."""
+        name = self.cfg.strategy.lab_ideas_file
+        if not name:
+            return []
+        path = REPO_ROOT / name
+        if not path.is_file():
+            return []
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            log.warning("could not read %s; lab ideas skipped", path)
+            return []
+        ideas = raw.get("ideas", []) if isinstance(raw, dict) else []
+        return [i for i in ideas if isinstance(i, dict) and "id" in i and "idea" in i]
+
+    def _lab_specs(self, market: MarketResearch) -> list[strategies.StrategySpec]:
+        from app.lab.config import load_lab_config
+        from app.lab.specs import IdeaError, validate
+        from app.lab.specs import signals as lab_signals
+
+        ideas = self._lab_ideas()
+        if not ideas:
+            return []
+        lab = load_lab_config()
+        regime = None if market.regimes.empty else market.regimes["regime"]
+        t = self._settings.scoring.thresholds
+        specs: list[strategies.StrategySpec] = []
+        for item in ideas:
+            raw = dict(item["idea"])
+            raw["filters"] = {"regime": raw.get("regime", "any"), "min_score": raw.get("min_score")}
+            try:
+                idea = validate(raw, lab)
+            except IdeaError as exc:
+                log.warning("lab idea %s skipped: %s", item.get("id"), exc)
+                continue
+
+            def build(frame: pd.DataFrame, idea: Any = idea) -> strategies.Signals:
+                return lab_signals(idea, frame, regime, t.buy_candidate, t.exit_below)
+
+            specs.append(
+                strategies.StrategySpec(
+                    _lab_key(item),
+                    f"Lab idea {item['id']}",
+                    f"Strategy lab idea {item['id']}, frozen {item.get('frozen_at')}: "
+                    + idea.describe(lab),
+                    build,
+                )
+            )
+        return specs
+
+    def _lab_trades(
+        self, market: MarketResearch, specs: list[strategies.StrategySpec]
+    ) -> dict[str, list[Trade]]:
+        if not specs:
+            return {}
+        execution = self._research._execution(self.cfg.market)
+        out: dict[str, list[Trade]] = {}
+        for spec in specs:
+            trades: list[Trade] = []
+            for symbol, item in market.symbols.items():
+                entries, exits = spec.build(item.frame)
+                trades.extend(simulate(symbol, item.frame, entries, exits, execution))
+            out[spec.key] = trades
+        return out
+
+    # -- replays (used by the strategy lab's desk review) ------------------------------
+
+    def params(self) -> engine_mod.EngineParams:
+        return self._params()
+
+    def market(self, db: Session, now: dt.datetime) -> MarketResearch | None:
+        return self._market(db, now)
+
+    def completed_dates(self, market: MarketResearch) -> list[dt.date]:
+        last = market.last_completed
+        return sorted(
+            {
+                d
+                for item in market.symbols.values()
+                for d in item.data.frame.index
+                if last is None or d <= last
+            }
+        )
+
+    def session_builder(
+        self, db: Session, market: MarketResearch, dates: list[dt.date]
+    ) -> Callable[[dt.date, str | None], engine_mod.SessionInput]:
+        return self._session_inputs(db, market, dates, None)
+
+    @staticmethod
+    def replay(
+        params: engine_mod.EngineParams,
+        dates: list[dt.date],
+        build: Callable[[dt.date, str | None], engine_mod.SessionInput],
+    ) -> tuple[list[engine_mod.Fill], list[engine_mod.DayPoint], int]:
+        """The paper rules from a fresh account over `dates` (BACKTEST)."""
+        state = engine_mod.new_state(params)
+        engine = engine_mod.Engine(params)
+        fills: list[engine_mod.Fill] = []
+        points: list[engine_mod.DayPoint] = []
+        switches = 0
+        for day in dates:
+            result = engine.step(state, build(day, state.strategy))
+            fills.extend(result.fills)
+            switches += sum(1 for d in result.decisions if d.kind == "strategy")
+            if result.point:
+                points.append(result.point)
+        return fills, points, switches
 
     def _market(self, db: Session, now: dt.datetime) -> MarketResearch | None:
         return self._research.build(db, now).get(self.cfg.market)
@@ -128,7 +310,8 @@ class PaperService:
     ) -> Callable[[dt.date, str | None], engine_mod.SessionInput]:
         """Returns a builder for one session's input. The strategy choice depends on the
         account's current strategy, so it is made when the session is built."""
-        specs = self._catalogue()
+        lab_specs = self._lab_specs(market)
+        specs = self._catalogue() + lab_specs
         names = self._names()
         signals: dict[str, dict[str, tuple[pd.Series, pd.Series]]] = {}
         for symbol, item in market.symbols.items():
@@ -149,7 +332,8 @@ class PaperService:
 
         trades: dict[str, list[tuple[dt.date, dt.date, float]]] = {}
         to_target: dict[str, list[tuple[dt.date, int]]] = {}
-        for key, items in market.trades.items():
+        all_trades = {**market.trades, **self._lab_trades(market, lab_specs)}
+        for key, items in all_trades.items():
             closed = [t for t in items if t.closed and t.r_multiple is not None]
             trades[key] = [(_d(t.entry_date), _d(t.exit_date), _f(t.r_multiple)) for t in closed]
             to_target[key] = sorted(
@@ -439,8 +623,11 @@ class PaperService:
         currency = market.config.currency if market else "INR"
         names = self._names()
         rules = {spec.key: spec.rule for spec in self._catalogue()}
+        for idea in self._lab_ideas():
+            rules[_lab_key(idea)] = f"Strategy lab idea {idea['id']}: {idea.get('key', '')}"
         base: dict[str, Any] = {
             "generated_at_utc": iso_utc(now),
+            "lab": self.lab_summary(),
             "label": PAPER,
             "market": cfg.market,
             "currency": currency,
