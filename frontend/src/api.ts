@@ -730,6 +730,31 @@ export interface PaperResponse {
     risk_reasons: string[];
     risk_desk: RiskDeskDirective | null;
     regime: string | null;
+    mode?: "single" | "multi";
+    approved?: { key: string; name: string; stage: string | null }[];
+  };
+  by_strategy?: {
+    label: string;
+    rows: {
+      key: string;
+      name: string;
+      approved: boolean;
+      stage: string | null;
+      closed: number;
+      wins: number;
+      realized_pnl: number | null;
+      open_positions: number;
+      fill_ins: number;
+      unrealized_pnl: number | null;
+      total_pnl: number | null;
+    }[];
+    total: {
+      closed: number;
+      wins: number;
+      realized_pnl: number | null;
+      unrealized_pnl: number | null;
+      total_pnl: number | null;
+    };
   };
   compliance?: { rule: string; value: string; ok: boolean | null }[];
   compliance_note?: string;

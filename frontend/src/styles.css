@@ -1487,3 +1487,11 @@ td.wrap {
   margin: 0 0 0.75rem 1.1rem;
   font-size: 0.9rem;
 }
+
+.lab-chip {
+  display: inline-block;
+  margin: 0 0.4rem 0.3rem 0;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--border, #d0d5dd);
+  border-radius: 999px;
+}
