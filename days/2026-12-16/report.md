@@ -6,7 +6,9 @@ Latest candle: 2026-12-16 · Nifty 50 regime: Bullish · ideas tried in total: 1
 
 ## Desk review of the paper account
 
-**Judge's message:** _awaiting the judge._
+**Judge's message:** Paper rules replayed (BACKTEST) lost in both recent years: -8.0% and -3.4% while Nifty did -0.9% and +4.7%. Last year's losers by signal (BACKTEST): MACD turn -Rs 2.60 lakh over 36 exits, dip in uptrend -Rs 1.38 lakh over 29. No rule tweak fixes it: the 1.5x ATR stop two members wanted averages -0.5% a year vs +0.0% now (BACKTEST). Nothing applied or recommended. Six ideas tested, all worse than the current model on development data (BACKTEST). PAPER: Rs 50 lakh, all cash, one MACD buy (LT, minimum size) queued. Cash sitting idle is intended until something passes the gate.
+
+Rule change applied to the paper account: none.
 
 Computed by the code (BACKTEST replays of the paper rules, one-year windows, newest first):
 
@@ -70,4 +72,18 @@ None yet.
 
 ## Judge's verdict
 
-_Awaiting the judge._
+**Ruling for 2026-12-16: approve nothing (no gate on this day), apply nothing, recommend nothing, retire nothing.**
+
+Verify re-ran the baseline and all six backtests: they reproduce.
+
+Ideas (BACKTEST, development period): all six lose to the current model, from -0.032R (T0008) to -0.080R (T0007). T0008 is the only one with low concentration (top-3 share 0.44) and a better held-back year (+0.123R over 33 trades vs the model's -0.294R, BACKTEST), but 33 trades prove nothing and its development edge is negative. T0006 and T0008 are the same SMA-50 rule with different filters; T0007 and T0010 likewise; they are not independent evidence.
+
+Desk (BACKTEST replays): current rules -8.0%, -3.4%, +10.7%, +0.9% against Nifty -0.9%, +4.7%, +19.0%, +8.9%. No variant is auto-applicable. K1 (1.5x ATR stop), backed by A and B, wins 2 of 4 years but averages -0.5% vs +0.0% and cuts 2023-24 from +10.7% to +5.7%: not an improvement. V3 (3x ATR stop) has the best average (+0.4%) but wins only 1 of 4. Nothing is worth your OK.
+
+Where the losses come from last year (BACKTEST replay): MACD turn 36 exits, -Rs 2.60 lakh; dip in uptrend 29 exits, -Rs 1.38 lakh; stops 19x, -Rs 3.51 lakh. The issue is the entry signals, not the stop width.
+
+11 ideas tried so far; the bar only rises.
+
+Promoted to PAPER: none · Retired: none
+
+Members (revealed): A = openrouter/nvidia/nemotron-3.5-super-vl:free, B = openrouter/nvidia/nemotron-3-ultra-550b-a55b:free, C = openrouter/nvidia/nemotron-3.5-lightning:free
