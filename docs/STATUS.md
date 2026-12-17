@@ -1,11 +1,11 @@
 # Status
 
-Last updated: 2026-12-17 (US time). Branch: `strategy-search` (strategy discovery: families,
+Last updated: 2026-12-17 (US time). PR #10 merged (strategy discovery: families,
 approval gate, several strategies in PAPER). Earlier work is merged (PRs #5 to #9).
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
 
-## 2026-12-17: strategy discovery (branch `strategy-search`)
+## 2026-12-17: strategy discovery (PR #10, merged)
 
 Asked for: take charge of strategy discovery; keep searching every weekday until the risk desk
 approves a strategy; more families as tested code; an approval bar that rises with the ideas
@@ -56,10 +56,19 @@ Verified by running:
 - Multi mode on the real database: no strategy is approved, so the paper rules replayed over
   the last year stay in cash (0.0%, Nifty −0.9%; BACKTEST).
 
+- On GitHub after merging (17 Dec, 05:5x UTC): CI green on `main`; the publishing run built,
+  ran the paper step in multi mode ("Exported 0 paper idea(s), rule change: none"), checked
+  whether the lab was due and correctly skipped it (the 16 Dec candle already had a lab day);
+  a manual run of `strategy-lab.yml` in its new reusable form restored the database, found
+  nothing new to do and saved nothing.
+- Claude scheduled tasks: the judge's prompt was updated (it can no longer approve; it checks
+  the gate's results); a new task "Strategy lab daily phone message (India)" runs weekdays at
+  14:43 UTC with push notifications, without per-run approval.
+
 Written but not run or not checked:
 
-- The lab started from the publishing chain on GitHub (first run after merging, with the
-  17 Dec candle), and the judge's new phone message (13:47 UTC).
+- The first lab run started by the publishing chain (after the 17 Dec Indian close), the
+  judge's next run (13:47 UTC) and the first phone message (14:43 UTC).
 - The Paper page's new cards in a browser.
 - The risk desk's alerts about "the strategy in use" still look at the weekly pick, which multi
   mode no longer trades; its fill-in directive and account alerts apply as before.
