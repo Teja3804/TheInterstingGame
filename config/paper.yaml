@@ -54,6 +54,15 @@ strategy:
   # again here) and the judge's latest message, both written by the publishing job.
   lab_rules_file: data/lab-rules.json
   lab_desk_file: data/lab-desk.json
+  # multi: every risk-approved strategy trades at once (lab strategies the risk desk's gate
+  # approved, from their approval date; built-in strategies whose edge over the last
+  # `lookback_days` clears the same trial-adjusted bar). A stock is bought when any of them
+  # signals; near copies count as one; each strategy's own stop, target, holding limit and
+  # size apply. New strategies trade at the minimum size until `probation_trades` closed
+  # PAPER trades show a positive total (then full size), or are suspended if not.
+  # single: the older weekly choice of one strategy.
+  mode: multi
+  probation_trades: 20
 
 backtest_preview_sessions: 250  # the same rules replayed over about the last 12 months
 

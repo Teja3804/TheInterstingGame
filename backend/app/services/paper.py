@@ -38,7 +38,7 @@ from app.models import (
 )
 from app.services.analysis import iso_utc
 from app.services.calendars import MarketCalendar, as_utc
-from app.services.research import MarketResearch, ResearchService
+from app.services.research import MarketResearch, ResearchService, feature_frames
 
 log = logging.getLogger(__name__)
 
@@ -48,6 +48,11 @@ BACKTEST = "BACKTEST"
 MIN_COVERAGE = 0.8
 
 Reviewer = Callable[[str], tuple[str | None, str | None, str | None]]  # text, model, error
+
+
+def _iso_week(value: Any) -> str:
+    year, week, _ = _d(value).isocalendar()
+    return f"{year}-{week:02d}"
 
 
 def _lab_key(idea: dict[str, Any]) -> str:
@@ -115,6 +120,7 @@ class PaperService:
             slippage_bps=cost.slippage_bps,
             cost_bps_per_side=cost.cost_bps_per_side,
             filler_mode=p.strategy.filler_mode,
+            probation_trades=p.strategy.probation_trades,
         )
 
     def _params(self) -> engine_mod.EngineParams:
@@ -207,6 +213,12 @@ class PaperService:
         return [i for i in ideas if isinstance(i, dict) and "id" in i and "idea" in i]
 
     def _lab_specs(self, market: MarketResearch) -> list[strategies.StrategySpec]:
+        return [spec for spec, _, _ in self._lab_entries(market)]
+
+    def _lab_entries(
+        self, market: MarketResearch
+    ) -> list[tuple[strategies.StrategySpec, dict[str, Any], Any]]:
+        """(spec, exported item, Idea) for each risk-approved lab strategy."""
         from app.lab.config import load_lab_config
         from app.lab.specs import IdeaError, validate
         from app.lab.specs import signals as lab_signals
@@ -217,7 +229,7 @@ class PaperService:
         lab = load_lab_config()
         regime = None if market.regimes.empty else market.regimes["regime"]
         t = self._settings.scoring.thresholds
-        specs: list[strategies.StrategySpec] = []
+        entries: list[tuple[strategies.StrategySpec, dict[str, Any], Any]] = []
         for item in ideas:
             raw = dict(item["idea"])
             raw["filters"] = {"regime": raw.get("regime", "any"), "min_score": raw.get("min_score")}
@@ -230,29 +242,33 @@ class PaperService:
             def build(frame: pd.DataFrame, idea: Any = idea) -> strategies.Signals:
                 return lab_signals(idea, frame, regime, t.buy_candidate, t.exit_below)
 
-            specs.append(
-                strategies.StrategySpec(
-                    _lab_key(item),
-                    f"Lab idea {item['id']}",
-                    f"Strategy lab idea {item['id']}, frozen {item.get('frozen_at')}: "
-                    + idea.describe(lab),
-                    build,
-                )
+            spec = strategies.StrategySpec(
+                _lab_key(item),
+                f"Lab idea {item['id']}",
+                f"Strategy lab idea {item['id']}, approved "
+                f"{item.get('approved_on') or item.get('frozen_at')}: " + idea.describe(lab),
+                build,
             )
-        return specs
+            entries.append((spec, item, idea))
+        return entries
 
     def _lab_trades(
         self, market: MarketResearch, specs: list[strategies.StrategySpec]
     ) -> dict[str, list[Trade]]:
         if not specs:
             return {}
-        execution = self._research._execution(self.cfg.market)
+        from app.lab.evaluate import execution_for
+
+        base = self._research._execution(self.cfg.market)
+        ideas = {spec.key: idea for spec, _, idea in self._lab_entries(market)}
+        frames = feature_frames(market)
         out: dict[str, list[Trade]] = {}
         for spec in specs:
+            execution = execution_for(ideas[spec.key], base) if spec.key in ideas else base
             trades: list[Trade] = []
-            for symbol, item in market.symbols.items():
-                entries, exits = spec.build(item.frame)
-                trades.extend(simulate(symbol, item.frame, entries, exits, execution))
+            for symbol, frame in frames.items():
+                entries, exits = spec.build(frame)
+                trades.extend(simulate(symbol, frame, entries, exits, execution))
             out[spec.key] = trades
         return out
 
@@ -310,14 +326,16 @@ class PaperService:
     ) -> Callable[[dt.date, str | None], engine_mod.SessionInput]:
         """Returns a builder for one session's input. The strategy choice depends on the
         account's current strategy, so it is made when the session is built."""
-        lab_specs = self._lab_specs(market)
+        lab_entries = self._lab_entries(market)
+        lab_specs = [spec for spec, _, _ in lab_entries]
         specs = self._catalogue() + lab_specs
         names = self._names()
+        frames = feature_frames(market)
         signals: dict[str, dict[str, tuple[pd.Series, pd.Series]]] = {}
-        for symbol, item in market.symbols.items():
+        for symbol in market.symbols:
             signals[symbol] = {}
             for spec in specs:
-                entries, exits = spec.build(item.frame)
+                entries, exits = spec.build(frames[symbol])
                 signals[symbol][spec.key] = (entries.fillna(False), exits.fillna(False))
 
         actions: dict[tuple[str, dt.date], dict[str, float]] = {}
@@ -336,6 +354,11 @@ class PaperService:
         s_cfg = self.cfg.strategy
         lookback = dt.timedelta(days=s_cfg.lookback_days)
         week_of: dict[dt.date, tuple[int, int]] = {d: d.isocalendar()[:2] for d in dates}
+        approved_for = (
+            self._approval_book(trades, lab_entries, signals, names)
+            if s_cfg.mode == "multi"
+            else None
+        )
 
         def build(day: dt.date, current_strategy: str | None) -> engine_mod.SessionInput:
             symbols: dict[str, engine_mod.SymbolDay] = {}
@@ -369,7 +392,7 @@ class PaperService:
             index = dates.index(day)
             new_week = index == 0 or week_of[dates[index - 1]] != week_of[day]
             choice = None
-            if current_strategy is None or new_week:
+            if approved_for is None and (current_strategy is None or new_week):
                 choice = engine_mod.choose_strategy(
                     trades,
                     day,
@@ -388,11 +411,141 @@ class PaperService:
             chosen = choice[0] if choice else current_strategy
             rule = self._directive(trades, day, chosen, names)
             return engine_mod.SessionInput(
-                day, symbols, regime_label, choice, sectors, est, directive=rule
+                day,
+                symbols,
+                regime_label,
+                choice,
+                sectors,
+                est,
+                directive=rule,
+                approved=approved_for(day) if approved_for is not None else None,
             )
 
         _ = current
         return build
+
+    @staticmethod
+    def _by_strategy(
+        state: engine_mod.State, holdings: list[dict[str, Any]], names: dict[str, str]
+    ) -> dict[str, Any]:
+        """PAPER profit and loss per strategy (the strategy that bought each position) and in
+        total: closed positions and realised P/L from the account's own record, open
+        positions at their latest value."""
+        stats = state.strategy_stats or {}
+        approved = set(state.approved_keys or [])
+        keys = set(stats) | {h["strategy"] for h in holdings} | approved
+        rows: list[dict[str, Any]] = []
+        for key in sorted(keys):
+            st = stats.get(key, {})
+            held = [h for h in holdings if h["strategy"] == key]
+            unreal = sum(h.get("unrealized_pnl") or 0.0 for h in held)
+            realised = float(st.get("pnl", 0.0))
+            rows.append(
+                {
+                    "key": key,
+                    "name": names.get(key, key),
+                    "approved": key in approved,
+                    "stage": (state.strategy_stage or {}).get(key),
+                    "closed": int(st.get("closed", 0)),
+                    "wins": int(st.get("wins", 0)),
+                    "realized_pnl": _r(realised),
+                    "open_positions": len(held),
+                    "fill_ins": sum(1 for h in held if h.get("filler")),
+                    "unrealized_pnl": _r(unreal),
+                    "total_pnl": _r(realised + unreal),
+                }
+            )
+        rows.sort(key=lambda r: -(r["total_pnl"] or 0.0))
+        total = {
+            "closed": sum(r["closed"] for r in rows),
+            "wins": sum(r["wins"] for r in rows),
+            "realized_pnl": _r(sum(r["realized_pnl"] or 0.0 for r in rows)),
+            "unrealized_pnl": _r(sum(r["unrealized_pnl"] or 0.0 for r in rows)),
+            "total_pnl": _r(sum(r["total_pnl"] or 0.0 for r in rows)),
+        }
+        return {"label": "PAPER", "rows": rows, "total": total}
+
+    def _approval_book(
+        self,
+        trades: dict[str, list[tuple[dt.date, dt.date, float]]],
+        lab_entries: list[tuple[strategies.StrategySpec, dict[str, Any], Any]],
+        signals: dict[str, dict[str, tuple[pd.Series, pd.Series]]],
+        names: dict[str, str],
+    ) -> Callable[[dt.date], tuple[engine_mod.ApprovedStrategy, ...]]:
+        """Which strategies the risk desk has approved at each close (no look-ahead):
+        - lab strategies its approval gate passed, from their approval date on;
+        - built-in strategies whose trades closed within the lookback clear the edge bar for
+          all ideas tried so far (lab ideas plus the built-in ones).
+        Near copies (entries overlapping more than the lab's copy limit) count as one: the
+        one with the higher priority is kept."""
+        from app.lab.config import load_lab_config
+
+        lab = load_lab_config()
+        desk = self._read_lab_json(self.cfg.strategy.lab_desk_file) or {}
+        catalogue = [spec.key for spec in self._catalogue()]
+        tried = int(desk.get("ideas_tried") or 0) + len(catalogue)
+        z = riskdesk.trial_z(lab.approval.alpha, tried)
+        s_cfg = self.cfg.strategy
+        weeks: dict[str, dict[str, set[str]]] = {}
+        for symbol, per_key in signals.items():
+            for key, (entries, _) in per_key.items():
+                picked = {_iso_week(d) for d, flag in entries.items() if flag}
+                if picked:
+                    weeks.setdefault(key, {})[symbol] = picked
+        overlap_cache: dict[tuple[str, str], float] = {}
+
+        def overlap(a: str, b: str) -> float:
+            pair = (a, b) if a < b else (b, a)
+            if pair not in overlap_cache:
+                overlap_cache[pair] = riskdesk.entry_overlap(weeks.get(a, {}), weeks.get(b, {}))
+            return overlap_cache[pair]
+
+        lab_items = []
+        for spec, item, idea in lab_entries:
+            approved_on = item.get("approved_on") or item.get("frozen_at")
+            if not approved_on:
+                continue
+            execution = idea.execution or {}
+            lab_items.append(
+                (
+                    dt.date.fromisoformat(str(approved_on)),
+                    engine_mod.ApprovedStrategy(
+                        spec.key,
+                        spec.name,
+                        str(item.get("stage") or engine_mod.PROBATION),
+                        float(item.get("priority") or 0.0),
+                        execution.get("stop_atr_multiple"),
+                        execution.get("target_r_multiple"),
+                        int(execution["max_holding_sessions"])
+                        if "max_holding_sessions" in execution
+                        else None,
+                    ),
+                )
+            )
+
+        def approved_at(day: dt.date) -> tuple[engine_mod.ApprovedStrategy, ...]:
+            start = day - dt.timedelta(days=s_cfg.lookback_days)
+            found: list[engine_mod.ApprovedStrategy] = [a for since, a in lab_items if since <= day]
+            for key in catalogue:
+                rs = [
+                    r for entry, exit_, r in trades.get(key, []) if entry >= start and exit_ <= day
+                ]
+                verdict = riskdesk.edge(rs, s_cfg.min_trades, z)
+                if verdict.status == riskdesk.PROVEN and verdict.mean_r is not None:
+                    found.append(
+                        engine_mod.ApprovedStrategy(
+                            key, names.get(key, key), engine_mod.PROBATION, verdict.mean_r
+                        )
+                    )
+            kept: list[engine_mod.ApprovedStrategy] = []
+            for item in sorted(found, key=lambda a: (-a.priority, a.key)):
+                if all(
+                    overlap(item.key, k.key) <= lab.approval.copies.max_entry_overlap for k in kept
+                ):
+                    kept.append(item)
+            return tuple(kept)
+
+        return approved_at
 
     def trade_table(
         self,
@@ -907,12 +1060,26 @@ class PaperService:
             "rule": rules.get(state.strategy or ""),
             "since": state.strategy_since,
             "reason": state.strategy_reason,
-            "reviewed": "Re-chosen at the first session of each week.",
+            "reviewed": (
+                "Approved strategies are re-checked by the risk desk at every close."
+                if self.cfg.strategy.mode == "multi"
+                else "Re-chosen at the first session of each week."
+            ),
+            "mode": self.cfg.strategy.mode,
+            "approved": [
+                {
+                    "key": key,
+                    "name": names.get(key, key),
+                    "stage": (state.strategy_stage or {}).get(key),
+                }
+                for key in state.approved_keys or []
+            ],
             "risk_level": state.risk_level,
             "risk_reasons": state.risk_reasons,
             "risk_desk": directive or None,
             "regime": market.regimes["regime"].iloc[-1] if not market.regimes.empty else None,
         }
+        base["by_strategy"] = self._by_strategy(state, holdings, names)
         base["compliance"] = [
             {
                 "rule": f"{a.min_positions} to {a.max_positions} holdings",

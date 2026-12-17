@@ -230,6 +230,12 @@ class PaperStrategyConfig(BaseModel):
     # A rule change the lab's judge applied (only inside your rules), and its latest message.
     lab_rules_file: str | None = "data/lab-rules.json"
     lab_desk_file: str | None = "data/lab-desk.json"
+    # single: one strategy chosen each week (above). multi: every risk-approved strategy trades
+    # at once (risk-desk-approved lab strategies from their approval date, and built-in ones
+    # whose edge clears the trial-adjusted bar); each uses its own exits and size.
+    mode: Literal["single", "multi"] = "single"
+    # Multi mode: closed PAPER trades at the minimum size before full size (or suspension).
+    probation_trades: int = Field(default=20, ge=1)
 
 
 class PaperRiskDeskConfig(BaseModel):
