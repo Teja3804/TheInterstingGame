@@ -1,0 +1,9 @@
+DESK NOTE: V4 (target at 3R) is the single most important change: it increases average annual gain by 1.3pp (+2.3% vs +1.0%) but only beats current rules in 1 of 4 years, with year-3 returns jumping from +3.9% to +10.1% while year-4 turns negative (-0.8% vs +0.0%), indicating the target multiple critically affects returns despite inconsistent year-by-year outperformance.
+
+ASSESSMENT: T0012 (138 dev trades, expectancy -0.059R, edge -0.122R) fails current model in development; T0013 (320 dev trades, edge -0.099R) fails current model in development despite validation edge +0.515R; T0014 (108 dev trades, expectancy +0.14R, edge +0.077R > 0.05R, top-3 share 0.486) beats current model in both periods and meets all promotion guidance criteria; T0015 (284 dev trades, expectancy -0.087R) negative expectancy throughout; T0016 (300 dev trades, edge -0.074R) fails current model in development; T0017 (411 dev trades, edge +0.011R < 0.05R) fails edge threshold despite validation edge +0.268R; T0018 (369 dev trades, edge -0.122R) fails current model in development; T0019 (173 dev trades, edge -0.196R) poor throughout; T0020 (477 dev trades, edge -0.129R) negative expectancy in development despite high trade count; T0021 (308 dev trades, edge -0.061R) fails current model in development; T0022 (190 dev trades, edge -0.138R) fails current model in development; T0023 (285 dev trades, edge -0.138R) fails current model in development; K1 breaks min_positions rule (2 below 5), won 0/4 years; K2 won 0/4 years with negligible gain; K3 won 0/4 years, breaks cash concentration rules.
+
+CONCERNS: K1 should be retired for violating the min_positions rule (2 below required 5). K2 and K3 should be retired as they underperform the current model with 0/4 years won in paper replay and fail to improve returns.
+
+APPLY: V4
+
+PROMOTE: T0014

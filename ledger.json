@@ -892,6 +892,1195 @@
     ]
    },
    "recent_edge_vs_baseline_r": 0.158
+  },
+  {
+   "id": "T0012",
+   "key": "volatility_squeeze(lookback=100,squeeze_pct=0.1,window=20)|regime=bullish_only|min_score=50|exec=max_holding_sessions=21,stop_atr_multiple=2,target_r_multiple=2",
+   "idea": {
+    "family": "volatility_squeeze",
+    "params": {
+     "window": 20.0,
+     "lookback": 100.0,
+     "squeeze_pct": 0.1
+    },
+    "regime": "bullish_only",
+    "min_score": 50.0,
+    "hypothesis": "Captures explosive breakouts following periods of low volatility contraction in liquid large-caps.",
+    "execution": {
+     "stop_atr_multiple": 2.0,
+     "target_r_multiple": 2.0,
+     "max_holding_sessions": 21.0
+    }
+   },
+   "proposed_by": "openrouter/google/gemma-4-26b-a4b-it:free",
+   "proposed_on": "2026-12-17",
+   "dev_end": "2025-12-09",
+   "dev": {
+    "trades": 138,
+    "win_rate": 0.348,
+    "expectancy_r": -0.059,
+    "profit_factor": 0.891,
+    "total_r": -8.14,
+    "max_drawdown_pct": -10.26,
+    "avg_holding_sessions": 11.2,
+    "exit_reasons": {
+     "stop": 32,
+     "target": 27,
+     "signal": 64,
+     "time": 10,
+     "stop (gap)": 5
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 108,
+     "expectancy_r": -0.117,
+     "total_return_pct": -6.3,
+     "max_drawdown_pct": -9.3,
+     "signals_skipped": 30
+    },
+    "top3_profit_share": 0.646,
+    "expectancy_by_year": {
+     "2022": -0.208,
+     "2023": 0.228,
+     "2024": -0.104,
+     "2025": -0.294
+    },
+    "symbols_traded": 20,
+    "open_trades": [
+     "KOTAKBANK.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.122,
+   "status": "tested",
+   "frozen_at": null,
+   "paper": null,
+   "votes": 0,
+   "validation": {
+    "trades": 14,
+    "win_rate": 0.214,
+    "expectancy_r": -0.444,
+    "profit_factor": 0.471,
+    "total_r": -6.22,
+    "max_drawdown_pct": -3.09,
+    "avg_holding_sessions": 6.5,
+    "exit_reasons": {
+     "stop": 10,
+     "signal": 1,
+     "target": 3
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 11,
+     "expectancy_r": -0.524,
+     "total_return_pct": -2.86,
+     "max_drawdown_pct": -2.86,
+     "signals_skipped": 3
+    },
+    "top3_profit_share": 1.0,
+    "expectancy_by_year": {
+     "2025": -0.904,
+     "2026": -0.319
+    },
+    "symbols_traded": 10,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": 0.123
+  },
+  {
+   "id": "T0013",
+   "key": "momentum_rank(enter_rank=0.8,exit_rank=0.3,lookback=40)|regime=bullish_only|min_score=-|exec=max_holding_sessions=15,stop_atr_multiple=2,target_r_multiple=2",
+   "idea": {
+    "family": "momentum_rank",
+    "params": {
+     "lookback": 40.0,
+     "enter_rank": 0.8,
+     "exit_rank": 0.3
+    },
+    "regime": "bullish_only",
+    "min_score": null,
+    "hypothesis": "Rides the strength of top-tier performers during established bullish market regimes.",
+    "execution": {
+     "stop_atr_multiple": 2.0,
+     "target_r_multiple": 2.0,
+     "max_holding_sessions": 15.0
+    }
+   },
+   "proposed_by": "openrouter/google/gemma-4-26b-a4b-it:free",
+   "proposed_on": "2026-12-17",
+   "dev_end": "2025-12-09",
+   "dev": {
+    "trades": 320,
+    "win_rate": 0.444,
+    "expectancy_r": -0.036,
+    "profit_factor": 0.934,
+    "total_r": -11.45,
+    "max_drawdown_pct": -19.5,
+    "avg_holding_sessions": 11.3,
+    "exit_reasons": {
+     "stop": 120,
+     "time": 130,
+     "target": 48,
+     "stop (gap)": 17,
+     "signal": 5
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 215,
+     "expectancy_r": -0.08,
+     "total_return_pct": -8.6,
+     "max_drawdown_pct": -13.79,
+     "signals_skipped": 106
+    },
+    "top3_profit_share": 0.723,
+    "expectancy_by_year": {
+     "2022": 0.074,
+     "2023": 0.087,
+     "2024": -0.123,
+     "2025": -0.12
+    },
+    "symbols_traded": 20,
+    "open_trades": [
+     "HCLTECH.NS",
+     "INFY.NS",
+     "RELIANCE.NS",
+     "SBIN.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.099,
+   "status": "tested",
+   "frozen_at": null,
+   "paper": null,
+   "votes": 0,
+   "validation": {
+    "trades": 31,
+    "win_rate": 0.452,
+    "expectancy_r": -0.052,
+    "profit_factor": 0.909,
+    "total_r": -1.62,
+    "max_drawdown_pct": -4.68,
+    "avg_holding_sessions": 10.5,
+    "exit_reasons": {
+     "stop": 13,
+     "time": 11,
+     "target": 4,
+     "signal": 1,
+     "stop (gap)": 2
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 21,
+     "expectancy_r": 0.071,
+     "total_return_pct": 0.71,
+     "max_drawdown_pct": -3.26,
+     "signals_skipped": 10
+    },
+    "top3_profit_share": 0.754,
+    "expectancy_by_year": {
+     "2025": -1.129,
+     "2026": 0.063
+    },
+    "symbols_traded": 13,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": 0.515
+  },
+  {
+   "id": "T0014",
+   "key": "rsi_reversion(enter_below=25,exit_above=60,period=7)|regime=bullish_only|min_score=-|exec=max_holding_sessions=10,stop_atr_multiple=2,target_r_multiple=2",
+   "idea": {
+    "family": "rsi_reversion",
+    "params": {
+     "period": 7.0,
+     "enter_below": 25.0,
+     "exit_above": 60.0
+    },
+    "regime": "bullish_only",
+    "min_score": null,
+    "hypothesis": "Exploits short-term mean reversion of oversold RSI levels in stocks maintaining a long-term uptrend.",
+    "execution": {
+     "stop_atr_multiple": 2.0,
+     "target_r_multiple": 2.0,
+     "max_holding_sessions": 10.0
+    }
+   },
+   "proposed_by": "openrouter/google/gemma-4-26b-a4b-it:free",
+   "proposed_on": "2026-12-17",
+   "dev_end": "2025-12-09",
+   "dev": {
+    "trades": 108,
+    "win_rate": 0.583,
+    "expectancy_r": 0.14,
+    "profit_factor": 1.463,
+    "total_r": 15.09,
+    "max_drawdown_pct": -3.07,
+    "avg_holding_sessions": 9.1,
+    "exit_reasons": {
+     "time": 50,
+     "signal": 35,
+     "stop": 17,
+     "target": 3,
+     "stop (gap)": 3
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 90,
+     "expectancy_r": 0.094,
+     "total_return_pct": 4.26,
+     "max_drawdown_pct": -2.3,
+     "signals_skipped": 18
+    },
+    "top3_profit_share": 0.486,
+    "expectancy_by_year": {
+     "2022": 0.296,
+     "2023": 0.163,
+     "2024": 0.063,
+     "2025": 0.13
+    },
+    "symbols_traded": 20,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": 0.077,
+   "status": "tested",
+   "frozen_at": null,
+   "paper": null,
+   "votes": 1,
+   "validation": {
+    "trades": 16,
+    "win_rate": 0.25,
+    "expectancy_r": -0.554,
+    "profit_factor": 0.325,
+    "total_r": -8.87,
+    "max_drawdown_pct": -4.97,
+    "avg_holding_sessions": 6.0,
+    "exit_reasons": {
+     "signal": 4,
+     "time": 2,
+     "stop": 8,
+     "stop (gap)": 2
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 16,
+     "expectancy_r": -0.554,
+     "total_return_pct": -4.36,
+     "max_drawdown_pct": -4.97,
+     "signals_skipped": 0
+    },
+    "top3_profit_share": 1.0,
+    "expectancy_by_year": {
+     "2026": -0.554
+    },
+    "symbols_traded": 10,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": 0.013
+  },
+  {
+   "id": "T0015",
+   "key": "momentum_rank(enter_rank=0.8,exit_rank=0.4,lookback=63)|regime=not_bearish|min_score=-|exec=max_holding_sessions=20,stop_atr_multiple=2,target_r_multiple=2",
+   "idea": {
+    "family": "momentum_rank",
+    "params": {
+     "lookback": 63.0,
+     "enter_rank": 0.8,
+     "exit_rank": 0.4
+    },
+    "regime": "not_bearish",
+    "min_score": null,
+    "hypothesis": "These 20 large Indian stocks exhibit persistent medium-term momentum over 63 sessions, and the 50-SMA trend filter reduces whipsaws; if rank reversals outpace price confirmation within 15 sessions the idea is proven wrong.",
+    "execution": {
+     "stop_atr_multiple": 2.0,
+     "target_r_multiple": 2.0,
+     "max_holding_sessions": 20.0
+    }
+   },
+   "proposed_by": "openrouter/nvidia/nemotron-3.5-lightning:free",
+   "proposed_on": "2026-12-17",
+   "dev_end": "2025-12-09",
+   "dev": {
+    "trades": 284,
+    "win_rate": 0.405,
+    "expectancy_r": -0.087,
+    "profit_factor": 0.851,
+    "total_r": -24.66,
+    "max_drawdown_pct": -17.61,
+    "avg_holding_sessions": 12.6,
+    "exit_reasons": {
+     "stop": 115,
+     "signal": 14,
+     "target": 46,
+     "time": 91,
+     "stop (gap)": 18
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 199,
+     "expectancy_r": -0.135,
+     "total_return_pct": -12.88,
+     "max_drawdown_pct": -17.6,
+     "signals_skipped": 89
+    },
+    "top3_profit_share": 0.579,
+    "expectancy_by_year": {
+     "2022": -0.186,
+     "2023": 0.04,
+     "2024": -0.144,
+     "2025": -0.175
+    },
+    "symbols_traded": 20,
+    "open_trades": [
+     "AXISBANK.NS",
+     "BAJFINANCE.NS",
+     "HCLTECH.NS",
+     "INFY.NS",
+     "LT.NS",
+     "MARUTI.NS",
+     "SBIN.NS",
+     "SUNPHARMA.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.15,
+   "status": "tested",
+   "frozen_at": null,
+   "paper": null,
+   "votes": 0,
+   "validation": {
+    "trades": 34,
+    "win_rate": 0.324,
+    "expectancy_r": -0.327,
+    "profit_factor": 0.577,
+    "total_r": -11.13,
+    "max_drawdown_pct": -5.48,
+    "avg_holding_sessions": 10.0,
+    "exit_reasons": {
+     "stop": 19,
+     "target": 7,
+     "time": 4,
+     "stop (gap)": 4
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 27,
+     "expectancy_r": -0.29,
+     "total_return_pct": -3.89,
+     "max_drawdown_pct": -5.05,
+     "signals_skipped": 7
+    },
+    "top3_profit_share": null,
+    "expectancy_by_year": {
+     "2025": -1.128,
+     "2026": -0.25
+    },
+    "symbols_traded": 11,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": 0.24
+  },
+  {
+   "id": "T0016",
+   "key": "relative_strength(enter_above=6,exit_below=-2,lookback=40)|regime=not_bearish|min_score=-|exec=max_holding_sessions=15,stop_atr_multiple=2.5,target_r_multiple=2",
+   "idea": {
+    "family": "relative_strength",
+    "params": {
+     "lookback": 40.0,
+     "enter_above": 6.0,
+     "exit_below": -2.0
+    },
+    "regime": "not_bearish",
+    "min_score": null,
+    "hypothesis": "AXISBANK, ICICIBANK and RELIANCE consistently outperform the Nifty 50 by at least 6 percentage points over 40 sessions, and capturing that gap when it persists beyond 5 sessions yields positive expectancy; if the gap narrows prematurely without trend alignment, the idea fails.",
+    "execution": {
+     "stop_atr_multiple": 2.5,
+     "target_r_multiple": 2.0,
+     "max_holding_sessions": 15.0
+    }
+   },
+   "proposed_by": "openrouter/nvidia/nemotron-3.5-lightning:free",
+   "proposed_on": "2026-12-17",
+   "dev_end": "2025-12-09",
+   "dev": {
+    "trades": 300,
+    "win_rate": 0.48,
+    "expectancy_r": -0.011,
+    "profit_factor": 0.974,
+    "total_r": -3.3,
+    "max_drawdown_pct": -13.59,
+    "avg_holding_sessions": 12.7,
+    "exit_reasons": {
+     "stop": 80,
+     "time": 169,
+     "target": 20,
+     "stop (gap)": 12,
+     "signal": 19
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 191,
+     "expectancy_r": 0.038,
+     "total_return_pct": 3.47,
+     "max_drawdown_pct": -8.04,
+     "signals_skipped": 111
+    },
+    "top3_profit_share": 0.722,
+    "expectancy_by_year": {
+     "2022": 0.316,
+     "2023": 0.043,
+     "2024": -0.123,
+     "2025": -0.042
+    },
+    "symbols_traded": 20,
+    "open_trades": [
+     "AXISBANK.NS",
+     "HCLTECH.NS",
+     "INFY.NS",
+     "RELIANCE.NS",
+     "SBIN.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.074,
+   "status": "tested",
+   "frozen_at": null,
+   "paper": null,
+   "votes": 0,
+   "validation": {
+    "trades": 31,
+    "win_rate": 0.323,
+    "expectancy_r": -0.462,
+    "profit_factor": 0.362,
+    "total_r": -14.32,
+    "max_drawdown_pct": -6.95,
+    "avg_holding_sessions": 12.2,
+    "exit_reasons": {
+     "stop": 11,
+     "time": 13,
+     "stop (gap)": 6,
+     "target": 1
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 20,
+     "expectancy_r": -0.717,
+     "total_return_pct": -6.95,
+     "max_drawdown_pct": -6.95,
+     "signals_skipped": 11
+    },
+    "top3_profit_share": 0.986,
+    "expectancy_by_year": {
+     "2025": -1.108,
+     "2026": -0.417
+    },
+    "symbols_traded": 14,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": 0.105
+  },
+  {
+   "id": "T0017",
+   "key": "nr_breakout(n=5,trend_window=50)|regime=not_bearish|min_score=-|exec=max_holding_sessions=12,stop_atr_multiple=2,target_r_multiple=2.5",
+   "idea": {
+    "family": "nr_breakout",
+    "params": {
+     "n": 5.0,
+     "trend_window": 50.0
+    },
+    "regime": "not_bearish",
+    "min_score": null,
+    "hypothesis": "Many of these stocks (e.g., TCS, RELIANCE) consolidate into narrow ranges before breakout, and the trend-window filter avoids false signals; if price breaks below the trend average within 5 sessions of the close-high close, the idea is proven wrong.",
+    "execution": {
+     "stop_atr_multiple": 2.0,
+     "target_r_multiple": 2.5,
+     "max_holding_sessions": 12.0
+    }
+   },
+   "proposed_by": "openrouter/nvidia/nemotron-3.5-lightning:free",
+   "proposed_on": "2026-12-17",
+   "dev_end": "2025-12-09",
+   "dev": {
+    "trades": 411,
+    "win_rate": 0.472,
+    "expectancy_r": 0.074,
+    "profit_factor": 1.175,
+    "total_r": 30.39,
+    "max_drawdown_pct": -16.95,
+    "avg_holding_sessions": 9.4,
+    "exit_reasons": {
+     "signal": 84,
+     "time": 196,
+     "target": 28,
+     "stop": 91,
+     "stop (gap)": 12
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 231,
+     "expectancy_r": 0.082,
+     "total_return_pct": 9.58,
+     "max_drawdown_pct": -10.39,
+     "signals_skipped": 180
+    },
+    "top3_profit_share": 0.461,
+    "expectancy_by_year": {
+     "2022": 0.101,
+     "2023": 0.182,
+     "2024": -0.025,
+     "2025": 0.009
+    },
+    "symbols_traded": 20,
+    "open_trades": [
+     "ICICIBANK.NS",
+     "LT.NS",
+     "SBIN.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": 0.011,
+   "status": "tested",
+   "frozen_at": null,
+   "paper": null,
+   "votes": 0,
+   "validation": {
+    "trades": 32,
+    "win_rate": 0.344,
+    "expectancy_r": -0.299,
+    "profit_factor": 0.516,
+    "total_r": -9.56,
+    "max_drawdown_pct": -4.72,
+    "avg_holding_sessions": 7.8,
+    "exit_reasons": {
+     "stop": 10,
+     "signal": 9,
+     "time": 10,
+     "target": 2,
+     "stop (gap)": 1
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 26,
+     "expectancy_r": -0.258,
+     "total_return_pct": -3.34,
+     "max_drawdown_pct": -3.39,
+     "signals_skipped": 6
+    },
+    "top3_profit_share": 0.855,
+    "expectancy_by_year": {
+     "2025": -0.931,
+     "2026": -0.182
+    },
+    "symbols_traded": 17,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": 0.268
+  },
+  {
+   "id": "T0018",
+   "key": "relative_strength(enter_above=5,exit_below=0,lookback=63)|regime=bullish_only|min_score=-|exec=max_holding_sessions=15,stop_atr_multiple=2,target_r_multiple=2",
+   "idea": {
+    "family": "relative_strength",
+    "params": {
+     "lookback": 63.0,
+     "enter_above": 5.0,
+     "exit_below": 0.0
+    },
+    "regime": "bullish_only",
+    "min_score": null,
+    "hypothesis": "Stocks leading the Nifty over a quarter tend to keep leading for the next few weeks as institutional money concentrates in relative outperformers.",
+    "execution": {
+     "stop_atr_multiple": 2.0,
+     "target_r_multiple": 2.0,
+     "max_holding_sessions": 15.0
+    }
+   },
+   "proposed_by": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "proposed_on": "2026-12-17",
+   "dev_end": "2025-12-09",
+   "dev": {
+    "trades": 369,
+    "win_rate": 0.428,
+    "expectancy_r": -0.059,
+    "profit_factor": 0.882,
+    "total_r": -21.79,
+    "max_drawdown_pct": -17.74,
+    "avg_holding_sessions": 11.0,
+    "exit_reasons": {
+     "stop": 118,
+     "signal": 40,
+     "target": 52,
+     "time": 140,
+     "stop (gap)": 19
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 211,
+     "expectancy_r": -0.141,
+     "total_return_pct": -14.08,
+     "max_drawdown_pct": -18.0,
+     "signals_skipped": 164
+    },
+    "top3_profit_share": 0.638,
+    "expectancy_by_year": {
+     "2022": 0.123,
+     "2023": -0.08,
+     "2024": -0.007,
+     "2025": -0.243
+    },
+    "symbols_traded": 20,
+    "open_trades": [
+     "BAJFINANCE.NS",
+     "BHARTIARTL.NS",
+     "HCLTECH.NS",
+     "INFY.NS",
+     "LT.NS",
+     "MARUTI.NS",
+     "RELIANCE.NS",
+     "SUNPHARMA.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.122,
+   "status": "tested",
+   "frozen_at": null,
+   "paper": null,
+   "votes": 0,
+   "validation": {
+    "trades": 39,
+    "win_rate": 0.462,
+    "expectancy_r": -0.047,
+    "profit_factor": 0.914,
+    "total_r": -1.83,
+    "max_drawdown_pct": -3.34,
+    "avg_holding_sessions": 10.9,
+    "exit_reasons": {
+     "stop": 17,
+     "signal": 2,
+     "time": 15,
+     "target": 5
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 22,
+     "expectancy_r": -0.354,
+     "total_return_pct": -3.86,
+     "max_drawdown_pct": -4.9,
+     "signals_skipped": 17
+    },
+    "top3_profit_share": 0.782,
+    "expectancy_by_year": {
+     "2025": -0.78,
+     "2026": 0.037
+    },
+    "symbols_traded": 17,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": 0.52
+  },
+  {
+   "id": "T0019",
+   "key": "volatility_squeeze(lookback=60,squeeze_pct=0.1,window=20)|regime=not_bearish|min_score=-|exec=max_holding_sessions=15,stop_atr_multiple=2,target_r_multiple=2",
+   "idea": {
+    "family": "volatility_squeeze",
+    "params": {
+     "window": 20.0,
+     "lookback": 60.0,
+     "squeeze_pct": 0.1
+    },
+    "regime": "not_bearish",
+    "min_score": null,
+    "hypothesis": "A narrow Bollinger band followed by a close above the upper band signals volatility expansion that often trends for several sessions in liquid large caps.",
+    "execution": {
+     "stop_atr_multiple": 2.0,
+     "target_r_multiple": 2.0,
+     "max_holding_sessions": 15.0
+    }
+   },
+   "proposed_by": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "proposed_on": "2026-12-17",
+   "dev_end": "2025-12-09",
+   "dev": {
+    "trades": 173,
+    "win_rate": 0.353,
+    "expectancy_r": -0.133,
+    "profit_factor": 0.752,
+    "total_r": -22.95,
+    "max_drawdown_pct": -13.99,
+    "avg_holding_sessions": 10.0,
+    "exit_reasons": {
+     "signal": 69,
+     "stop": 37,
+     "time": 41,
+     "target": 20,
+     "stop (gap)": 6
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 142,
+     "expectancy_r": -0.142,
+     "total_return_pct": -9.75,
+     "max_drawdown_pct": -13.49,
+     "signals_skipped": 32
+    },
+    "top3_profit_share": 0.77,
+    "expectancy_by_year": {
+     "2022": -0.284,
+     "2023": 0.138,
+     "2024": -0.189,
+     "2025": -0.402
+    },
+    "symbols_traded": 20,
+    "open_trades": [
+     "KOTAKBANK.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.196,
+   "status": "tested",
+   "frozen_at": null,
+   "paper": null,
+   "votes": 0,
+   "validation": {
+    "trades": 10,
+    "win_rate": 0.2,
+    "expectancy_r": -0.591,
+    "profit_factor": 0.338,
+    "total_r": -5.91,
+    "max_drawdown_pct": -2.93,
+    "avg_holding_sessions": 7.1,
+    "exit_reasons": {
+     "stop": 7,
+     "signal": 1,
+     "time": 1,
+     "target": 1
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 9,
+     "expectancy_r": -0.861,
+     "total_return_pct": -3.81,
+     "max_drawdown_pct": -3.81,
+     "signals_skipped": 1
+    },
+    "top3_profit_share": 1.0,
+    "expectancy_by_year": {
+     "2025": -1.088,
+     "2026": -0.378
+    },
+    "symbols_traded": 9,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": -0.024
+  },
+  {
+   "id": "T0020",
+   "key": "rsi_reversion(enter_below=10,exit_above=60,period=2)|regime=bullish_only|min_score=-|exec=max_holding_sessions=10,stop_atr_multiple=2,target_r_multiple=2",
+   "idea": {
+    "family": "rsi_reversion",
+    "params": {
+     "period": 2.0,
+     "enter_below": 10.0,
+     "exit_above": 60.0
+    },
+    "regime": "bullish_only",
+    "min_score": null,
+    "hypothesis": "Two-day RSI below 10 marks an oversold spike in an uptrend; liquid Indian large caps often bounce back toward the mean within days.",
+    "execution": {
+     "stop_atr_multiple": 2.0,
+     "target_r_multiple": 2.0,
+     "max_holding_sessions": 10.0
+    }
+   },
+   "proposed_by": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "proposed_on": "2026-12-17",
+   "dev_end": "2025-12-09",
+   "dev": {
+    "trades": 477,
+    "win_rate": 0.562,
+    "expectancy_r": -0.066,
+    "profit_factor": 0.763,
+    "total_r": -31.34,
+    "max_drawdown_pct": -15.31,
+    "avg_holding_sessions": 4.5,
+    "exit_reasons": {
+     "stop": 81,
+     "signal": 383,
+     "stop (gap)": 8,
+     "time": 4,
+     "target": 1
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 332,
+     "expectancy_r": -0.078,
+     "total_return_pct": -12.3,
+     "max_drawdown_pct": -12.65,
+     "signals_skipped": 146
+    },
+    "top3_profit_share": 0.935,
+    "expectancy_by_year": {
+     "2022": -0.104,
+     "2023": -0.131,
+     "2024": -0.009,
+     "2025": -0.047
+    },
+    "symbols_traded": 20,
+    "open_trades": [
+     "TITAN.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.129,
+   "status": "tested",
+   "frozen_at": null,
+   "paper": null,
+   "votes": 0,
+   "validation": {
+    "trades": 43,
+    "win_rate": 0.419,
+    "expectancy_r": -0.355,
+    "profit_factor": 0.358,
+    "total_r": -15.27,
+    "max_drawdown_pct": -8.39,
+    "avg_holding_sessions": 4.1,
+    "exit_reasons": {
+     "signal": 24,
+     "stop": 16,
+     "time": 1,
+     "stop (gap)": 2
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 35,
+     "expectancy_r": -0.378,
+     "total_return_pct": -6.43,
+     "max_drawdown_pct": -7.17,
+     "signals_skipped": 8
+    },
+    "top3_profit_share": 0.805,
+    "expectancy_by_year": {
+     "2025": 0.168,
+     "2026": -0.457
+    },
+    "symbols_traded": 17,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": 0.212
+  },
+  {
+   "id": "T0021",
+   "key": "relative_strength(enter_above=5,exit_below=0,lookback=63)|regime=bullish_only|min_score=50|exec=max_holding_sessions=20,stop_atr_multiple=2,target_r_multiple=2",
+   "idea": {
+    "family": "relative_strength",
+    "params": {
+     "lookback": 63.0,
+     "enter_above": 5.0,
+     "exit_below": 0.0
+    },
+    "regime": "bullish_only",
+    "min_score": 50.0,
+    "hypothesis": "Stocks beating Nifty by 5% over a quarter in a bull market tend to persist; exit when edge vanishes.",
+    "execution": {
+     "stop_atr_multiple": 2.0,
+     "target_r_multiple": 2.0,
+     "max_holding_sessions": 20.0
+    }
+   },
+   "proposed_by": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+   "proposed_on": "2026-12-17",
+   "dev_end": "2025-12-09",
+   "dev": {
+    "trades": 308,
+    "win_rate": 0.445,
+    "expectancy_r": 0.002,
+    "profit_factor": 1.004,
+    "total_r": 0.65,
+    "max_drawdown_pct": -13.87,
+    "avg_holding_sessions": 12.7,
+    "exit_reasons": {
+     "stop": 112,
+     "signal": 35,
+     "target": 58,
+     "time": 84,
+     "stop (gap)": 19
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 182,
+     "expectancy_r": -0.119,
+     "total_return_pct": -10.55,
+     "max_drawdown_pct": -12.49,
+     "signals_skipped": 132
+    },
+    "top3_profit_share": 0.624,
+    "expectancy_by_year": {
+     "2022": 0.022,
+     "2023": 0.013,
+     "2024": 0.022,
+     "2025": -0.085
+    },
+    "symbols_traded": 20,
+    "open_trades": [
+     "AXISBANK.NS",
+     "BAJFINANCE.NS",
+     "BHARTIARTL.NS",
+     "HCLTECH.NS",
+     "INFY.NS",
+     "LT.NS",
+     "MARUTI.NS",
+     "RELIANCE.NS",
+     "SUNPHARMA.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.061,
+   "status": "tested",
+   "frozen_at": null,
+   "paper": null,
+   "votes": 0,
+   "validation": {
+    "trades": 37,
+    "win_rate": 0.324,
+    "expectancy_r": -0.284,
+    "profit_factor": 0.601,
+    "total_r": -10.52,
+    "max_drawdown_pct": -5.55,
+    "avg_holding_sessions": 11.4,
+    "exit_reasons": {
+     "stop": 21,
+     "signal": 3,
+     "target": 6,
+     "time": 6,
+     "stop (gap)": 1
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 21,
+     "expectancy_r": -0.472,
+     "total_return_pct": -4.87,
+     "max_drawdown_pct": -4.87,
+     "signals_skipped": 16
+    },
+    "top3_profit_share": 0.878,
+    "expectancy_by_year": {
+     "2025": -0.849,
+     "2026": -0.196
+    },
+    "symbols_traded": 17,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": 0.283
+  },
+  {
+   "id": "T0022",
+   "key": "volatility_squeeze(lookback=126,squeeze_pct=0.15,window=20)|regime=not_bearish|min_score=45|exec=max_holding_sessions=15,stop_atr_multiple=2.5,target_r_multiple=2.5",
+   "idea": {
+    "family": "volatility_squeeze",
+    "params": {
+     "window": 20.0,
+     "lookback": 126.0,
+     "squeeze_pct": 0.15
+    },
+    "regime": "not_bearish",
+    "min_score": 45.0,
+    "hypothesis": "Low-volatility compressions in large-caps often precede directional moves; bullish regime filters false breakouts.",
+    "execution": {
+     "stop_atr_multiple": 2.5,
+     "target_r_multiple": 2.5,
+     "max_holding_sessions": 15.0
+    }
+   },
+   "proposed_by": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+   "proposed_on": "2026-12-17",
+   "dev_end": "2025-12-09",
+   "dev": {
+    "trades": 190,
+    "win_rate": 0.389,
+    "expectancy_r": -0.075,
+    "profit_factor": 0.822,
+    "total_r": -14.25,
+    "max_drawdown_pct": -12.66,
+    "avg_holding_sessions": 11.3,
+    "exit_reasons": {
+     "signal": 84,
+     "time": 72,
+     "stop": 28,
+     "target": 4,
+     "stop (gap)": 2
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 134,
+     "expectancy_r": -0.097,
+     "total_return_pct": -6.41,
+     "max_drawdown_pct": -10.79,
+     "signals_skipped": 57
+    },
+    "top3_profit_share": 0.834,
+    "expectancy_by_year": {
+     "2022": -0.169,
+     "2023": 0.207,
+     "2024": -0.2,
+     "2025": -0.331
+    },
+    "symbols_traded": 20,
+    "open_trades": [
+     "AXISBANK.NS",
+     "KOTAKBANK.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.138,
+   "status": "tested",
+   "frozen_at": null,
+   "paper": null,
+   "votes": 0,
+   "validation": {
+    "trades": 13,
+    "win_rate": 0.308,
+    "expectancy_r": -0.389,
+    "profit_factor": 0.379,
+    "total_r": -5.06,
+    "max_drawdown_pct": -2.71,
+    "avg_holding_sessions": 10.0,
+    "exit_reasons": {
+     "signal": 6,
+     "stop": 4,
+     "time": 3
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 10,
+     "expectancy_r": -0.38,
+     "total_return_pct": -1.89,
+     "max_drawdown_pct": -1.89,
+     "signals_skipped": 3
+    },
+    "top3_profit_share": 0.854,
+    "expectancy_by_year": {
+     "2025": -0.588,
+     "2026": -0.353
+    },
+    "symbols_traded": 11,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": 0.178
+  },
+  {
+   "id": "T0023",
+   "key": "momentum_rank(enter_rank=0.75,exit_rank=0.4,lookback=63)|regime=bullish_only|min_score=55|exec=max_holding_sessions=21,stop_atr_multiple=2,target_r_multiple=2",
+   "idea": {
+    "family": "momentum_rank",
+    "params": {
+     "lookback": 63.0,
+     "enter_rank": 0.75,
+     "exit_rank": 0.4
+    },
+    "regime": "bullish_only",
+    "min_score": 55.0,
+    "hypothesis": "Top-quartile momentum among Nifty leaders in bull markets captures rotational leadership; exit on rank decay.",
+    "execution": {
+     "stop_atr_multiple": 2.0,
+     "target_r_multiple": 2.0,
+     "max_holding_sessions": 21.0
+    }
+   },
+   "proposed_by": "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+   "proposed_on": "2026-12-17",
+   "dev_end": "2025-12-09",
+   "dev": {
+    "trades": 285,
+    "win_rate": 0.414,
+    "expectancy_r": -0.075,
+    "profit_factor": 0.874,
+    "total_r": -21.43,
+    "max_drawdown_pct": -18.08,
+    "avg_holding_sessions": 12.7,
+    "exit_reasons": {
+     "stop": 121,
+     "target": 52,
+     "time": 77,
+     "signal": 16,
+     "stop (gap)": 19
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 183,
+     "expectancy_r": -0.007,
+     "total_return_pct": -1.03,
+     "max_drawdown_pct": -11.16,
+     "signals_skipped": 107
+    },
+    "top3_profit_share": 0.724,
+    "expectancy_by_year": {
+     "2022": -0.205,
+     "2023": 0.017,
+     "2024": -0.116,
+     "2025": -0.103
+    },
+    "symbols_traded": 20,
+    "open_trades": [
+     "AXISBANK.NS",
+     "BAJFINANCE.NS",
+     "HCLTECH.NS",
+     "INFY.NS",
+     "LT.NS",
+     "MARUTI.NS",
+     "RELIANCE.NS",
+     "SBIN.NS",
+     "SUNPHARMA.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.138,
+   "status": "tested",
+   "frozen_at": null,
+   "paper": null,
+   "votes": 0,
+   "validation": {
+    "trades": 30,
+    "win_rate": 0.333,
+    "expectancy_r": -0.363,
+    "profit_factor": 0.537,
+    "total_r": -10.9,
+    "max_drawdown_pct": -5.36,
+    "avg_holding_sessions": 11.3,
+    "exit_reasons": {
+     "stop": 16,
+     "target": 5,
+     "time": 5,
+     "stop (gap)": 4
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 19,
+     "expectancy_r": -0.184,
+     "total_return_pct": -1.77,
+     "max_drawdown_pct": -2.72,
+     "signals_skipped": 11
+    },
+    "top3_profit_share": 1.0,
+    "expectancy_by_year": {
+     "2025": -1.125,
+     "2026": -0.246
+    },
+    "symbols_traded": 11,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": 0.204
   }
  ],
  "scorecard": {
@@ -921,7 +2110,8 @@
  "invalid_proposals": 0,
  "days": [
   "2026-12-15",
-  "2026-12-16"
+  "2026-12-16",
+  "2026-12-17"
  ],
  "rules": {},
  "message": {
@@ -929,5 +2119,6 @@
   "text": "What is losing money: the scoring model. BACKTEST, trades entered in the last 365 days: -0.32R per trade over 80 trades. Its whole development-period edge (0.063R, BACKTEST) comes from 2023 (+0.304R); 2022, 2024 and 2025 were flat or negative. The paper account has six fill-in buys queued (SUNPHARMA, HCLTECH, TCS, AXISBANK, HDFCBANK, INFY), all picked by that same model; the risk-desk copy blocks fill-ins and queues one MACD entry (LT). PAPER so far: Rs 50 lakh, no fills, no closed trades. Today's 5 ideas all lost to the current model (-0.044R to -0.119R, BACKTEST): none promoted, nothing applied (no desk review this day). Needs your decision: switch fill-ins off in the paper account.",
   "recommend": null,
   "applied": null
- }
+ },
+ "final_attempts": 0
 }
