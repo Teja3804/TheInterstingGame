@@ -6,7 +6,9 @@ Latest candle: 2026-12-17 · Nifty 50 regime: Bullish · ideas tried in total: 2
 
 ## Desk review of the paper account
 
-**Judge's message:** _awaiting the judge._
+**Judge's message:** Nothing passed the gate today: 12 ideas, 23 tried in total, best lower bound -0.103R (BACKTEST). The RSI-7 reversion looked good on development (+0.14R, BACKTEST) and fell apart on validation (-0.554R over 16 trades, BACKTEST): chance, not edge. PAPER: one leftover holding, LT.NS 116 shares at Rs 4,293.43, -Rs 996; 90.05% cash. The account now waits for approved strategies, so the desk replay is flat (+0.0% in 3 of 4 years, BACKTEST) and no rule change can be judged on it. Nothing applied or recommended. Idle cash is the price of not trading unproven rules.
+
+Rule change applied to the paper account: none.
 
 Computed by the code (BACKTEST replays of the paper rules, one-year windows, newest first):
 
@@ -101,4 +103,16 @@ Free OpenRouter requests: the lab used 18 today; 31 of the day's allowance left 
 
 ## Judge's verdict
 
-_Awaiting the judge._
+**Ruling for 2026-12-17: the gate approved nothing; apply nothing, recommend nothing, retire nothing.**
+
+Verify re-ran all backtests: they reproduce. The gate's bar for 23 ideas (z = 2.85) checks out.
+
+**Gate.** All 12 ideas screened out; none waiting, none a copy. Nothing new trades in PAPER. Closest: T0014 (RSI-7 reversion), development +0.14R over 108 trades with all four years positive (BACKTEST), but validation -0.554R over 16 trades with top-3 share 1.0 (BACKTEST); combined lower bound -0.185R. With 23 tries, a development-only winner is what chance produces; B's promote vote was wrong. T0017 (NR breakout): +0.074R development, -0.299R validation (BACKTEST). The other ten lost to the current model on development.
+
+**Desk.** Under today's multi-strategy rules the replay (BACKTEST) is +0.0% in three of four years: with nothing approved and fill-ins blocked, the account barely trades. So no variant can win 3 of 4 windows, and V4's +2.3% vs +1.0% average comes from one window (+10.1% vs +3.9%). That is not evidence; not recommended. K1 breaks your 5-position minimum.
+
+**PAPER.** The only holding is LT.NS, 116 shares bought 17 Dec at Rs 4,293.43 from the old MACD-turn order (minimum size, about 10%), -Rs 996 unrealized; 90.05% cash.
+
+Promoted to PAPER: none · Retired: none
+
+Members (revealed): A = openrouter/google/gemma-4-26b-a4b-it:free, B = openrouter/nvidia/nemotron-3.5-lightning:free, C = openrouter/nvidia/nemotron-3.5-super-vl:free, D = openrouter/nvidia/nemotron-3-ultra-550b-a55b:free

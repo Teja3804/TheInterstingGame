@@ -1918,10 +1918,46 @@
   "D"
  ],
  "trials_total": 23,
- "status": "awaiting judge",
+ "status": "judged",
  "requests": {
   "lab_used": 18,
   "left_before": 40,
   "left_after": 31
+ },
+ "verdict": {
+  "verdict": "**Ruling for 2026-12-17: the gate approved nothing; apply nothing, recommend nothing, retire nothing.**\n\nVerify re-ran all backtests: they reproduce. The gate's bar for 23 ideas (z = 2.85) checks out.\n\n**Gate.** All 12 ideas screened out; none waiting, none a copy. Nothing new trades in PAPER. Closest: T0014 (RSI-7 reversion), development +0.14R over 108 trades with all four years positive (BACKTEST), but validation -0.554R over 16 trades with top-3 share 1.0 (BACKTEST); combined lower bound -0.185R. With 23 tries, a development-only winner is what chance produces; B's promote vote was wrong. T0017 (NR breakout): +0.074R development, -0.299R validation (BACKTEST). The other ten lost to the current model on development.\n\n**Desk.** Under today's multi-strategy rules the replay (BACKTEST) is +0.0% in three of four years: with nothing approved and fill-ins blocked, the account barely trades. So no variant can win 3 of 4 windows, and V4's +2.3% vs +1.0% average comes from one window (+10.1% vs +3.9%). That is not evidence; not recommended. K1 breaks your 5-position minimum.\n\n**PAPER.** The only holding is LT.NS, 116 shares bought 17 Dec at Rs 4,293.43 from the old MACD-turn order (minimum size, about 10%), -Rs 996 unrealized; 90.05% cash.",
+  "message": "Nothing passed the gate today: 12 ideas, 23 tried in total, best lower bound -0.103R (BACKTEST). The RSI-7 reversion looked good on development (+0.14R, BACKTEST) and fell apart on validation (-0.554R over 16 trades, BACKTEST): chance, not edge. PAPER: one leftover holding, LT.NS 116 shares at Rs 4,293.43, -Rs 996; 90.05% cash. The account now waits for approved strategies, so the desk replay is flat (+0.0% in 3 of 4 years, BACKTEST) and no rule change can be judged on it. Nothing applied or recommended. Idle cash is the price of not trading unproven rules.",
+  "apply": null,
+  "recommend": null,
+  "revert": false,
+  "retire": [],
+  "ratings": {
+   "A": {
+    "score": 2,
+    "caught_errors": 0,
+    "fabrications": 0,
+    "note": "Review missing (HTTP 429). Proposal desk note read the numbers right (0.0% in 3 of 4 years, one position, 90% cash) and its RSI-7 idea was the day's best on development, but its rule change cut min_positions to 2, below the owner's minimum of 5."
+   },
+   "B": {
+    "score": 2,
+    "caught_errors": 0,
+    "fabrications": 1,
+    "note": "Read trade counts and edges correctly, but voted to promote T0014 while ignoring its -0.554R validation, wanted V4 applied on 1 of 4 windows, and said K3 breaks cash rules (it is inside). T0016's hypothesis asserts AXISBANK, ICICIBANK and RELIANCE 'consistently outperform' by 6 points: unsupported by any computed data."
+   },
+   "C": {
+    "score": 4,
+    "caught_errors": 1,
+    "fabrications": 0,
+    "note": "Every number checked is right (T0014 all dev years positive, validation top-3 1.0, losing years in V5/K2/K3). Caught T0014 as development luck among 23 trials and dropped its own cash-deployment change when the replay did not support it."
+   },
+   "D": {
+    "score": 2,
+    "caught_errors": 1,
+    "fabrications": 0,
+    "note": "Flagged T0014's validation collapse and T0017's thin edge. Errors: turned -0.145R into '-14.5%'; said Nifty gained 10-18% in three windows (one was +5.1%); said no idea beat the current model in both periods (T0014 and T0017 did) and that T0021 had negative development expectancy (+0.002R); suggested retiring the paper account itself."
+   }
+  },
+  "bench": [],
+  "unbench": []
  }
 }
