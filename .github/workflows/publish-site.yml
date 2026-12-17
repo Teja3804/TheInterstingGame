@@ -47,6 +47,7 @@ jobs:
       cancel-in-progress: false
     outputs:
       started: ${{ steps.start.outputs.started }}
+      lab_due: ${{ steps.labdue.outputs.due }}
     steps:
       - id: start
         run: echo "started=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
@@ -94,6 +95,11 @@ jobs:
             echo "no research branch yet: the paper account runs without lab results"
           fi
 
+      - name: Is the strategy lab due (a new Indian candle without a lab day)?
+        id: labdue
+        working-directory: backend
+        run: echo "due=$(python -m app.lab due --state ../research-state)" >> "$GITHUB_OUTPUT"
+
       - name: Move the paper account forward
         working-directory: backend
         env:
@@ -132,6 +138,18 @@ jobs:
           git add -f market.db fetch-report.txt quotes.json
           git commit -q -m "Market data and paper account $(date -u +%FT%TZ) from ${GITHUB_REF_NAME}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" market-data
+
+  # The daily strategy lab runs from this chain of runs (which restarts itself every 15
+  # minutes during sessions), because GitHub's own schedule started it hours late.
+  lab:
+    needs: build
+    if: >-
+      needs.build.outputs.lab_due == 'yes' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      contents: write
+    uses: ./.github/workflows/strategy-lab.yml
+    secrets: inherit
 
   deploy:
     needs: build
