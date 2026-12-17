@@ -6,26 +6,22 @@ name: Strategy lab
 # judge. BACKTEST and PAPER results only; nothing here places trades.
 
 on:
-  schedule:
-    # 12:23 UTC = 17:53 IST on weekdays, after the Indian close and the post-close data refresh.
-    - cron: "23 12 * * 1-5"
+  # Called by publish-site.yml when a new Indian candle has no lab day yet (its chain of runs
+  # is reliable; GitHub's own schedule started this workflow hours late). Can also be started
+  # by hand from the Actions tab.
+  workflow_call:
   workflow_dispatch:
-  push:
-    branches: [council]
-    paths:
-      - .github/workflows/strategy-lab.yml
 
 permissions:
   contents: write # push results to the research branch
-
-concurrency:
-  group: strategy-lab
-  cancel-in-progress: false
 
 jobs:
   lab:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    concurrency:
+      group: strategy-lab
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

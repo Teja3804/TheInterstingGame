@@ -25,7 +25,10 @@ def _family_menu(config: LabConfig) -> str:
     lines = []
     for name, family in config.families.items():
         params = ", ".join(
-            f"{p} ({rule.type} {rule.min:g}..{rule.max:g})" for p, rule in family.params.items()
+            f"{p} (one of {', '.join(f'{c:g}' for c in rule.choices or [])})"
+            if rule.type == "choice"
+            else f"{p} ({rule.type} {rule.min:g}..{rule.max:g})"
+            for p, rule in family.params.items()
         )
         lines.append(f"- {name}: {family.description} Parameters: {params or 'none'}.")
     rule = config.filters.min_score
@@ -33,6 +36,12 @@ def _family_menu(config: LabConfig) -> str:
         f"- Optional filters on any family: regime one of {config.filters.regime}; "
         f"min_score {rule.min:g}..{rule.max:g} (opportunity score must be at least this)."
     )
+    if config.execution:
+        own = ", ".join(f"{k} ({r.type} {r.min:g}..{r.max:g})" for k, r in config.execution.items())
+        lines.append(
+            f"- Optional own exits on any idea (otherwise the project's): {own}. Families "
+            "with no exit signal rely on these."
+        )
     return "\n".join(lines)
 
 
@@ -145,9 +154,10 @@ def proposal_prompt(
     knobs_text: str = "",
 ) -> str:
     example = {
-        "family": "breakout",
-        "params": {"enter": 55, "leave": 20},
-        "filters": {"regime": "not_bearish", "min_score": 50},
+        "family": "sector_rotation",
+        "params": {"lookback": 63, "top_share": 0.3, "exit_share": 0.5},
+        "filters": {"regime": "not_bearish"},
+        "execution": {"stop_atr_multiple": 2.5, "target_r_multiple": 2, "max_holding_sessions": 15},
         "hypothesis": "one sentence on why this should work for these stocks",
     }
     return "\n\n".join(
@@ -199,8 +209,8 @@ def review_prompt(
         f"  Hypothesis: {i['hypothesis'] or '(none given)'}\n"
         f"  BACKTEST on the development period: {_short(i['dev'])}\n"
         f"  Edge vs the current model: {i['edge_vs_baseline_r']}R\n"
-        f"  BACKTEST on the held-back recent year: {_short(i.get('recent'))}; edge vs the "
-        f"current model there: {i.get('recent_edge_vs_baseline_r')}R"
+        f"  BACKTEST on the validation period: {_short(i.get('validation'))}; edge vs the "
+        f"current model there: {i.get('validation_edge_vs_baseline_r')}R"
         for i in ideas
     )
     guide = config.promotion_guidance
@@ -223,8 +233,11 @@ def review_prompt(
             f"guidance for promotion: at least {guide.min_closed_trades} closed trades, edge of "
             f"at least {guide.min_edge_vs_baseline_r}R over the current model, top-3 stocks "
             f"under {guide.max_top3_profit_share:.0%} of profit. These are guidance, not rules.",
-            "An idea should beat the current model on BOTH the development period and the "
-            "recent year.",
+            "Approval is automatic and strict: the risk desk approves an idea only if, over "
+            "development and validation together, its average R minus z standard errors is "
+            "above zero, where z rises with the number of ideas ever tried; it must also beat "
+            "the current model in both periods and then hold up on a final test period that "
+            "nobody has seen. Your votes are advice for the judge, not approvals.",
             "Reply with: DESK NOTE: (a blunt paragraph, at most 120 words, for the account "
             "owner: the single most important change to the paper account and why, from the "
             "numbers only), ASSESSMENT (each idea, briefly), CONCERNS (any paper idea that "

@@ -62,6 +62,10 @@ class EngineParams:
     # Fill-ins: "any" unrejected stock (best score first), "min_score_only" (score at or above
     # filler_min_score), or "off" (cash stays uninvested when signals are short).
     filler_mode: str = "any"
+    # Several approved strategies at once: each new one trades at the minimum size until it has
+    # this many closed PAPER trades with a positive total; after this many with a total at or
+    # below zero it takes no new entries (suspended).
+    probation_trades: int = 20
 
 
 @dataclass
@@ -79,6 +83,25 @@ class Holding:
     entry_weight_pct: float  # share of the account at the fill
     sessions_held: int = 0
     est_sessions_to_target: int | None = None
+    max_holding_sessions: int | None = None  # the buying strategy's own limit (None = params)
+
+
+PROBATION = "probation"
+FULL = "full"
+SUSPENDED = "suspended"
+
+
+@dataclass(frozen=True)
+class ApprovedStrategy:
+    """A strategy the risk desk approved for the paper account, with its own exits."""
+
+    key: str
+    name: str
+    stage: str = PROBATION  # probation | full (as approved; PAPER results can change it)
+    priority: float = 0.0  # when several signal the same stock, the highest wins
+    stop_atr_multiple: float | None = None
+    target_r_multiple: float | None = None
+    max_holding_sessions: int | None = None
 
 
 @dataclass
@@ -93,6 +116,9 @@ class Order:
     atr: float | None = None  # buys: ATR at the decision close, for the stop
     sector: str | None = None
     est_sessions_to_target: int | None = None
+    stop_atr_multiple: float | None = None  # buys: the strategy's own exits (None = params)
+    target_r_multiple: float | None = None
+    max_holding_sessions: int | None = None
 
 
 @dataclass
@@ -146,6 +172,10 @@ class State:
     dividends: float = 0.0
     last_session: str | None = None
     recent_equity: list[float] = field(default_factory=list)  # closes, newest last
+    # Per strategy: closed positions, wins and realised P/L (PAPER), and its current stage.
+    strategy_stats: dict[str, dict[str, float]] = field(default_factory=dict)
+    strategy_stage: dict[str, str] = field(default_factory=dict)
+    approved_keys: list[str] | None = None  # None until the first multi-strategy session
 
     def to_json(self) -> dict[str, Any]:
         return asdict(self)
@@ -190,6 +220,8 @@ class SessionInput:
     sectors: Mapping[str, str | None]
     est_sessions: Mapping[str, int | None]  # strategy key -> median sessions to target
     directive: Directive = Directive()  # the risk desk's directive at this close
+    # Several strategies at once (None = the single weekly strategy above).
+    approved: tuple[ApprovedStrategy, ...] | None = None
 
 
 @dataclass
@@ -253,7 +285,16 @@ class Engine:
         state.realized_pnl += pnl
         holding.entry_cost -= basis
         holding.shares -= shares
+        stats = state.strategy_stats.setdefault(
+            holding.strategy, {"closed": 0.0, "wins": 0.0, "pnl": 0.0, "open_pnl": 0.0}
+        )
+        stats["pnl"] += pnl
+        stats["open_pnl"] += pnl  # this position's P/L so far
         if holding.shares <= 0:
+            stats["closed"] += 1
+            if stats["open_pnl"] > 0:
+                stats["wins"] += 1
+            stats["open_pnl"] = 0.0
             del state.holdings[holding.symbol]
         return Fill(
             day, holding.symbol, "sell", shares, price, value, costs, pnl, reason, holding.strategy
@@ -268,20 +309,23 @@ class Engine:
         value = shares * price
         costs = value * self._cost
         state.cash -= value + costs
-        risk = self.p.stop_atr_multiple * order.atr
+        stop_multiple = order.stop_atr_multiple or self.p.stop_atr_multiple
+        target_multiple = order.target_r_multiple or self.p.target_r_multiple
+        risk = stop_multiple * order.atr
         state.holdings[order.symbol] = Holding(
             symbol=order.symbol,
             shares=shares,
             entry_date=day,
             entry_price=price,
             stop=raw - risk,
-            target=raw + self.p.target_r_multiple * risk,
+            target=raw + target_multiple * risk,
             strategy=order.strategy,
             filler=order.filler,
             sector=order.sector,
             entry_cost=value + costs,
             entry_weight_pct=value / equity * 100.0 if equity > 0 else 0.0,
             est_sessions_to_target=order.est_sessions_to_target,
+            max_holding_sessions=order.max_holding_sessions,
         )
         return Fill(
             day,
@@ -295,6 +339,14 @@ class Engine:
             order.reason,
             order.strategy,
         )
+
+    def _stage(self, state: State, item: ApprovedStrategy) -> str:
+        """Probation until `probation_trades` closed PAPER trades; then full if their total is
+        positive, else suspended."""
+        stats = state.strategy_stats.get(item.key, {})
+        if stats.get("closed", 0) >= self.p.probation_trades:
+            return FULL if stats.get("pnl", 0.0) > 0 else SUSPENDED
+        return item.stage if item.stage in (PROBATION, FULL) else PROBATION
 
     def _filler_reason(self, score: float | None) -> str:
         text = "fill-in to meet the cash and holdings rules"
@@ -464,6 +516,52 @@ class Engine:
             )
         state.directive = current
 
+        # 6c. Several approved strategies: stages follow their own PAPER results.
+        multi = session.approved is not None
+        active: dict[str, ApprovedStrategy] = {}
+        if multi:
+            approved = session.approved or ()
+            keys = [a.key for a in approved]
+            if keys != state.approved_keys:
+                out.decisions.append(
+                    Decision(
+                        day,
+                        "strategy",
+                        "Approved strategies: " + (", ".join(a.name for a in approved) or "none"),
+                        "Set by the risk desk. A stock is bought when any of them gives an entry "
+                        "signal; that strategy's own stop, target, holding limit and size apply."
+                        if approved
+                        else "No strategy is approved: no strategy entries until one is.",
+                    )
+                )
+                state.approved_keys = keys
+            for item in approved:
+                stage = self._stage(state, item)
+                before = state.strategy_stage.get(item.key)
+                if before is not None and before != stage:
+                    stats = state.strategy_stats.get(item.key, {})
+                    out.decisions.append(
+                        Decision(
+                            day,
+                            "strategy",
+                            f"{item.name}: {stage}",
+                            f"{int(stats.get('closed', 0))} closed PAPER trades, realised "
+                            f"{stats.get('pnl', 0.0):,.0f}. "
+                            + (
+                                "Full size from now on."
+                                if stage == FULL
+                                else "No new entries: its PAPER total is not positive."
+                            ),
+                        )
+                    )
+                state.strategy_stage[item.key] = stage
+                if stage != SUSPENDED:
+                    active[item.key] = item
+            if state.strategy is not None:  # leaving the single weekly strategy
+                state.strategy, state.strategy_since = None, day
+                state.strategy_reason = "Several risk-approved strategies trade at once."
+            strategy = None
+
         # 7. Orders for the next open.
         state.pending = [o for o in state.pending]  # carried-over orders (missing bars)
         selling: dict[str, int] = {o.symbol: o.shares for o in state.pending if o.side == "sell"}
@@ -484,7 +582,9 @@ class Engine:
             # without one); they leave by stop, target or time limit only.
             if not holding.filler and info.exits.get(holding.strategy, False):
                 plan_sell(symbol, holding.shares, "exit signal")
-            elif holding.sessions_held >= self.p.max_holding_sessions:
+            elif holding.sessions_held >= (
+                holding.max_holding_sessions or self.p.max_holding_sessions
+            ):
                 plan_sell(symbol, holding.shares, "time limit")
 
         def value_after(symbol: str) -> float:
@@ -559,17 +659,27 @@ class Engine:
                 and info.bar.close > 0
             )
 
-        signals = sorted(
-            (
-                s
-                for s, i in syms.items()
-                if strategy
-                and rule.entries != ENTRIES_HALTED
-                and eligible(s, i)
-                and i.entries.get(strategy, False)
-            ),
-            key=lambda s: (-_rank(syms[s].score), s),
-        )
+        picks: dict[str, ApprovedStrategy] = {}
+        if multi:
+            for s, i in syms.items():
+                if not eligible(s, i):
+                    continue
+                candidates = [a for k, a in active.items() if i.entries.get(k, False)]
+                if candidates:
+                    picks[s] = max(candidates, key=lambda a: (a.priority, a.key))
+            signals = sorted(picks, key=lambda s: (-picks[s].priority, -_rank(syms[s].score), s))
+        else:
+            signals = sorted(
+                (
+                    s
+                    for s, i in syms.items()
+                    if strategy
+                    and rule.entries != ENTRIES_HALTED
+                    and eligible(s, i)
+                    and i.entries.get(strategy, False)
+                ),
+                key=lambda s: (-_rank(syms[s].score), s),
+            )
         # Fill-ins: stocks at or above the usual minimum score first (best first), then,
         # only if the holdings and cash rules still need it, any unrejected stock.
         fillers = sorted(
@@ -591,17 +701,24 @@ class Engine:
             ),
         )
 
-        def weight_for(info: SymbolDay) -> float:
-            if level == DEFENSIVE or rule.entries == ENTRIES_MINIMUM:
+        def weight_for(info: SymbolDay, chosen: ApprovedStrategy | None = None) -> float:
+            if level == DEFENSIVE:
                 return self.p.min_weight_pct
-            stop_pct = self.p.stop_atr_multiple * float(info.atr or 0) / info.bar.close * 100.0
+            if multi:
+                if chosen is None or state.strategy_stage.get(chosen.key) != FULL:
+                    return self.p.min_weight_pct
+            elif rule.entries == ENTRIES_MINIMUM:
+                return self.p.min_weight_pct
+            multiple = (chosen.stop_atr_multiple if chosen else None) or self.p.stop_atr_multiple
+            stop_pct = multiple * float(info.atr or 0) / info.bar.close * 100.0
             raw_weight = self.p.risk_per_position_pct / stop_pct * 100.0 if stop_pct > 0 else 0
             return min(self.p.max_weight_pct, max(self.p.min_weight_pct, raw_weight))
 
         def try_open(symbol: str, filler: bool, needed: float, sector_cap: bool = True) -> bool:
             nonlocal invested, count, cash_after
             info = syms[symbol]
-            weight = weight_for(info)
+            chosen = None if filler else picks.get(symbol)
+            weight = weight_for(info, chosen)
             amount = weight / 100.0 * equity
             if filler or count >= self.p.min_positions:
                 amount = min(amount, max(needed, self.p.min_weight_pct / 100.0 * equity))
@@ -620,19 +737,34 @@ class Engine:
             shares = math.floor(amount / info.bar.close)
             if shares <= 0:
                 return False
-            key = "score_model" if filler else (strategy or "score_model")
+            if filler:
+                key = "score_model"
+            elif chosen is not None:
+                key = chosen.key
+            else:
+                key = strategy or "score_model"
+            if filler:
+                reason = self._filler_reason(info.score)
+            elif chosen is not None:
+                stage = state.strategy_stage.get(chosen.key, PROBATION)
+                reason = f"{chosen.name} entry signal ({stage} size)"
+            else:
+                reason = f"{key} entry signal"
             state.pending.append(
                 Order(
                     symbol,
                     "buy",
                     shares,
-                    self._filler_reason(info.score) if filler else f"{key} entry signal",
+                    reason,
                     key,
                     day,
                     filler=filler,
                     atr=info.atr,
                     sector=sector,
                     est_sessions_to_target=session.est_sessions.get(key),
+                    stop_atr_multiple=chosen.stop_atr_multiple if chosen else None,
+                    target_r_multiple=chosen.target_r_multiple if chosen else None,
+                    max_holding_sessions=chosen.max_holding_sessions if chosen else None,
                 )
             )
             spent = shares * info.bar.close
@@ -668,7 +800,7 @@ class Engine:
             equity=equity,
             invested_pct=held_value / equity * 100.0 if equity > 0 else 0.0,
             positions=len(state.holdings),
-            strategy=strategy,
+            strategy=(f"{len(active)} approved" if active else None) if multi else strategy,
             risk_level=level,
         )
         state.last_session = day

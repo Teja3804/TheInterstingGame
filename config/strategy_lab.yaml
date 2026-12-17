@@ -4,12 +4,32 @@
 
 market: IN
 
-# The newest sessions are never used by the daily lab, so repeated daily searching cannot
-# fit them (about 12 months). Promotion is judged on forward PAPER results instead.
-holdout_sessions: 250
+# Fixed periods (dates, so they never slide). Models see development and validation results
+# only. The final test period, from `final_test_start` to the latest candle, is never shown
+# to them: the risk desk's approval gate looks at it, and it grows with every new session.
+periods:
+  development_end: 2025-12-09
+  final_test_start: 2026-06-16
 
-# Ideas each model may propose per day, and how many ideas can be paper-tracked at once.
-ideas_per_member: 2
+# The risk desk's approval gate (app/core/riskdesk.py). The edge bar rises with the number of
+# ideas ever tried: z = inverse normal of (1 - alpha / ideas tried).
+approval:
+  alpha: 0.05
+  min_trades: 100                   # development + validation, closed
+  min_edge_vs_baseline_r: 0.0       # must beat the current model in both periods
+  max_top3_profit_share: 0.5
+  min_positive_years_share: 0.5
+  final_test:
+    min_trades: 20                  # fewer: the candidate waits for more unseen data
+    keep_fraction: 0.5              # final-test average > 0 and >= this x the earlier average
+  copies:
+    max_entry_overlap: 0.5          # entries overlapping more than this (stock, week) = a copy
+
+# Free models seated in the daily lab (busy ones are replaced by backups from
+# config/council.yaml), ideas each may propose per day, and how many approved strategies the
+# paper account may run at once. One lab day uses about 2 requests per seat plus retries.
+seats: 4
+ideas_per_member: 3
 max_paper_ideas: 8
 
 # Members who vote an idea for promotion; the judge decides.
@@ -41,6 +61,86 @@ families:
     params:
       buy: {type: float, min: 55, max: 90}
       exit_below: {type: float, min: 30, max: 60}
+  # Added 2026-12-17 (app/core/families.py, tested). Cross-sectional ones compare the 20
+  # stocks with each other or with the Nifty 50 (app/core/features.py).
+  bollinger_reversion:
+    description: Mean reversion in an uptrend. Enter when the close is below the lower Bollinger band (`window` sessions, `num_std` deviations) and above its 200-session average; exit at or above the middle band.
+    params:
+      window: {type: int, min: 10, max: 40}
+      num_std: {type: float, min: 1.5, max: 3}
+  rsi_reversion:
+    description: Enter when the `period`-session RSI is below `enter_below` and the close is above its 200-session average; exit when the RSI is above `exit_above`.
+    params:
+      period: {type: int, min: 2, max: 14}
+      enter_below: {type: float, min: 5, max: 35}
+      exit_above: {type: float, min: 50, max: 80}
+  volume_breakout:
+    description: Enter on a close above the previous `enter`-session high on volume at least `volume_multiple` times the previous 20 sessions' average; exit on a close below the previous `leave`-session low.
+    params:
+      enter: {type: int, min: 10, max: 120}
+      leave: {type: int, min: 5, max: 60}
+      volume_multiple: {type: float, min: 1, max: 3}
+  near_high:
+    description: Enter when the close is within `within_pct`% of the previous 250-session high and above its 50-session average; exit when the close falls below its `exit_window`-session average.
+    params:
+      within_pct: {type: float, min: 0.5, max: 10}
+      exit_window: {type: int, min: 10, max: 60}
+  volatility_squeeze:
+    description: Enter on a close above the upper Bollinger band (`window` sessions, 2 deviations) when the band width was in its lowest `squeeze_pct` share of the last `lookback` sessions within the previous 5 sessions; exit below the middle band.
+    params:
+      window: {type: int, min: 10, max: 40}
+      lookback: {type: int, min: 60, max: 250}
+      squeeze_pct: {type: float, min: 0.05, max: 0.3}
+  relative_strength:
+    description: Enter when the stock beat the Nifty 50 by more than `enter_above` percentage points over `lookback` sessions and the gap is wider than 5 sessions ago; exit when the gap is below `exit_below` points (lower than `enter_above`).
+    params:
+      lookback: {type: choice, choices: [20, 40, 63, 126]}
+      enter_above: {type: float, min: 0, max: 20}
+      exit_below: {type: float, min: -10, max: 10}
+  momentum_rank:
+    description: Cross-sectional momentum. Enter when the stock's `lookback`-session return ranks at or above `enter_rank` among the 20 stocks (0 = weakest, 1 = strongest) and the close is above its 50-session average; exit when its rank falls below `exit_rank` (lower than `enter_rank`).
+    params:
+      lookback: {type: choice, choices: [20, 40, 63, 126]}
+      enter_rank: {type: float, min: 0.5, max: 0.95}
+      exit_rank: {type: float, min: 0.1, max: 0.8}
+  sector_rotation:
+    description: Enter when the stock's sector is in the strongest `top_share` of sectors by average `lookback`-session return (over the 20 stocks) and the stock's own return is positive; exit when the sector drops out of the strongest `exit_share` (at least `top_share`).
+    params:
+      lookback: {type: choice, choices: [20, 40, 63, 126]}
+      top_share: {type: float, min: 0.1, max: 0.5}
+      exit_share: {type: float, min: 0.2, max: 0.8}
+  # Added from the review council of 2026-12-17 (run 20261217T0429). Families with no exit
+  # signal close by their stop, target or holding limit only.
+  nr_breakout:
+    description: Narrow-range breakout. Yesterday's range (high - low) was the narrowest of the last `n` sessions and today's close is above yesterday's high, with the close above its `trend_window`-session average; exit when the close falls below that average.
+    params:
+      n: {type: int, min: 4, max: 10}
+      trend_window: {type: int, min: 20, max: 100}
+  capitulation_reversal:
+    description: Buy a large one-day fall on heavy volume. The close fell at least `drop_atr` x the previous ATR from the prior close on volume at least `volume_multiple` x the previous 20 sessions' average. No exit signal.
+    params:
+      drop_atr: {type: float, min: 1, max: 3}
+      volume_multiple: {type: float, min: 1.5, max: 3}
+  sector_laggard:
+    description: Within-sector reversal. Enter when the stock trails the average of at least two sector peers by `gap_pct` points or more over `lookback` sessions while the peers are up; exit once it has caught up.
+    params:
+      lookback: {type: choice, choices: [5, 10, 20]}
+      gap_pct: {type: float, min: 2, max: 10}
+  turn_of_month:
+    description: Turn of the month. Enter on the first session within `days_before` calendar days of the month's end; exit from the 5th calendar day of the next month.
+    params:
+      days_before: {type: int, min: 2, max: 7}
+  gap_continuation:
+    description: Post-gap continuation. The session opened above the previous close by at least `gap_atr` x the previous ATR and closed above the previous close. No exit signal.
+    params:
+      gap_atr: {type: float, min: 0.3, max: 2}
+
+# Optional execution any idea may set (otherwise config/risk.yaml applies). The paper account
+# then uses that strategy's own stop, target and holding limit for its trades.
+execution:
+  stop_atr_multiple: {type: float, min: 1, max: 4}
+  target_r_multiple: {type: float, min: 1, max: 4}
+  max_holding_sessions: {type: int, min: 5, max: 30}
 
 # Optional entry filters any idea may add.
 filters:

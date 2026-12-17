@@ -20,6 +20,7 @@ from app.config import MarketConfig, Settings
 from app.core import advice, freshness, regime, scoring, sizing, stats, strategies
 from app.core import indicators as ind
 from app.core.backtest import Execution, Trade, simulate
+from app.core.features import add_features
 from app.services.analysis import AnalysisService, SymbolData, iso_utc
 from app.services.calendars import MarketCalendar
 
@@ -1001,3 +1002,18 @@ class ResearchService:
             ],
             "markets": markets,
         }
+
+
+def feature_frames(market: MarketResearch) -> dict[str, pd.DataFrame]:
+    """Each symbol's research frame plus raw volume and the cross-sectional features
+    (app.core.features) that the strategy-lab families read. Same for lab and paper account."""
+    frames: dict[str, pd.DataFrame] = {}
+    for symbol, item in market.symbols.items():
+        frame = item.frame.copy()
+        raw = item.data.frame
+        if "volume" in raw:
+            frame["volume"] = raw["volume"].reindex(frame.index)
+        frames[symbol] = frame
+    index_close = None if market.benchmark.adjusted.empty else market.benchmark.adjusted["close"]
+    sectors = {symbol: item.sector for symbol, item in market.symbols.items()}
+    return add_features(frames, sectors, index_close)

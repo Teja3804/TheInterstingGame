@@ -226,10 +226,12 @@ cd backend
 python -m app.council start "question" --context ../config/scoring.yaml
 ```
 
-**Daily strategy lab (India):** every weekday a GitHub job has free models propose rule
-ideas for the Indian watchlist, backtests them on the development period, has the models
-review the results, and saves the day to the `research` branch; a Claude scheduled task
-judges it and promotes ideas to PAPER tracking. See [docs/STRATEGY_LAB.md](docs/STRATEGY_LAB.md).
+**Daily strategy lab (India):** every weekday, free models propose rule ideas for the Indian
+watchlist from 18 tested families, the code backtests them, and the risk desk's approval gate
+(a bar that rises with every idea tried, plus a final test period no model has seen) decides
+what may trade. The paper account runs every approved strategy at once, each with its own
+exits, at minimum size first. A Claude scheduled task judges each day and sends a phone
+message. See [docs/STRATEGY_LAB.md](docs/STRATEGY_LAB.md).
 
 Optional environment variable: `OPENROUTER_API_KEY` (free key, $0 limit), or put it in
 `~/.config/council/.env`. Never in the repository.

@@ -1,9 +1,68 @@
 # Status
 
-Last updated: 2026-12-16 (US night of 15 Dec). Branch: `risk-desk`, up to date with `main`
-after PR #7 (paper page waiting orders) and PR #8 (strategy lab reviews the paper account).
+Last updated: 2026-12-17 (US time). Branch: `strategy-search` (strategy discovery: families,
+approval gate, several strategies in PAPER). Earlier work is merged (PRs #5 to #9).
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-17: strategy discovery (branch `strategy-search`)
+
+Asked for: take charge of strategy discovery; keep searching every weekday until the risk desk
+approves a strategy; more families as tested code; an approval bar that rises with the ideas
+tried, a final untouched test period, minimum size before full size; several approved
+strategies at once in the paper account with their own exits and profit/loss per strategy;
+use the 50 free requests well; a daily phone message. Paper only. See `docs/STRATEGY_LAB.md`.
+
+- **Families**: 13 new (`app/core/families.py`, cross-sectional features in
+  `app/core/features.py`): Bollinger reversion, RSI reversion, volume breakout, near the high,
+  volatility squeeze, relative strength vs the Nifty, momentum rank, sector rotation, and from
+  the review council (run 20261217T0429): NR breakout, capitulation reversal, sector-laggard
+  reversal, turn of the month, gap continuation. Ideas may carry their own stop, target and
+  holding limit.
+- **Approval gate** (`app/core/riskdesk.py`): fixed periods (development to 9 Dec 2025,
+  validation to 15 Jun 2026, final test from 16 Jun 2026, never shown to models); edge bar
+  mean R − z·SE > 0 with z = Φ⁻¹(1 − 0.05 / ideas tried); beats the current model in both
+  periods; top-3 profit share < 50%; most years positive; then the final test (≥ 20 trades,
+  average > 0 and ≥ half the earlier one; otherwise the idea waits for more unseen data);
+  near copies (entry overlap > 50%) are not added. Approvals are automatic; the judge can no
+  longer promote. Ideas whose newest-year results were shown on 16 Dec (T0006 to T0011) are
+  not eligible.
+- **Paper account, multi mode** (`config/paper.yaml` `strategy.mode: multi`, engine
+  `app/core/paper.py`): approved = gate-approved lab strategies from their approval date plus
+  built-ins whose last-365-day edge clears the same trial-adjusted bar; any approved strategy's
+  entry signal can buy (highest priority wins; near copies count as one); its own stop,
+  target, holding limit and size; minimum size until 20 closed PAPER trades with a positive
+  total, then full size, else suspended. Per-strategy closed trades, wins and P/L are kept in
+  the account state; the Paper page shows the approved list and a P/L table per strategy.
+- **Timing**: the lab now runs from the publishing job's chain when a new Indian candle has
+  no lab day (`python -m app.lab due`); GitHub had started its own schedule 9 hours late on
+  16 Dec. `strategy-lab.yml` is called by it (no schedule of its own).
+- **Requests**: 4 seats, 3 ideas each; every call is counted and the day's report says how
+  many were used. Meta Muse Ember (no longer offered) was removed from the free models.
+
+Verified by running:
+
+- Backend: 298 tests pass (new: 14 family/feature tests with hand-checked values and a
+  no-look-ahead check, 8 approval-gate tests, 6 multi-strategy engine and service tests, number
+  parsing); `ruff`, `ruff format --check`, `mypy --strict` clean. Frontend: 20 tests,
+  `eslint`, `tsc --noEmit` clean.
+- Real data, development period (BACKTEST): every new family trades (168 to 555 trades with
+  one sensible setting each); none clearly beats the current model.
+- A live lab day in the cloud session (scratch copy, not pushed): 4 free models proposed 9
+  ideas, 6 valid and backtested on development and validation; the gate screened out all six
+  (best: NR breakout +0.036R over 551 trades, lower bound −0.086R at z = 2.75 for 17 ideas;
+  three stocks made 55% of its profit). 15 free requests used. It found a bug, fixed: lookbacks
+  written as text ("63") were rejected.
+- Multi mode on the real database: no strategy is approved, so the paper rules replayed over
+  the last year stay in cash (0.0%, Nifty −0.9%; BACKTEST).
+
+Written but not run or not checked:
+
+- The lab started from the publishing chain on GitHub (first run after merging, with the
+  17 Dec candle), and the judge's new phone message (13:47 UTC).
+- The Paper page's new cards in a browser.
+- The risk desk's alerts about "the strategy in use" still look at the weekly pick, which multi
+  mode no longer trades; its fill-in directive and account alerts apply as before.
 
 ## 2026-12-16: risk desk with authority over the paper account (branch `risk-desk`)
 

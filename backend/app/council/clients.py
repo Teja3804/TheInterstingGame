@@ -142,6 +142,7 @@ class OpenRouterParticipant:
             raise ValueError("only free OpenRouter models may take part")
         self.name = f"openrouter/{model}"
         self.model = model
+        self.requests = 0  # calls made (failed ones count toward the free daily limit too)
         self._settings = settings
         self._key = api_key
         self._transport = transport
@@ -164,6 +165,7 @@ class OpenRouterParticipant:
         error = "no attempt made"
         for attempt in range(self._settings.max_retries + 1):
             wait = 5.0
+            self.requests += 1
             try:
                 result = self._transport(
                     "POST",

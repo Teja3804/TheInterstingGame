@@ -275,8 +275,30 @@ function Account({ data }: { data: PaperResponse }) {
 
       {strategy && (
         <div className="split-even">
-          <Section title="Current strategy">
-            <p>
+          <Section title={strategy.mode === "multi" ? "Strategies" : "Current strategy"}>
+            {strategy.mode === "multi" ? (
+              <>
+                <p>
+                  {strategy.approved && strategy.approved.length > 0 ? (
+                    strategy.approved.map((a) => (
+                      <span key={a.key} className="lab-chip">
+                        {a.name} <span className="muted">({a.stage ?? "probation"})</span>
+                      </span>
+                    ))
+                  ) : (
+                    <span className="strong">
+                      No strategy is approved yet: no strategy entries until the risk desk approves one.
+                    </span>
+                  )}
+                </p>
+                <p className="footnote">
+                  A stock is bought when any approved strategy signals; that strategy&apos;s own stop,
+                  target, holding limit and size apply. New strategies trade at the minimum size until
+                  20 closed PAPER trades show a profit. Near copies count as one.
+                </p>
+              </>
+            ) : null}
+            <p hidden={strategy.mode === "multi"}>
               <span className="strong">{strategy.name ?? "none yet"}</span>
               {strategy.since && (
                 <span className="muted">
@@ -285,7 +307,7 @@ function Account({ data }: { data: PaperResponse }) {
                 </span>
               )}
             </p>
-            {strategy.rule && <p>{strategy.rule}</p>}
+            {strategy.rule && strategy.mode !== "multi" && <p>{strategy.rule}</p>}
             {strategy.reason && (
               <p className="footnote">Why: {strategy.reason}</p>
             )}
@@ -415,6 +437,59 @@ function Account({ data }: { data: PaperResponse }) {
             session closes and its daily candle is complete, about 15 to 45 minutes after the close.
             "About" is shares × the price now, a guide only.
           </p>
+        </Section>
+      )}
+
+      {data.by_strategy && (data.by_strategy.rows.length > 0 || strategy?.mode === "multi") && (
+        <Section title="Profit and loss by strategy" aside={<PaperTag />}>
+          {data.by_strategy.rows.length === 0 ? (
+            <p className="footnote">No trades yet.</p>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Strategy</th>
+                    <th>Stage</th>
+                    <th className="num">Closed</th>
+                    <th className="num">Wins</th>
+                    <th className="num">Realised</th>
+                    <th className="num">Open</th>
+                    <th className="num">Unrealised</th>
+                    <th className="num">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.by_strategy.rows.map((r) => (
+                    <tr key={r.key}>
+                      <td className="strong">
+                        {r.name}
+                        {r.fill_ins > 0 && <div className="sub">{r.fill_ins} fill-in holding(s)</div>}
+                      </td>
+                      <td>{r.approved ? (r.stage ?? "probation") : "not approved"}</td>
+                      <td className="num">{r.closed}</td>
+                      <td className="num">{r.wins}</td>
+                      <td className={`num ${(r.realized_pnl ?? 0) >= 0 ? "up" : "down"}`}>{formatRupees(r.realized_pnl)}</td>
+                      <td className="num">{r.open_positions}</td>
+                      <td className={`num ${(r.unrealized_pnl ?? 0) >= 0 ? "up" : "down"}`}>{formatRupees(r.unrealized_pnl)}</td>
+                      <td className={`num strong ${(r.total_pnl ?? 0) >= 0 ? "up" : "down"}`}>{formatRupees(r.total_pnl)}</td>
+                    </tr>
+                  ))}
+                  <tr>
+                    <td className="strong">Total</td>
+                    <td />
+                    <td className="num">{data.by_strategy.total.closed}</td>
+                    <td className="num">{data.by_strategy.total.wins}</td>
+                    <td className="num">{formatRupees(data.by_strategy.total.realized_pnl)}</td>
+                    <td />
+                    <td className="num">{formatRupees(data.by_strategy.total.unrealized_pnl)}</td>
+                    <td className="num strong">{formatRupees(data.by_strategy.total.total_pnl)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="footnote">Every trade records the strategy that bought it. Simulated money.</p>
         </Section>
       )}
 

@@ -5,6 +5,7 @@
     python -m app.lab judge  --state DIR --day D --file VERDICT.json
     python -m app.lab status --state DIR
     python -m app.lab export --state DIR --out DIR   files the paper account reads (lab-*.json)
+    python -m app.lab due    --state DIR             "yes" when the newest candle has no lab day
 
 DIR is a checkout of the `research` branch. Results are BACKTEST or PAPER; nothing trades.
 """
@@ -55,8 +56,8 @@ def cmd_daily(state: Path, day: str | None) -> int:
         council.openrouter.preferred_models,
         benched,
         live,
-        council.openrouter.seats,
-        account.free_requests_remaining(),
+        lab.seats,
+        remaining_before := account.free_requests_remaining(),
         council.openrouter.daily_reserve,
         rounds=2,
     )
@@ -80,11 +81,32 @@ def cmd_daily(state: Path, day: str | None) -> int:
         print(f"Desk review unavailable: {type(exc).__name__}: {exc}", file=sys.stderr)
     print(f"Lab for the {day} candle with {len(members)} free models; this takes a few minutes.")
     record = run_day(state, day, lab, universe, members, backups, plan.notes, desk=desk)
+    used = sum(getattr(m, "requests", 0) for m in [*members, *backups])
+    remaining_after = account.free_requests_remaining()
+    _record_usage(state, day, used, remaining_before, remaining_after)
+    print(f"Free OpenRouter requests: the lab used {used}; {remaining_after} left today.")
     print(
         f"{len(record['new_ideas'])} new idea(s) backtested, {len(record['rejected_proposals'])} "
         f"rejected, {len(record['paper'])} paper idea(s) updated; {record['trials_total']} tried in total."
     )
     return 0
+
+
+def _record_usage(state: Path, day: str, used: int, before: int | None, after: int | None) -> None:
+    """Adds the day's request count to its record and report."""
+    folder = state / DAYS_DIR / day
+    record_path = folder / "day.json"
+    record = json.loads(record_path.read_text(encoding="utf-8"))
+    record["requests"] = {"lab_used": used, "left_before": before, "left_after": after}
+    record_path.write_text(json.dumps(record, indent=1), encoding="utf-8")
+    report = folder / "report.md"
+    text = report.read_text(encoding="utf-8")
+    line = (
+        f"Free OpenRouter requests: the lab used {used} today"
+        + (f"; {after} of the day's allowance left afterwards" if after is not None else "")
+        + ".\n\n## Judge's verdict"
+    )
+    report.write_text(text.replace("## Judge's verdict", line, 1), encoding="utf-8")
 
 
 def cmd_verify(state: Path, day: str) -> int:
@@ -112,7 +134,15 @@ def cmd_export(state: Path, out: Path, repo: str) -> int:
     ledger = Ledger.load(state)
     out.mkdir(parents=True, exist_ok=True)
     ideas = [
-        {"id": t["id"], "key": t["key"], "idea": t["idea"], "frozen_at": t["frozen_at"]}
+        {
+            "id": t["id"],
+            "key": t["key"],
+            "idea": t["idea"],
+            "frozen_at": t["frozen_at"],
+            "approved_on": t.get("approved_on") or t["frozen_at"],
+            "stage": t.get("stage", "probation"),
+            "priority": t.get("priority"),
+        }
         for t in ledger.by_status("paper")
     ]
     (out / "lab-ideas.json").write_text(json.dumps({"ideas": ideas}, indent=1), encoding="utf-8")
@@ -144,6 +174,14 @@ def cmd_export(state: Path, out: Path, repo: str) -> int:
     return 0
 
 
+def cmd_due(state: Path) -> int:
+    """Prints "yes" when the newest stored candle has no lab day yet, else "no"."""
+    lab = load_lab_config()
+    day = load_universe(lab.market).last_date().isoformat()
+    print("no" if (state / DAYS_DIR / day / "day.json").exists() else "yes")
+    return 0
+
+
 def cmd_status(state: Path) -> int:
     ledger = Ledger.load(state)
     print(
@@ -162,7 +200,7 @@ def main(argv: list[str] | None = None) -> int:
         prog="python -m app.lab", description="Daily strategy lab (India)."
     )
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("daily", "verify", "judge", "status", "export"):
+    for name in ("daily", "verify", "judge", "status", "export", "due"):
         cmd = sub.add_parser(name)
         cmd.add_argument(
             "--state", required=True, type=Path, help="checkout of the research branch"
@@ -191,6 +229,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_judge(state, args.day, args.file)
         if args.command == "export":
             return cmd_export(state, args.out, args.repo)
+        if args.command == "due":
+            return cmd_due(state)
         return cmd_status(state)
     except LedgerError as exc:
         print(f"lab: {exc}", file=sys.stderr)

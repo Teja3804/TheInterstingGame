@@ -290,7 +290,7 @@ def test_lab_day_with_desk_then_judge_applies_and_exports(
     assert (
         "Desk review of the paper account" in report and "| K1 |" in report and "breaks:" in report
     )
-    assert record["new_ideas"][0]["recent"] is not None
+    assert record["new_ideas"][0]["validation"] is not None
 
     with pytest.raises(LedgerError, match="needs a 'message'"):
         record_judgement(tmp_path, "2026-12-15", {"verdict": "x"}, 8)

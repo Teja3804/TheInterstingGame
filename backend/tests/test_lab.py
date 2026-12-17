@@ -32,7 +32,12 @@ from app.lab.specs import (
 
 @pytest.fixture(scope="module")
 def lab() -> LabConfig:
-    return load_lab_config()
+    """The real config with periods moved inside the synthetic history (2022-01 to 2024-04)."""
+    real = load_lab_config()
+    periods = real.periods.model_copy(
+        update={"development_end": dt.date(2023, 6, 30), "final_test_start": dt.date(2023, 12, 1)}
+    )
+    return real.model_copy(update={"periods": periods})
 
 
 def synthetic_frame(seed: int, sessions: int = 600) -> pd.DataFrame:
@@ -255,23 +260,30 @@ def test_full_lab_day_then_judge(tmp_path: Path, lab: LabConfig, universe: Unive
     labels = json.loads(
         (tmp_path / "days" / "2026-12-15" / "labels.json").read_text(encoding="utf-8")
     )
+    with pytest.raises(LedgerError, match="risk desk's gate"):
+        record_judgement(
+            tmp_path, "2026-12-15", {"verdict": "x", "promote": ["T0001"]}, lab.max_paper_ideas
+        )
     verdict = {
-        "verdict": "Promote T0001 to paper tracking.",
-        "promote": ["T0001"],
+        "verdict": "Retire T0003.",
         "retire": ["T0003"],
         "ratings": {labels["openrouter/a:free"]: {"score": 4}},
         "bench": ["openrouter/b:free"],
     }
     ledger = record_judgement(tmp_path, "2026-12-15", verdict, lab.max_paper_ideas)
-    assert [t["id"] for t in ledger.by_status("paper")] == ["T0001"]
-    assert ledger.get("T0001")["frozen_at"] == record["data_last_candle"]
     assert ledger.get("T0003")["status"] == "retired"
     assert ledger.benched == ["openrouter/b:free"]
     assert ledger.scorecard["openrouter/a:free"]["average_score"] == 4
     report = (tmp_path / "days" / "2026-12-15" / "report.md").read_text(encoding="utf-8")
-    assert "Promote T0001" in report and "openrouter/a:free" in report
+    assert "Retire T0003" in report and "openrouter/a:free" in report
     with pytest.raises(LedgerError, match="already judged"):
         record_judgement(tmp_path, "2026-12-15", verdict, lab.max_paper_ideas)
+    # As if the risk desk's gate had approved T0001 at that close.
+    ledger = Ledger.load(tmp_path)
+    if ledger.get("T0001")["status"] != "paper":
+        ledger.get("T0001")["status"] = "tested"
+        ledger.approve("T0001", record["data_last_candle"], 0.1, lab.max_paper_ideas)
+    ledger.save(tmp_path)
 
     # Next day: the paper idea is simulated forward from its freeze date.
     a2 = FakeMember(
@@ -289,11 +301,12 @@ def test_promotion_limits(tmp_path: Path) -> None:
     ledger = Ledger()
     for n in range(3):
         ledger.add_trial(f"k{n}", {}, "m", "d", "e", {"expectancy_r": 0.1}, 0.05)
-    ledger.promote("T0001", "2026-01-01", 1)
-    with pytest.raises(LedgerError, match="already 1 paper"):
-        ledger.promote("T0002", "2026-01-01", 1)
-    with pytest.raises(LedgerError, match="only tested"):
-        ledger.promote("T0001", "2026-01-01", 5)
+    ledger.approve("T0001", "2026-01-01", 0.2, 1)
+    assert ledger.get("T0001")["stage"] == "probation" and ledger.get("T0001")["priority"] == 0.2
+    with pytest.raises(LedgerError, match="already 1 approved"):
+        ledger.approve("T0002", "2026-01-01", 0.2, 1)
+    with pytest.raises(LedgerError, match="only tested or waiting"):
+        ledger.approve("T0001", "2026-01-01", 0.2, 5)
     with pytest.raises(LedgerError, match="already tried"):
         ledger.add_trial("k0", {}, "m", "d", "e", {}, None)
     assert math.isclose(ledger.get("T0002")["edge_vs_baseline_r"], 0.05)
@@ -310,3 +323,31 @@ def test_judge_rejects_unknown_labels(tmp_path: Path, lab: LabConfig, universe: 
             tmp_path, "2026-12-15", {"verdict": "x", "ratings": {"Z": {"score": 3}}}, 8
         )
     assert dt.date.fromisoformat("2026-12-15")
+
+
+def test_numbers_written_as_text_are_accepted(lab: LabConfig) -> None:
+    idea = validate(
+        {
+            "family": "momentum_rank",
+            "params": {"lookback": "63", "enter_rank": "0.8", "exit_rank": 0.5},
+            "execution": {"max_holding_sessions": "15"},
+        },
+        lab,
+    )
+    assert idea.params["lookback"] == 63 and idea.execution == {"max_holding_sessions": 15.0}
+    with pytest.raises(IdeaError, match="one of"):
+        validate(
+            {
+                "family": "momentum_rank",
+                "params": {"lookback": "64", "enter_rank": 0.8, "exit_rank": 0.5},
+            },
+            lab,
+        )
+    with pytest.raises(IdeaError, match="number"):
+        validate(
+            {
+                "family": "momentum_rank",
+                "params": {"lookback": "long", "enter_rank": 0.8, "exit_rank": 0.5},
+            },
+            lab,
+        )

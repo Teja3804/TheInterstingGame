@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 from pathlib import Path
 from typing import Any, Literal
 
@@ -14,9 +15,10 @@ LAB_CONFIG_PATH = REPO_ROOT / "config" / "strategy_lab.yaml"
 
 
 class ParamRule(BaseModel):
-    type: Literal["int", "float"]
-    min: float
-    max: float
+    type: Literal["int", "float", "choice"]
+    min: float = 0.0
+    max: float = 0.0
+    choices: list[float] | None = None
 
 
 class Family(BaseModel):
@@ -61,13 +63,40 @@ class DeskConfig(BaseModel):
     variants: list[Variant]
 
 
+class Periods(BaseModel):
+    development_end: dt.date
+    final_test_start: dt.date
+
+
+class FinalTest(BaseModel):
+    min_trades: int = Field(ge=1)
+    keep_fraction: float = Field(ge=0)
+
+
+class Copies(BaseModel):
+    max_entry_overlap: float = Field(gt=0, le=1)
+
+
+class Approval(BaseModel):
+    alpha: float = Field(gt=0, lt=1)
+    min_trades: int = Field(ge=2)
+    min_edge_vs_baseline_r: float
+    max_top3_profit_share: float = Field(gt=0, le=1)
+    min_positive_years_share: float = Field(ge=0, le=1)
+    final_test: FinalTest
+    copies: Copies
+
+
 class LabConfig(BaseModel):
     market: str
-    holdout_sessions: int = Field(ge=0)
+    periods: Periods
+    approval: Approval
+    seats: int = Field(default=3, ge=2)
     ideas_per_member: int = Field(ge=1)
     max_paper_ideas: int = Field(ge=0)
     max_votes_per_member: int = Field(ge=0)
     families: dict[str, Family]
+    execution: dict[str, ParamRule] = Field(default_factory=dict)
     filters: Filters
     promotion_guidance: PromotionGuidance
     desk: DeskConfig

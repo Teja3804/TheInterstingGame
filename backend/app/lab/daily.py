@@ -10,18 +10,20 @@ import datetime as dt
 import json
 import random
 import re
+import statistics
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Protocol
 
+from app.core.riskdesk import GateRules, entry_overlap, final_test, screen
 from app.council.clients import Participant, Reply
 from app.council.protocol import Rating, assign_labels, find_secrets
 from app.lab import prompts
 from app.lab.config import LabConfig
 from app.lab.desk import KnobError, apply_knobs, auto_applicable, validate_knobs
 from app.lab.desk import facts as desk_facts
-from app.lab.evaluate import Universe, evaluate
+from app.lab.evaluate import Universe, entry_weeks, evaluate, r_multiples
 from app.lab.ledger import Ledger, LedgerError
 from app.lab.specs import BASELINE, Idea, IdeaError, extract_proposals, parse_votes, validate
 
@@ -57,12 +59,130 @@ def idea_from_trial(trial: Mapping[str, Any]) -> Idea:
         raw["regime"],
         raw["min_score"],
         raw.get("hypothesis", ""),
+        dict(raw.get("execution") or {}),
     )
 
 
+def gate_rules(config: LabConfig) -> GateRules:
+    a = config.approval
+    return GateRules(
+        alpha=a.alpha,
+        min_trades=a.min_trades,
+        min_edge_vs_baseline_r=a.min_edge_vs_baseline_r,
+        max_top3_profit_share=a.max_top3_profit_share,
+        min_positive_years_share=a.min_positive_years_share,
+        final_min_trades=a.final_test.min_trades,
+        final_keep_fraction=a.final_test.keep_fraction,
+    )
+
+
+def run_gate(
+    ledger: Ledger,
+    new_ids: Sequence[str],
+    universe: Universe,
+    config: LabConfig,
+    last: dt.date,
+    baseline: Mapping[str, Any],
+    baseline_validation: Mapping[str, Any],
+) -> list[dict[str, Any]]:
+    """The risk desk's approval gate over today's ideas and earlier ones waiting for more
+    final-test data. Final-test numbers go to the ledger and the report, never to a prompt."""
+    rules = gate_rules(config)
+    dev_end = config.periods.development_end
+    validation_end = config.periods.final_test_start - dt.timedelta(days=1)
+    waiting = [t["id"] for t in ledger.by_status("waiting") if t["id"] not in new_ids]
+    results: list[dict[str, Any]] = []
+    for trial_id in [*new_ids, *waiting]:
+        trial = ledger.get(trial_id)
+        entry: dict[str, Any] = {"id": trial_id, "key": trial["key"]}
+        if trial.get("recent") is not None:
+            # Its newest-year results (which include the final test period) were shown before
+            # the periods were fixed on 2026-12-17, so that period is not unseen for it.
+            trial["final_seen"] = True
+            entry.update(
+                result="not eligible",
+                reason="its final-period results were shown before the periods were fixed",
+            )
+            results.append(entry)
+            continue
+        idea = idea_from_trial(trial)
+        if "validation" not in trial:
+            validation = evaluate(idea, universe, after=dev_end, end=validation_end)
+            trial["validation"] = validation
+            trial["validation_edge_vs_baseline_r"] = _edge(validation, baseline_validation)
+        combined = evaluate(idea, universe, end=validation_end)
+        r_values = r_multiples(idea, universe, end=validation_end)
+        verdict = screen(
+            r_values,
+            trial.get("edge_vs_baseline_r"),
+            trial.get("validation_edge_vs_baseline_r"),
+            combined.get("top3_profit_share"),
+            combined.get("expectancy_by_year", {}),
+            len(ledger.trials),
+            rules,
+        )
+        entry.update(
+            trades=verdict.trades,
+            mean_r=verdict.mean_r,
+            lower_bound_r=verdict.lower_bound_r,
+            z=verdict.z,
+            trials=verdict.trials,
+            failed=verdict.failed(),
+        )
+        if not verdict.passed:
+            if trial["status"] == "waiting":
+                trial["status"] = "tested"  # the bar rose above it
+            entry["result"] = "screened out"
+            results.append(entry)
+            continue
+        if not trial.get("final_attempted"):
+            ledger.final_attempts += 1
+            trial["final_attempted"] = True
+        final_r = r_multiples(idea, universe, after=validation_end)
+        status, reason = final_test(final_r, float(verdict.mean_r or 0.0), rules)
+        trial["final_test"] = {
+            "status": status,
+            "reason": reason,
+            "trades": len(final_r),
+            "mean_r": round(statistics.fmean(final_r), 4) if final_r else None,
+            "as_of": last.isoformat(),
+        }
+        entry.update(result=status, final=trial["final_test"])
+        if status == "waiting":
+            trial["status"] = "waiting"
+        elif status == "failed":
+            trial["status"] = "rejected"
+            trial["rejected_reason"] = reason
+        else:
+            weeks = entry_weeks(idea, universe)
+            copy_of = None
+            for other in ledger.by_status("paper"):
+                overlap = entry_overlap(weeks, entry_weeks(idea_from_trial(other), universe))
+                if overlap > config.approval.copies.max_entry_overlap:
+                    copy_of = (other["id"], round(overlap, 2))
+                    break
+            if copy_of:
+                trial["status"] = "copy"
+                trial["copy_of"] = copy_of[0]
+                entry.update(
+                    result="copy", reason=f"entries overlap {copy_of[1]:.0%} with {copy_of[0]}"
+                )
+            else:
+                ledger.approve(
+                    trial_id, last.isoformat(), float(verdict.mean_r or 0.0), config.max_paper_ideas
+                )
+                entry["result"] = "approved"
+        results.append(entry)
+    return results
+
+
 def _edge(result: Mapping[str, Any], baseline: Mapping[str, Any]) -> float | None:
+    """The idea's average R minus the current model's; when the current model made no trades
+    in that period, the comparison is with zero."""
     a, b = result.get("expectancy_r"), baseline.get("expectancy_r")
-    return round(a - b, 3) if a is not None and b is not None else None
+    if a is None:
+        return None
+    return round(float(a) - float(b if b is not None else 0.0), 3)
 
 
 _NOTE = re.compile(
@@ -110,10 +230,11 @@ def run_day(
     if (folder / "day.json").exists():
         raise LedgerError(f"the lab already ran for {day}")
     ledger = Ledger.load(state)
-    dev_end = universe.dev_end(config.holdout_sessions)
+    dev_end = config.periods.development_end
+    validation_end = config.periods.final_test_start - dt.timedelta(days=1)
     last = universe.last_date()
     baseline = evaluate(BASELINE, universe, end=dev_end)
-    baseline_recent = evaluate(BASELINE, universe, after=dev_end)
+    baseline_validation = evaluate(BASELINE, universe, after=dev_end, end=validation_end)
     desk_record = desk[1] if desk else None
 
     # Paper ideas: simulate forward from the date each was frozen.
@@ -132,8 +253,10 @@ def run_day(
         f"at most {universe.slots} positions at once in the limited view."
     )
     data_note = (
-        f"delayed end-of-day Yahoo Finance candles; development period ends {dev_end.isoformat()} "
-        f"(the newest {config.holdout_sessions} sessions up to {last.isoformat()} are held back)."
+        f"delayed end-of-day Yahoo Finance candles; development period up to {dev_end.isoformat()}, "
+        f"validation period up to {validation_end.isoformat()}. Everything after that, up to "
+        f"{last.isoformat()}, is the final test period: you never see it; the risk desk's approval "
+        f"gate uses it once per candidate."
     )
     symbols = sorted(universe.frames)
     proposal = prompts.proposal_prompt(
@@ -207,7 +330,7 @@ def run_day(
                 rejected.append({"label": labels[name], "reason": f"already tried: {idea.key}"})
                 continue
             dev = evaluate(idea, universe, end=dev_end)
-            recent = evaluate(idea, universe, after=dev_end)
+            validation = evaluate(idea, universe, after=dev_end, end=validation_end)
             trial = ledger.add_trial(
                 idea.key,
                 idea.as_dict(),
@@ -217,8 +340,8 @@ def run_day(
                 dev,
                 baseline["expectancy_r"],
             )
-            trial["recent"] = recent
-            trial["recent_edge_vs_baseline_r"] = _edge(recent, baseline_recent)
+            trial["validation"] = validation
+            trial["validation_edge_vs_baseline_r"] = _edge(validation, baseline_validation)
             known.add(idea.key)
             accepted += 1
             new_ideas.append(
@@ -229,8 +352,8 @@ def run_day(
                     "hypothesis": idea.hypothesis,
                     "dev": dev,
                     "edge_vs_baseline_r": trial["edge_vs_baseline_r"],
-                    "recent": recent,
-                    "recent_edge_vs_baseline_r": trial["recent_edge_vs_baseline_r"],
+                    "validation": validation,
+                    "validation_edge_vs_baseline_r": trial["validation_edge_vs_baseline_r"],
                     "key": idea.key,
                 }
             )
@@ -283,6 +406,10 @@ def run_day(
                 choice = parse_apply(reply.text, variant_ids)
                 if choice:
                     apply_votes[labels[name]] = choice
+    gate = run_gate(
+        ledger, [i["id"] for i in new_ideas], universe, config, last, baseline, baseline_validation
+    )
+
     desk_notes: dict[str, str] = {}
     for name in sorted(replies, key=lambda n: labels[n]):
         review = reviews.get(name)
@@ -303,10 +430,12 @@ def run_day(
         "market": universe.market,
         "data_last_candle": last.isoformat(),
         "dev_end": dev_end.isoformat(),
-        "holdout_sessions": config.holdout_sessions,
+        "validation_end": validation_end.isoformat(),
+        "final_test_start": config.periods.final_test_start.isoformat(),
         "regime_now": _regime_now(universe),
         "baseline_dev": baseline,
-        "baseline_recent": baseline_recent,
+        "baseline_validation": baseline_validation,
+        "gate": gate,
         "desk": desk_record,
         "desk_notes": desk_notes,
         "apply_votes": apply_votes,
@@ -393,13 +522,42 @@ def desk_section(record: Mapping[str, Any]) -> list[str]:
     return lines
 
 
+def gate_section(record: Mapping[str, Any]) -> list[str]:
+    gate = record.get("gate") or []
+    lines = ["## Risk desk approval gate", ""]
+    if not gate:
+        return lines + ["No idea reached the gate today.", ""]
+    first = next((g for g in gate if g.get("z") is not None), None)
+    if first:
+        lines += [
+            f"Ideas tried so far: {first['trials']}. Edge bar: development + validation average R "
+            f"minus {first['z']:.2f} standard errors must be above zero (the multiplier rises with "
+            "every idea tried). Final-test results below were never shown to the models.",
+            "",
+        ]
+    for g in gate:
+        text = f"- **{g['id']}** `{g['key']}`: **{g['result']}**"
+        if g.get("trades") is not None:
+            text += f" ({g['trades']} trades, average {_fmt(g.get('mean_r'), 'R')}, lower bound {_fmt(g.get('lower_bound_r'), 'R')})"
+        if g.get("failed"):
+            text += ". Failed: " + "; ".join(g["failed"])
+        if g.get("final"):
+            text += f". Final test: {g['final']['reason']}"
+        if g.get("reason"):
+            text += f". {g['reason']}"
+        lines.append(text + ".")
+    lines.append("")
+    return lines
+
+
 def render_report(record: Mapping[str, Any]) -> str:
     base = record["baseline_dev"]
     lines = [
         f"# Strategy lab, {record['day']} (India)",
         "",
         "Research only. **BACKTEST** = development period up to "
-        f"{record['dev_end']} (the newest {record['holdout_sessions']} sessions are held back). "
+        f"{record['dev_end']}; validation up to {record.get('validation_end', 'n/a')}; the final test "
+        f"period from {record.get('final_test_start', 'n/a')} is never shown to the models. "
         "**PAPER** = simulated forward from the date an idea was frozen. Today's list of large "
         "companies flatters past results (survivorship bias). Nothing here is advice or a trade.",
         "",
@@ -418,7 +576,7 @@ def render_report(record: Mapping[str, Any]) -> str:
     ]
     if record["new_ideas"]:
         lines += [
-            "| Id | By | Idea | Trades | Expectancy | vs current | PF | Top-3 share | Recent year | vs current (recent) | Votes |",
+            "| Id | By | Idea | Trades | Expectancy | vs current | PF | Top-3 share | Validation | vs current (validation) | Votes |",
             "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",
         ]
         for idea in record["new_ideas"]:
@@ -427,8 +585,8 @@ def render_report(record: Mapping[str, Any]) -> str:
                 f"| {idea['id']} | {idea['label']} | `{idea['key']}` | {dev['trades']} | "
                 f"{_fmt(dev['expectancy_r'], 'R')} | {_fmt(idea['edge_vs_baseline_r'], 'R')} | "
                 f"{_fmt(dev['profit_factor'])} | {_fmt(dev['top3_profit_share'])} | "
-                f"{_fmt((idea.get('recent') or {}).get('expectancy_r'), 'R')} ({(idea.get('recent') or {}).get('trades', 0)}) | "
-                f"{_fmt(idea.get('recent_edge_vs_baseline_r'), 'R')} | "
+                f"{_fmt((idea.get('validation') or {}).get('expectancy_r'), 'R')} ({(idea.get('validation') or {}).get('trades', 0)}) | "
+                f"{_fmt(idea.get('validation_edge_vs_baseline_r'), 'R')} | "
                 f"{record['tally'].get(idea['id'], 0)} |"
             )
         lines.append("")
@@ -445,6 +603,7 @@ def render_report(record: Mapping[str, Any]) -> str:
             + "; ".join(f"{r['label']}: {r['reason']}" for r in record["rejected_proposals"]),
             "",
         ]
+    lines += gate_section(record)
     lines += ["## Paper-tracked ideas (PAPER, forward from the freeze date)", ""]
     if record["paper"]:
         for p in record["paper"]:
@@ -483,8 +642,10 @@ def record_judgement(state: Path, day: str, verdict: Mapping[str, Any], max_pape
     ledger = Ledger.load(state)
     for trial_id in verdict.get("retire", []):
         ledger.retire(str(trial_id), f"retired by the judge on {day}")
-    for trial_id in verdict.get("promote", []):
-        ledger.promote(str(trial_id), record["data_last_candle"], max_paper)
+    if verdict.get("promote"):
+        raise LedgerError(
+            "approvals are made by the risk desk's gate, not the judge; use 'retire' to stop one"
+        )
     desk = record.get("desk") or {}
     variants = {v["id"]: v for v in desk.get("variants", [])}
     for field_name in ("apply", "recommend"):
