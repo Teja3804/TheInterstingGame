@@ -31,6 +31,8 @@ class Ledger:
     rules: dict[str, Any] = field(default_factory=dict)
     # The judge's latest message for the account owner.
     message: dict[str, Any] = field(default_factory=dict)
+    # Candidates that reached the final test period (each counts once).
+    final_attempts: int = 0
 
     # -- persistence -------------------------------------------------------------------
 
@@ -48,6 +50,7 @@ class Ledger:
             days=list(raw.get("days", [])),
             rules=dict(raw.get("rules", {})),
             message=dict(raw.get("message", {})),
+            final_attempts=int(raw.get("final_attempts", 0)),
         )
 
     def save(self, folder: Path) -> None:
@@ -63,6 +66,7 @@ class Ledger:
             "days": self.days,
             "rules": self.rules,
             "message": self.message,
+            "final_attempts": self.final_attempts,
         }
         (folder / LEDGER_FILE).write_text(json.dumps(body, indent=1), encoding="utf-8")
 
@@ -106,8 +110,9 @@ class Ledger:
             "proposed_on": day,
             "dev_end": dev_end,
             "dev": dev,
-            "edge_vs_baseline_r": round(expectancy - baseline_r, 3)
-            if expectancy is not None and baseline_r is not None
+            # No trades by the current model in the period: the comparison is with zero.
+            "edge_vs_baseline_r": round(expectancy - (baseline_r or 0.0), 3)
+            if expectancy is not None
             else None,
             "status": "tested",
             "frozen_at": None,
@@ -117,18 +122,24 @@ class Ledger:
         self.trials.append(trial)
         return trial
 
-    def promote(self, trial_id: str, frozen_at: str, max_paper: int) -> None:
+    def approve(self, trial_id: str, day: str, priority: float, max_paper: int) -> None:
+        """The risk desk's gate approved it: PAPER tracking at the minimum size first."""
         trial = self.get(trial_id)
-        if trial["status"] != "tested":
-            raise LedgerError(f"{trial_id} is {trial['status']}, only tested ideas can be promoted")
+        if trial["status"] not in ("tested", "waiting"):
+            raise LedgerError(
+                f"{trial_id} is {trial['status']}; only tested or waiting ideas can be approved"
+            )
         if len(self.by_status("paper")) >= max_paper:
-            raise LedgerError(f"already {max_paper} paper ideas; retire one first")
+            raise LedgerError(f"already {max_paper} approved strategies; retire one first")
         trial["status"] = "paper"
-        trial["frozen_at"] = frozen_at
+        trial["stage"] = "probation"
+        trial["frozen_at"] = day
+        trial["approved_on"] = day
+        trial["priority"] = round(priority, 4)
 
     def retire(self, trial_id: str, reason: str) -> None:
         trial = self.get(trial_id)
-        if trial["status"] not in ("paper", "tested"):
+        if trial["status"] not in ("paper", "tested", "waiting"):
             raise LedgerError(f"{trial_id} is already {trial['status']}")
         trial["status"] = "retired"
         trial["retired_reason"] = reason

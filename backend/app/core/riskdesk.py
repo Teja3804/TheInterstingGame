@@ -451,3 +451,132 @@ def build_alerts(s: Snapshot, t: Thresholds, names: Mapping[str, str]) -> list[A
             )
         )
     return sorted(out, key=lambda a: (SEVERITY_ORDER[a.severity], a.key))
+
+
+# -- approval gate for new strategies (strategy lab) -------------------------------------
+#
+# A strategy is approved only if (1) its development + validation trades clear an edge bar
+# that rises with the number of ideas ever tried (Bonferroni: z = inverse normal of
+# 1 - alpha / trials), it beats the current model in both periods, its profit is not carried
+# by three stocks and most years are positive; and then (2) it holds up on the final test
+# period, which no model has seen. Overlapping trades make the standard error too small, so
+# even this bar is a minimum, not a guarantee.
+
+
+@dataclass(frozen=True)
+class GateRules:
+    alpha: float
+    min_trades: int
+    min_edge_vs_baseline_r: float
+    max_top3_profit_share: float
+    min_positive_years_share: float
+    final_min_trades: int
+    final_keep_fraction: float
+
+
+@dataclass(frozen=True)
+class Screen:
+    passed: bool
+    trials: int
+    z: float
+    trades: int
+    mean_r: float | None
+    lower_bound_r: float | None
+    checks: tuple[tuple[str, bool], ...]
+
+    def failed(self) -> list[str]:
+        return [text for text, ok in self.checks if not ok]
+
+
+def trial_z(alpha: float, trials: int) -> float:
+    """One-sided z for a family-wise error of `alpha` over `trials` ideas (Bonferroni)."""
+    from statistics import NormalDist
+
+    return NormalDist().inv_cdf(1 - alpha / max(1, trials))
+
+
+def screen(
+    r_multiples: Sequence[float],
+    edge_dev_r: float | None,
+    edge_validation_r: float | None,
+    top3_share: float | None,
+    expectancy_by_year: Mapping[str, float],
+    trials: int,
+    rules: GateRules,
+) -> Screen:
+    z = trial_z(rules.alpha, trials)
+    n = len(r_multiples)
+    mean = statistics.fmean(r_multiples) if n else None
+    lower = None
+    if n >= 2 and mean is not None:
+        lower = mean - z * statistics.stdev(r_multiples) / math.sqrt(n)
+    years = list(expectancy_by_year.values())
+    positive_share = sum(1 for v in years if v > 0) / len(years) if years else 0.0
+    checks = (
+        (f"at least {rules.min_trades} closed trades (has {n})", n >= rules.min_trades),
+        (
+            f"edge bar for {trials} ideas tried: mean R - {z:.2f} x standard error above 0 "
+            f"(lower bound {lower:+.3f}R)"
+            if lower is not None
+            else "edge bar: too few trades",
+            lower is not None and lower > 0,
+        ),
+        (
+            f"beats the current model on development by at least {rules.min_edge_vs_baseline_r:g}R "
+            f"({edge_dev_r if edge_dev_r is not None else 'n/a'})",
+            edge_dev_r is not None and edge_dev_r >= rules.min_edge_vs_baseline_r,
+        ),
+        (
+            f"beats the current model on validation by at least {rules.min_edge_vs_baseline_r:g}R "
+            f"({edge_validation_r if edge_validation_r is not None else 'n/a'})",
+            edge_validation_r is not None and edge_validation_r >= rules.min_edge_vs_baseline_r,
+        ),
+        (
+            f"best three stocks under {rules.max_top3_profit_share:.0%} of profit ({top3_share})",
+            top3_share is not None and top3_share < rules.max_top3_profit_share,
+        ),
+        (
+            f"at least {rules.min_positive_years_share:.0%} of years positive ({positive_share:.0%})",
+            positive_share >= rules.min_positive_years_share,
+        ),
+    )
+    return Screen(
+        all(ok for _, ok in checks),
+        trials,
+        round(z, 3),
+        n,
+        round(mean, 4) if mean is not None else None,
+        round(lower, 4) if lower is not None else None,
+        checks,
+    )
+
+
+def final_test(
+    r_multiples: Sequence[float], development_mean_r: float, rules: GateRules
+) -> tuple[str, str]:
+    """'approved', 'failed' or 'waiting' (too few final-test trades yet), with the reason."""
+    n = len(r_multiples)
+    if n < rules.final_min_trades:
+        return (
+            "waiting",
+            f"only {n} closed trades in the final test period (needs {rules.final_min_trades})",
+        )
+    mean = statistics.fmean(r_multiples)
+    floor = rules.final_keep_fraction * development_mean_r
+    if mean <= 0:
+        return "failed", f"final test average {mean:+.3f}R over {n} trades is not positive"
+    if mean < floor:
+        return "failed", (
+            f"final test average {mean:+.3f}R is below {rules.final_keep_fraction:.0%} of the "
+            f"development and validation average ({development_mean_r:+.3f}R)"
+        )
+    return "approved", f"final test average {mean:+.3f}R over {n} trades"
+
+
+def entry_overlap(a: Mapping[str, set[str]], b: Mapping[str, set[str]]) -> float:
+    """Jaccard overlap of two strategies' entries, as (stock, ISO week) pairs. 1 = identical."""
+    left = {(s, w) for s, weeks in a.items() for w in weeks}
+    right = {(s, w) for s, weeks in b.items() for w in weeks}
+    if not left and not right:
+        return 0.0
+    return len(left & right) / len(left | right)

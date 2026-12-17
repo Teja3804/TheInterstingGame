@@ -18,6 +18,7 @@ from app.lab.desk import auto_applicable, breakdown, facts, run_variants
 from app.lab.evaluate import Universe
 from app.services.calendars import utc_now
 from app.services.paper import PaperService
+from app.services.research import feature_frames
 
 
 def load_universe(market: str) -> Universe:
@@ -34,7 +35,7 @@ def load_universe(market: str) -> Universe:
     regime = None if built.regimes.empty else built.regimes["regime"]
     return Universe(
         market=market,
-        frames={symbol: item.frame for symbol, item in built.symbols.items()},
+        frames=feature_frames(built),
         regime=regime,
         execution=research._execution(market),
         risk_pct=limits.risk_per_trade_pct,

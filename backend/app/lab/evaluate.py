@@ -6,6 +6,7 @@ count trades whose signal came after the date the idea was frozen.
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 from collections import defaultdict
 from dataclasses import dataclass
@@ -60,13 +61,24 @@ def _trades(
         if frame.empty:
             continue
         entries, exits = signals(idea, frame, universe.regime, universe.buy, universe.exit_below)
+        execution = execution_for(idea, universe.execution)
         if after is not None:
             later = pd.Series([_as_date(d) > after for d in frame.index], index=frame.index)
             entries = entries & later
-        trades.extend(simulate(symbol, frame, entries, exits, universe.execution))
+        trades.extend(simulate(symbol, frame, entries, exits, execution))
         if end is None and bool(entries.iloc[-1]):
             signals_now.append(symbol)
     return trades, signals_now
+
+
+def execution_for(idea: Idea, base: Execution) -> Execution:
+    """The idea's own stop / target / holding limit over the project's execution."""
+    if not idea.execution:
+        return base
+    changes: dict[str, Any] = {
+        k: (int(v) if k == "max_holding_sessions" else float(v)) for k, v in idea.execution.items()
+    }
+    return dataclasses.replace(base, **changes)
 
 
 def _round(value: Any, digits: int = 3) -> Any:
@@ -120,3 +132,29 @@ def evaluate(
         "open_trades": sorted(t.symbol for t in trades if not t.closed),
         "signals_on_last_candle": signals_now,
     }
+
+
+def r_multiples(
+    idea: Idea, universe: Universe, end: dt.date | None = None, after: dt.date | None = None
+) -> list[float]:
+    """Net R of every closed trade (signals after `after`, sessions up to `end`)."""
+    trades, _ = _trades(idea, universe, end, after)
+    return [float(t.r_multiple) for t in trades if t.closed and t.r_multiple is not None]
+
+
+def entry_weeks(idea: Idea, universe: Universe, end: dt.date | None = None) -> dict[str, set[str]]:
+    """The (ISO year-week) of every entry signal per stock, for spotting near copies."""
+    out: dict[str, set[str]] = {}
+    for symbol, full in sorted(universe.frames.items()):
+        frame = full[[_as_date(d) <= end for d in full.index]] if end is not None else full
+        if frame.empty:
+            continue
+        entries, _ = signals(idea, frame, universe.regime, universe.buy, universe.exit_below)
+        weeks = {
+            f"{_as_date(d).isocalendar()[0]}-{_as_date(d).isocalendar()[1]:02d}"
+            for d, flag in entries.items()
+            if flag
+        }
+        if weeks:
+            out[symbol] = weeks
+    return out
