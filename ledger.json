@@ -19,31 +19,44 @@
    "proposed_on": "2026-12-15",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 352,
-    "win_rate": 0.389,
-    "expectancy_r": -0.031,
-    "profit_factor": 0.948,
-    "total_r": -10.75,
-    "max_drawdown_pct": -18.93,
-    "avg_holding_sessions": 11.9,
+    "trades": 1483,
+    "win_rate": 0.406,
+    "expectancy_r": 0.033,
+    "profit_factor": 1.061,
+    "total_r": 48.72,
+    "max_drawdown_pct": -25.54,
+    "avg_holding_sessions": 12.6,
     "exit_reasons": {
-     "stop": 135,
-     "target": 78,
-     "signal": 66,
-     "time": 57,
-     "stop (gap)": 16
+     "stop": 533,
+     "signal": 295,
+     "target": 346,
+     "time": 266,
+     "stop (gap)": 43
     },
     "with_limits": {
      "slots": 4,
-     "trades": 176,
-     "expectancy_r": -0.111,
-     "total_return_pct": -9.66,
-     "max_drawdown_pct": -14.28,
-     "signals_skipped": 178
+     "trades": 735,
+     "expectancy_r": -0.015,
+     "total_return_pct": -6.71,
+     "max_drawdown_pct": -22.43,
+     "signals_skipped": 750
     },
-    "top3_profit_share": 0.64,
+    "top3_profit_share": 0.501,
     "expectancy_by_year": {
-     "2022": -0.031,
+     "2009": -0.112,
+     "2010": 0.128,
+     "2011": -0.872,
+     "2012": -0.041,
+     "2013": 0.135,
+     "2014": 0.32,
+     "2015": -0.311,
+     "2016": -0.343,
+     "2017": 0.019,
+     "2018": 0.251,
+     "2019": -0.253,
+     "2020": 0.301,
+     "2021": 0.133,
+     "2022": -0.248,
      "2023": 0.154,
      "2024": -0.092,
      "2025": -0.214
@@ -59,11 +72,53 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.094,
+   "edge_vs_baseline_r": 0.007,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
-   "votes": 0
+   "votes": 0,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 352,
+     "dev_expectancy_r": -0.031,
+     "validation_expectancy_r": null
+    }
+   ],
+   "validation": {
+    "trades": 26,
+    "win_rate": 0.346,
+    "expectancy_r": -0.283,
+    "profit_factor": 0.594,
+    "total_r": -7.36,
+    "max_drawdown_pct": -5.03,
+    "avg_holding_sessions": 10.8,
+    "exit_reasons": {
+     "stop": 13,
+     "target": 5,
+     "stop (gap)": 2,
+     "time": 4,
+     "signal": 2
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 15,
+     "expectancy_r": -0.691,
+     "total_return_pct": -5.07,
+     "max_drawdown_pct": -5.79,
+     "signals_skipped": 11
+    },
+    "top3_profit_share": 0.773,
+    "expectancy_by_year": {
+     "2025": -1.13,
+     "2026": -0.213
+    },
+    "symbols_traded": 17,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": 0.284,
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0002",
@@ -82,30 +137,43 @@
    "proposed_on": "2026-12-15",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 401,
-    "win_rate": 0.554,
-    "expectancy_r": -0.045,
-    "profit_factor": 0.828,
-    "total_r": -17.99,
-    "max_drawdown_pct": -10.54,
-    "avg_holding_sessions": 4.3,
+    "trades": 1650,
+    "win_rate": 0.582,
+    "expectancy_r": -0.039,
+    "profit_factor": 0.842,
+    "total_r": -65.13,
+    "max_drawdown_pct": -31.86,
+    "avg_holding_sessions": 4.1,
     "exit_reasons": {
-     "stop": 64,
-     "signal": 333,
-     "stop (gap)": 3,
+     "signal": 1365,
+     "stop": 263,
+     "stop (gap)": 21,
      "target": 1
     },
     "with_limits": {
      "slots": 4,
-     "trades": 323,
-     "expectancy_r": -0.047,
-     "total_return_pct": -7.47,
-     "max_drawdown_pct": -7.78,
-     "signals_skipped": 79
+     "trades": 1374,
+     "expectancy_r": -0.041,
+     "total_return_pct": -24.99,
+     "max_drawdown_pct": -27.77,
+     "signals_skipped": 277
     },
-    "top3_profit_share": 0.807,
+    "top3_profit_share": 0.75,
     "expectancy_by_year": {
-     "2022": -0.185,
+     "2009": 0.039,
+     "2010": -0.023,
+     "2011": -0.025,
+     "2012": -0.015,
+     "2013": -0.049,
+     "2014": -0.084,
+     "2015": -0.065,
+     "2016": -0.052,
+     "2017": 0.015,
+     "2018": -0.068,
+     "2019": -0.155,
+     "2020": 0.037,
+     "2021": -0.019,
+     "2022": -0.12,
      "2023": -0.072,
      "2024": 0.041,
      "2025": -0.073
@@ -116,11 +184,51 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.108,
+   "edge_vs_baseline_r": -0.065,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
-   "votes": 0
+   "votes": 0,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 401,
+     "dev_expectancy_r": -0.045,
+     "validation_expectancy_r": null
+    }
+   ],
+   "validation": {
+    "trades": 46,
+    "win_rate": 0.326,
+    "expectancy_r": -0.437,
+    "profit_factor": 0.278,
+    "total_r": -20.12,
+    "max_drawdown_pct": -10.31,
+    "avg_holding_sessions": 4.1,
+    "exit_reasons": {
+     "signal": 25,
+     "stop": 18,
+     "stop (gap)": 3
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 40,
+     "expectancy_r": -0.438,
+     "total_return_pct": -8.43,
+     "max_drawdown_pct": -8.89,
+     "signals_skipped": 6
+    },
+    "top3_profit_share": 1.0,
+    "expectancy_by_year": {
+     "2025": 0.168,
+     "2026": -0.528
+    },
+    "symbols_traded": 17,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": 0.13,
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0003",
@@ -139,33 +247,46 @@
    "proposed_on": "2026-12-15",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 266,
-    "win_rate": 0.421,
-    "expectancy_r": 0.019,
-    "profit_factor": 1.033,
-    "total_r": 5.06,
-    "max_drawdown_pct": -13.11,
-    "avg_holding_sessions": 13.4,
+    "trades": 1249,
+    "win_rate": 0.425,
+    "expectancy_r": 0.01,
+    "profit_factor": 1.018,
+    "total_r": 12.66,
+    "max_drawdown_pct": -21.63,
+    "avg_holding_sessions": 13.5,
     "exit_reasons": {
-     "stop": 117,
-     "target": 60,
-     "time": 75,
-     "stop (gap)": 10,
-     "signal": 4
+     "stop": 538,
+     "target": 265,
+     "time": 378,
+     "signal": 23,
+     "stop (gap)": 45
     },
     "with_limits": {
      "slots": 4,
-     "trades": 160,
-     "expectancy_r": -0.15,
-     "total_return_pct": -11.6,
-     "max_drawdown_pct": -14.84,
-     "signals_skipped": 106
+     "trades": 715,
+     "expectancy_r": -0.054,
+     "total_return_pct": -18.7,
+     "max_drawdown_pct": -24.24,
+     "signals_skipped": 534
     },
-    "top3_profit_share": 0.638,
+    "top3_profit_share": 0.502,
     "expectancy_by_year": {
-     "2022": -0.379,
+     "2009": 0.214,
+     "2010": 0.034,
+     "2011": -0.327,
+     "2012": -0.036,
+     "2013": -0.153,
+     "2014": 0.323,
+     "2015": -0.38,
+     "2016": -0.214,
+     "2017": 0.048,
+     "2018": 0.161,
+     "2019": -0.148,
+     "2020": 0.119,
+     "2021": 0.067,
+     "2022": -0.316,
      "2023": 0.152,
-     "2024": 0.047,
+     "2024": 0.051,
      "2025": -0.116
     },
     "symbols_traded": 20,
@@ -176,11 +297,52 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.044,
+   "edge_vs_baseline_r": -0.016,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
-   "votes": 0
+   "votes": 0,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 266,
+     "dev_expectancy_r": 0.019,
+     "validation_expectancy_r": null
+    }
+   ],
+   "validation": {
+    "trades": 20,
+    "win_rate": 0.2,
+    "expectancy_r": -0.765,
+    "profit_factor": 0.186,
+    "total_r": -15.3,
+    "max_drawdown_pct": -7.4,
+    "avg_holding_sessions": 9.9,
+    "exit_reasons": {
+     "stop": 13,
+     "target": 1,
+     "stop (gap)": 3,
+     "time": 3
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 18,
+     "expectancy_r": -0.723,
+     "total_return_pct": -6.33,
+     "max_drawdown_pct": -6.33,
+     "signals_skipped": 2
+    },
+    "top3_profit_share": 1.0,
+    "expectancy_by_year": {
+     "2025": -1.13,
+     "2026": -0.724
+    },
+    "symbols_traded": 12,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": -0.198,
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0004",
@@ -199,30 +361,43 @@
    "proposed_on": "2026-12-15",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 311,
-    "win_rate": 0.624,
-    "expectancy_r": -0.007,
-    "profit_factor": 0.972,
-    "total_r": -2.28,
-    "max_drawdown_pct": -10.83,
-    "avg_holding_sessions": 4.5,
+    "trades": 1350,
+    "win_rate": 0.616,
+    "expectancy_r": -0.04,
+    "profit_factor": 0.858,
+    "total_r": -53.64,
+    "max_drawdown_pct": -29.07,
+    "avg_holding_sessions": 4.6,
     "exit_reasons": {
-     "stop": 62,
-     "signal": 242,
-     "stop (gap)": 5,
-     "target": 2
+     "stop": 276,
+     "signal": 1043,
+     "stop (gap)": 28,
+     "target": 3
     },
     "with_limits": {
      "slots": 4,
-     "trades": 272,
-     "expectancy_r": -0.006,
-     "total_return_pct": -0.95,
-     "max_drawdown_pct": -8.52,
-     "signals_skipped": 39
+     "trades": 1174,
+     "expectancy_r": -0.035,
+     "total_return_pct": -19.3,
+     "max_drawdown_pct": -23.96,
+     "signals_skipped": 176
     },
-    "top3_profit_share": 0.599,
+    "top3_profit_share": 0.963,
     "expectancy_by_year": {
-     "2022": -0.182,
+     "2009": -0.002,
+     "2010": -0.131,
+     "2011": -0.03,
+     "2012": 0.064,
+     "2013": 0.042,
+     "2014": 0.034,
+     "2015": -0.246,
+     "2016": -0.006,
+     "2017": -0.077,
+     "2018": -0.035,
+     "2019": -0.131,
+     "2020": 0.034,
+     "2021": -0.045,
+     "2022": -0.28,
      "2023": 0.037,
      "2024": 0.02,
      "2025": -0.045
@@ -234,11 +409,51 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.07,
+   "edge_vs_baseline_r": -0.066,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
-   "votes": 0
+   "votes": 0,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 311,
+     "dev_expectancy_r": -0.007,
+     "validation_expectancy_r": null
+    }
+   ],
+   "validation": {
+    "trades": 24,
+    "win_rate": 0.542,
+    "expectancy_r": -0.242,
+    "profit_factor": 0.5,
+    "total_r": -5.82,
+    "max_drawdown_pct": -3.63,
+    "avg_holding_sessions": 3.9,
+    "exit_reasons": {
+     "signal": 14,
+     "stop": 9,
+     "stop (gap)": 1
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 22,
+     "expectancy_r": -0.306,
+     "total_return_pct": -3.33,
+     "max_drawdown_pct": -4.06,
+     "signals_skipped": 2
+    },
+    "top3_profit_share": 1.0,
+    "expectancy_by_year": {
+     "2025": 0.342,
+     "2026": -0.326
+    },
+    "symbols_traded": 11,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": 0.325,
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0005",
@@ -257,30 +472,43 @@
    "proposed_on": "2026-12-15",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 523,
-    "win_rate": 0.558,
-    "expectancy_r": -0.056,
-    "profit_factor": 0.787,
-    "total_r": -29.38,
-    "max_drawdown_pct": -14.37,
-    "avg_holding_sessions": 4.4,
+    "trades": 2265,
+    "win_rate": 0.591,
+    "expectancy_r": -0.032,
+    "profit_factor": 0.872,
+    "total_r": -71.39,
+    "max_drawdown_pct": -33.99,
+    "avg_holding_sessions": 4.2,
     "exit_reasons": {
-     "stop": 81,
-     "signal": 432,
-     "stop (gap)": 9,
-     "target": 1
+     "signal": 1877,
+     "stop (gap)": 38,
+     "stop": 348,
+     "target": 2
     },
     "with_limits": {
      "slots": 4,
-     "trades": 370,
-     "expectancy_r": -0.064,
-     "total_return_pct": -11.36,
-     "max_drawdown_pct": -11.66,
-     "signals_skipped": 154
+     "trades": 1655,
+     "expectancy_r": -0.043,
+     "total_return_pct": -30.28,
+     "max_drawdown_pct": -32.27,
+     "signals_skipped": 611
     },
-    "top3_profit_share": 0.835,
+    "top3_profit_share": 0.651,
     "expectancy_by_year": {
-     "2022": -0.103,
+     "2009": 0.038,
+     "2010": 0.002,
+     "2011": -0.163,
+     "2012": -0.018,
+     "2013": -0.074,
+     "2014": -0.021,
+     "2015": -0.029,
+     "2016": -0.055,
+     "2017": 0.027,
+     "2018": -0.049,
+     "2019": -0.078,
+     "2020": -0.014,
+     "2021": 0.019,
+     "2022": -0.1,
      "2023": -0.089,
      "2024": -0.008,
      "2025": -0.062
@@ -291,11 +519,51 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.119,
+   "edge_vs_baseline_r": -0.058,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
-   "votes": 0
+   "votes": 0,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 523,
+     "dev_expectancy_r": -0.056,
+     "validation_expectancy_r": null
+    }
+   ],
+   "validation": {
+    "trades": 55,
+    "win_rate": 0.345,
+    "expectancy_r": -0.397,
+    "profit_factor": 0.303,
+    "total_r": -21.85,
+    "max_drawdown_pct": -11.43,
+    "avg_holding_sessions": 4.0,
+    "exit_reasons": {
+     "signal": 31,
+     "stop": 21,
+     "stop (gap)": 3
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 45,
+     "expectancy_r": -0.43,
+     "total_return_pct": -9.26,
+     "max_drawdown_pct": -10.05,
+     "signals_skipped": 10
+    },
+    "top3_profit_share": 1.0,
+    "expectancy_by_year": {
+     "2025": 0.188,
+     "2026": -0.483
+    },
+    "symbols_traded": 17,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": 0.17,
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0006",
@@ -916,31 +1184,44 @@
    "proposed_on": "2026-12-17",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 138,
-    "win_rate": 0.348,
-    "expectancy_r": -0.059,
-    "profit_factor": 0.891,
-    "total_r": -8.14,
-    "max_drawdown_pct": -10.26,
-    "avg_holding_sessions": 11.2,
+    "trades": 600,
+    "win_rate": 0.373,
+    "expectancy_r": 0.036,
+    "profit_factor": 1.074,
+    "total_r": 21.54,
+    "max_drawdown_pct": -11.16,
+    "avg_holding_sessions": 10.9,
     "exit_reasons": {
-     "stop": 32,
-     "target": 27,
-     "signal": 64,
-     "time": 10,
-     "stop (gap)": 5
+     "stop": 130,
+     "signal": 286,
+     "target": 134,
+     "time": 39,
+     "stop (gap)": 11
     },
     "with_limits": {
      "slots": 4,
-     "trades": 108,
-     "expectancy_r": -0.117,
-     "total_return_pct": -6.3,
-     "max_drawdown_pct": -9.3,
-     "signals_skipped": 30
+     "trades": 493,
+     "expectancy_r": 0.003,
+     "total_return_pct": -0.14,
+     "max_drawdown_pct": -14.67,
+     "signals_skipped": 107
     },
-    "top3_profit_share": 0.646,
+    "top3_profit_share": 0.448,
     "expectancy_by_year": {
-     "2022": -0.208,
+     "2009": 0.301,
+     "2010": 0.108,
+     "2011": -0.658,
+     "2012": 0.149,
+     "2013": -0.3,
+     "2014": 0.162,
+     "2015": 0.312,
+     "2016": -0.203,
+     "2017": 0.363,
+     "2018": 0.02,
+     "2019": -0.63,
+     "2020": 0.167,
+     "2021": 0.16,
+     "2022": -0.265,
      "2023": 0.228,
      "2024": -0.104,
      "2025": -0.294
@@ -951,7 +1232,7 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.122,
+   "edge_vs_baseline_r": 0.01,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -986,7 +1267,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.123
+   "validation_edge_vs_baseline_r": 0.123,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 138,
+     "dev_expectancy_r": -0.059,
+     "validation_expectancy_r": -0.444
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0013",
@@ -1011,31 +1301,44 @@
    "proposed_on": "2026-12-17",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 320,
-    "win_rate": 0.444,
-    "expectancy_r": -0.036,
-    "profit_factor": 0.934,
-    "total_r": -11.45,
-    "max_drawdown_pct": -19.5,
-    "avg_holding_sessions": 11.3,
+    "trades": 1310,
+    "win_rate": 0.442,
+    "expectancy_r": -0.015,
+    "profit_factor": 0.97,
+    "total_r": -19.87,
+    "max_drawdown_pct": -29.63,
+    "avg_holding_sessions": 11.1,
     "exit_reasons": {
-     "stop": 120,
-     "time": 130,
-     "target": 48,
-     "stop (gap)": 17,
-     "signal": 5
+     "stop": 485,
+     "time": 537,
+     "target": 193,
+     "stop (gap)": 45,
+     "signal": 50
     },
     "with_limits": {
      "slots": 4,
-     "trades": 215,
-     "expectancy_r": -0.08,
-     "total_return_pct": -8.6,
-     "max_drawdown_pct": -13.79,
-     "signals_skipped": 106
+     "trades": 944,
+     "expectancy_r": -0.032,
+     "total_return_pct": -15.5,
+     "max_drawdown_pct": -28.21,
+     "signals_skipped": 367
     },
-    "top3_profit_share": 0.723,
+    "top3_profit_share": 0.643,
     "expectancy_by_year": {
-     "2022": 0.074,
+     "2009": 0.053,
+     "2010": -0.109,
+     "2011": -0.526,
+     "2012": -0.096,
+     "2013": 0.19,
+     "2014": 0.252,
+     "2015": -0.188,
+     "2016": -0.136,
+     "2017": 0.095,
+     "2018": 0.08,
+     "2019": -0.052,
+     "2020": 0.084,
+     "2021": -0.164,
+     "2022": -0.173,
      "2023": 0.087,
      "2024": -0.123,
      "2025": -0.12
@@ -1049,7 +1352,7 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.099,
+   "edge_vs_baseline_r": -0.041,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -1086,7 +1389,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.515
+   "validation_edge_vs_baseline_r": 0.515,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 320,
+     "dev_expectancy_r": -0.036,
+     "validation_expectancy_r": -0.052
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0014",
@@ -1111,31 +1423,44 @@
    "proposed_on": "2026-12-17",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 108,
-    "win_rate": 0.583,
-    "expectancy_r": 0.14,
-    "profit_factor": 1.463,
-    "total_r": 15.09,
-    "max_drawdown_pct": -3.07,
-    "avg_holding_sessions": 9.1,
+    "trades": 442,
+    "win_rate": 0.579,
+    "expectancy_r": 0.115,
+    "profit_factor": 1.356,
+    "total_r": 50.72,
+    "max_drawdown_pct": -10.2,
+    "avg_holding_sessions": 8.7,
     "exit_reasons": {
-     "time": 50,
-     "signal": 35,
-     "stop": 17,
-     "target": 3,
-     "stop (gap)": 3
+     "time": 201,
+     "signal": 137,
+     "stop": 84,
+     "target": 7,
+     "stop (gap)": 13
     },
     "with_limits": {
      "slots": 4,
-     "trades": 90,
-     "expectancy_r": 0.094,
-     "total_return_pct": 4.26,
-     "max_drawdown_pct": -2.3,
-     "signals_skipped": 18
+     "trades": 381,
+     "expectancy_r": 0.101,
+     "total_return_pct": 20.88,
+     "max_drawdown_pct": -9.77,
+     "signals_skipped": 61
     },
-    "top3_profit_share": 0.486,
+    "top3_profit_share": 0.354,
     "expectancy_by_year": {
-     "2022": 0.296,
+     "2009": 0.598,
+     "2010": -0.031,
+     "2011": -0.24,
+     "2012": 0.405,
+     "2013": -0.195,
+     "2014": 0.28,
+     "2015": 0.574,
+     "2016": -0.472,
+     "2017": 0.11,
+     "2018": -0.33,
+     "2019": 0.042,
+     "2020": 0.074,
+     "2021": 0.4,
+     "2022": 0.174,
      "2023": 0.163,
      "2024": 0.063,
      "2025": 0.13
@@ -1144,7 +1469,7 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": 0.077,
+   "edge_vs_baseline_r": 0.089,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -1179,7 +1504,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.013
+   "validation_edge_vs_baseline_r": 0.013,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 108,
+     "dev_expectancy_r": 0.14,
+     "validation_expectancy_r": -0.554
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0015",
@@ -1204,31 +1538,44 @@
    "proposed_on": "2026-12-17",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 284,
-    "win_rate": 0.405,
-    "expectancy_r": -0.087,
-    "profit_factor": 0.851,
-    "total_r": -24.66,
-    "max_drawdown_pct": -17.61,
-    "avg_holding_sessions": 12.6,
+    "trades": 1259,
+    "win_rate": 0.415,
+    "expectancy_r": -0.025,
+    "profit_factor": 0.955,
+    "total_r": -31.35,
+    "max_drawdown_pct": -27.3,
+    "avg_holding_sessions": 12.8,
     "exit_reasons": {
-     "stop": 115,
-     "signal": 14,
-     "target": 46,
-     "time": 91,
-     "stop (gap)": 18
+     "stop": 505,
+     "target": 229,
+     "time": 385,
+     "signal": 84,
+     "stop (gap)": 56
     },
     "with_limits": {
      "slots": 4,
-     "trades": 199,
-     "expectancy_r": -0.135,
-     "total_return_pct": -12.88,
-     "max_drawdown_pct": -17.6,
-     "signals_skipped": 89
+     "trades": 939,
+     "expectancy_r": -0.037,
+     "total_return_pct": -17.51,
+     "max_drawdown_pct": -29.71,
+     "signals_skipped": 324
     },
-    "top3_profit_share": 0.579,
+    "top3_profit_share": 0.667,
     "expectancy_by_year": {
-     "2022": -0.186,
+     "2009": 0.091,
+     "2010": 0.073,
+     "2011": -0.312,
+     "2012": -0.089,
+     "2013": 0.139,
+     "2014": 0.148,
+     "2015": -0.317,
+     "2016": -0.113,
+     "2017": 0.153,
+     "2018": -0.021,
+     "2019": -0.185,
+     "2020": 0.101,
+     "2021": -0.044,
+     "2022": -0.067,
      "2023": 0.04,
      "2024": -0.144,
      "2025": -0.175
@@ -1246,7 +1593,7 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.15,
+   "edge_vs_baseline_r": -0.051,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -1282,7 +1629,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.24
+   "validation_edge_vs_baseline_r": 0.24,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 284,
+     "dev_expectancy_r": -0.087,
+     "validation_expectancy_r": -0.327
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0016",
@@ -1307,31 +1663,44 @@
    "proposed_on": "2026-12-17",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 300,
-    "win_rate": 0.48,
-    "expectancy_r": -0.011,
-    "profit_factor": 0.974,
-    "total_r": -3.3,
-    "max_drawdown_pct": -13.59,
-    "avg_holding_sessions": 12.7,
+    "trades": 1613,
+    "win_rate": 0.472,
+    "expectancy_r": 0.004,
+    "profit_factor": 1.011,
+    "total_r": 7.02,
+    "max_drawdown_pct": -27.77,
+    "avg_holding_sessions": 12.5,
     "exit_reasons": {
-     "stop": 80,
-     "time": 169,
-     "target": 20,
-     "stop (gap)": 12,
-     "signal": 19
+     "time": 861,
+     "signal": 182,
+     "target": 128,
+     "stop": 397,
+     "stop (gap)": 45
     },
     "with_limits": {
      "slots": 4,
-     "trades": 191,
-     "expectancy_r": 0.038,
-     "total_return_pct": 3.47,
-     "max_drawdown_pct": -8.04,
-     "signals_skipped": 111
+     "trades": 985,
+     "expectancy_r": 0.012,
+     "total_return_pct": 5.08,
+     "max_drawdown_pct": -14.88,
+     "signals_skipped": 630
     },
-    "top3_profit_share": 0.722,
+    "top3_profit_share": 0.674,
     "expectancy_by_year": {
-     "2022": 0.316,
+     "2009": 0.248,
+     "2010": 0.001,
+     "2011": -0.345,
+     "2012": 0.034,
+     "2013": 0.047,
+     "2014": 0.244,
+     "2015": -0.065,
+     "2016": -0.126,
+     "2017": 0.173,
+     "2018": -0.061,
+     "2019": -0.148,
+     "2020": -0.032,
+     "2021": -0.095,
+     "2022": 0.047,
      "2023": 0.043,
      "2024": -0.123,
      "2025": -0.042
@@ -1346,7 +1715,7 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.074,
+   "edge_vs_baseline_r": -0.022,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -1382,7 +1751,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.105
+   "validation_edge_vs_baseline_r": 0.105,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 300,
+     "dev_expectancy_r": -0.011,
+     "validation_expectancy_r": -0.462
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0017",
@@ -1406,33 +1784,46 @@
    "proposed_on": "2026-12-17",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 411,
-    "win_rate": 0.472,
-    "expectancy_r": 0.074,
-    "profit_factor": 1.175,
-    "total_r": 30.39,
-    "max_drawdown_pct": -16.95,
-    "avg_holding_sessions": 9.4,
+    "trades": 1978,
+    "win_rate": 0.407,
+    "expectancy_r": -0.0,
+    "profit_factor": 0.999,
+    "total_r": -0.86,
+    "max_drawdown_pct": -33.86,
+    "avg_holding_sessions": 9.3,
     "exit_reasons": {
-     "signal": 84,
-     "time": 196,
-     "target": 28,
-     "stop": 91,
-     "stop (gap)": 12
+     "time": 919,
+     "signal": 457,
+     "stop": 437,
+     "target": 124,
+     "stop (gap)": 41
     },
     "with_limits": {
      "slots": 4,
-     "trades": 231,
-     "expectancy_r": 0.082,
-     "total_return_pct": 9.58,
-     "max_drawdown_pct": -10.39,
-     "signals_skipped": 180
+     "trades": 1115,
+     "expectancy_r": -0.007,
+     "total_return_pct": -5.05,
+     "max_drawdown_pct": -23.06,
+     "signals_skipped": 863
     },
-    "top3_profit_share": 0.461,
+    "top3_profit_share": 0.74,
     "expectancy_by_year": {
-     "2022": 0.101,
+     "2009": 0.176,
+     "2010": 0.054,
+     "2011": -0.503,
+     "2012": -0.062,
+     "2013": -0.116,
+     "2014": 0.104,
+     "2015": -0.176,
+     "2016": -0.017,
+     "2017": 0.055,
+     "2018": -0.06,
+     "2019": -0.197,
+     "2020": 0.17,
+     "2021": -0.001,
+     "2022": -0.091,
      "2023": 0.182,
-     "2024": -0.025,
+     "2024": -0.037,
      "2025": 0.009
     },
     "symbols_traded": 20,
@@ -1443,7 +1834,7 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": 0.011,
+   "edge_vs_baseline_r": -0.026,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -1480,7 +1871,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.268
+   "validation_edge_vs_baseline_r": 0.268,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 411,
+     "dev_expectancy_r": 0.074,
+     "validation_expectancy_r": -0.299
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0018",
@@ -1505,31 +1905,44 @@
    "proposed_on": "2026-12-17",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 369,
-    "win_rate": 0.428,
-    "expectancy_r": -0.059,
-    "profit_factor": 0.882,
-    "total_r": -21.79,
-    "max_drawdown_pct": -17.74,
-    "avg_holding_sessions": 11.0,
+    "trades": 1812,
+    "win_rate": 0.443,
+    "expectancy_r": -0.007,
+    "profit_factor": 0.986,
+    "total_r": -11.9,
+    "max_drawdown_pct": -26.68,
+    "avg_holding_sessions": 10.7,
     "exit_reasons": {
-     "stop": 118,
-     "signal": 40,
-     "target": 52,
-     "time": 140,
-     "stop (gap)": 19
+     "stop": 583,
+     "time": 649,
+     "signal": 250,
+     "target": 268,
+     "stop (gap)": 62
     },
     "with_limits": {
      "slots": 4,
-     "trades": 211,
-     "expectancy_r": -0.141,
-     "total_return_pct": -14.08,
-     "max_drawdown_pct": -18.0,
-     "signals_skipped": 164
+     "trades": 1000,
+     "expectancy_r": 0.005,
+     "total_return_pct": 0.89,
+     "max_drawdown_pct": -23.79,
+     "signals_skipped": 818
     },
-    "top3_profit_share": 0.638,
+    "top3_profit_share": 0.663,
     "expectancy_by_year": {
-     "2022": 0.123,
+     "2009": 0.096,
+     "2010": 0.023,
+     "2011": -0.68,
+     "2012": 0.098,
+     "2013": -0.109,
+     "2014": 0.197,
+     "2015": -0.147,
+     "2016": -0.066,
+     "2017": 0.099,
+     "2018": -0.024,
+     "2019": -0.116,
+     "2020": 0.094,
+     "2021": -0.021,
+     "2022": -0.032,
      "2023": -0.08,
      "2024": -0.007,
      "2025": -0.243
@@ -1547,7 +1960,7 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.122,
+   "edge_vs_baseline_r": -0.033,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -1583,7 +1996,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.52
+   "validation_edge_vs_baseline_r": 0.52,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 369,
+     "dev_expectancy_r": -0.059,
+     "validation_expectancy_r": -0.047
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0019",
@@ -1608,31 +2030,44 @@
    "proposed_on": "2026-12-17",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 173,
-    "win_rate": 0.353,
-    "expectancy_r": -0.133,
-    "profit_factor": 0.752,
-    "total_r": -22.95,
-    "max_drawdown_pct": -13.99,
-    "avg_holding_sessions": 10.0,
+    "trades": 790,
+    "win_rate": 0.39,
+    "expectancy_r": -0.007,
+    "profit_factor": 0.986,
+    "total_r": -5.4,
+    "max_drawdown_pct": -16.42,
+    "avg_holding_sessions": 10.1,
     "exit_reasons": {
-     "signal": 69,
-     "stop": 37,
-     "time": 41,
-     "target": 20,
-     "stop (gap)": 6
+     "target": 116,
+     "stop": 152,
+     "signal": 303,
+     "time": 202,
+     "stop (gap)": 17
     },
     "with_limits": {
      "slots": 4,
-     "trades": 142,
-     "expectancy_r": -0.142,
-     "total_return_pct": -9.75,
-     "max_drawdown_pct": -13.49,
-     "signals_skipped": 32
+     "trades": 654,
+     "expectancy_r": -0.038,
+     "total_return_pct": -12.6,
+     "max_drawdown_pct": -19.16,
+     "signals_skipped": 137
     },
-    "top3_profit_share": 0.77,
+    "top3_profit_share": 0.555,
     "expectancy_by_year": {
-     "2022": -0.284,
+     "2009": 0.51,
+     "2010": -0.006,
+     "2011": 0.123,
+     "2012": -0.112,
+     "2013": -0.197,
+     "2014": 0.15,
+     "2015": -0.163,
+     "2016": -0.067,
+     "2017": 0.108,
+     "2018": 0.142,
+     "2019": -0.452,
+     "2020": 0.341,
+     "2021": 0.174,
+     "2022": -0.22,
      "2023": 0.138,
      "2024": -0.189,
      "2025": -0.402
@@ -1643,7 +2078,7 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.196,
+   "edge_vs_baseline_r": -0.033,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -1679,7 +2114,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": -0.024
+   "validation_edge_vs_baseline_r": -0.024,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 173,
+     "dev_expectancy_r": -0.133,
+     "validation_expectancy_r": -0.591
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0020",
@@ -1704,31 +2148,44 @@
    "proposed_on": "2026-12-17",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 477,
-    "win_rate": 0.562,
-    "expectancy_r": -0.066,
-    "profit_factor": 0.763,
-    "total_r": -31.34,
-    "max_drawdown_pct": -15.31,
-    "avg_holding_sessions": 4.5,
+    "trades": 1987,
+    "win_rate": 0.598,
+    "expectancy_r": -0.035,
+    "profit_factor": 0.86,
+    "total_r": -70.07,
+    "max_drawdown_pct": -33.03,
+    "avg_holding_sessions": 4.3,
     "exit_reasons": {
-     "stop": 81,
-     "signal": 383,
-     "stop (gap)": 8,
-     "time": 4,
-     "target": 1
+     "signal": 1619,
+     "stop (gap)": 33,
+     "stop": 322,
+     "target": 2,
+     "time": 11
     },
     "with_limits": {
      "slots": 4,
-     "trades": 332,
-     "expectancy_r": -0.078,
-     "total_return_pct": -12.3,
-     "max_drawdown_pct": -12.65,
-     "signals_skipped": 146
+     "trades": 1412,
+     "expectancy_r": -0.049,
+     "total_return_pct": -29.8,
+     "max_drawdown_pct": -32.37,
+     "signals_skipped": 576
     },
-    "top3_profit_share": 0.935,
+    "top3_profit_share": 0.744,
     "expectancy_by_year": {
-     "2022": -0.104,
+     "2009": 0.023,
+     "2010": 0.006,
+     "2011": -0.367,
+     "2012": -0.066,
+     "2013": -0.12,
+     "2014": -0.022,
+     "2015": -0.008,
+     "2016": -0.013,
+     "2017": 0.028,
+     "2018": -0.038,
+     "2019": -0.076,
+     "2020": 0.013,
+     "2021": 0.023,
+     "2022": -0.152,
      "2023": -0.131,
      "2024": -0.009,
      "2025": -0.047
@@ -1739,7 +2196,7 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.129,
+   "edge_vs_baseline_r": -0.061,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -1775,7 +2232,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.212
+   "validation_edge_vs_baseline_r": 0.212,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 477,
+     "dev_expectancy_r": -0.066,
+     "validation_expectancy_r": -0.355
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0021",
@@ -1800,31 +2266,44 @@
    "proposed_on": "2026-12-17",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 308,
-    "win_rate": 0.445,
-    "expectancy_r": 0.002,
-    "profit_factor": 1.004,
-    "total_r": 0.65,
-    "max_drawdown_pct": -13.87,
-    "avg_holding_sessions": 12.7,
+    "trades": 1537,
+    "win_rate": 0.42,
+    "expectancy_r": 0.015,
+    "profit_factor": 1.03,
+    "total_r": 23.35,
+    "max_drawdown_pct": -23.66,
+    "avg_holding_sessions": 12.1,
     "exit_reasons": {
-     "stop": 112,
-     "signal": 35,
-     "target": 58,
-     "time": 84,
-     "stop (gap)": 19
+     "stop": 545,
+     "signal": 230,
+     "time": 398,
+     "target": 304,
+     "stop (gap)": 60
     },
     "with_limits": {
      "slots": 4,
-     "trades": 182,
-     "expectancy_r": -0.119,
-     "total_return_pct": -10.55,
-     "max_drawdown_pct": -12.49,
-     "signals_skipped": 132
+     "trades": 882,
+     "expectancy_r": -0.029,
+     "total_return_pct": -13.27,
+     "max_drawdown_pct": -23.5,
+     "signals_skipped": 661
     },
-    "top3_profit_share": 0.624,
+    "top3_profit_share": 0.639,
     "expectancy_by_year": {
-     "2022": 0.022,
+     "2009": 0.092,
+     "2010": 0.09,
+     "2011": -1.016,
+     "2012": -0.036,
+     "2013": -0.043,
+     "2014": 0.289,
+     "2015": -0.292,
+     "2016": -0.046,
+     "2017": 0.113,
+     "2018": 0.072,
+     "2019": -0.114,
+     "2020": 0.069,
+     "2021": 0.013,
+     "2022": -0.096,
      "2023": 0.013,
      "2024": 0.022,
      "2025": -0.085
@@ -1843,7 +2322,7 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.061,
+   "edge_vs_baseline_r": -0.011,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -1880,7 +2359,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.283
+   "validation_edge_vs_baseline_r": 0.283,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 308,
+     "dev_expectancy_r": 0.002,
+     "validation_expectancy_r": -0.284
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0022",
@@ -1905,31 +2393,44 @@
    "proposed_on": "2026-12-17",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 190,
-    "win_rate": 0.389,
-    "expectancy_r": -0.075,
-    "profit_factor": 0.822,
-    "total_r": -14.25,
+    "trades": 863,
+    "win_rate": 0.41,
+    "expectancy_r": 0.056,
+    "profit_factor": 1.151,
+    "total_r": 47.91,
     "max_drawdown_pct": -12.66,
-    "avg_holding_sessions": 11.3,
+    "avg_holding_sessions": 11.4,
     "exit_reasons": {
-     "signal": 84,
-     "time": 72,
-     "stop": 28,
-     "target": 4,
-     "stop (gap)": 2
+     "stop": 78,
+     "target": 45,
+     "signal": 417,
+     "time": 316,
+     "stop (gap)": 7
     },
     "with_limits": {
      "slots": 4,
-     "trades": 134,
-     "expectancy_r": -0.097,
-     "total_return_pct": -6.41,
+     "trades": 633,
+     "expectancy_r": 0.043,
+     "total_return_pct": 13.79,
      "max_drawdown_pct": -10.79,
-     "signals_skipped": 57
+     "signals_skipped": 231
     },
-    "top3_profit_share": 0.834,
+    "top3_profit_share": 0.557,
     "expectancy_by_year": {
-     "2022": -0.169,
+     "2009": 0.334,
+     "2010": 0.033,
+     "2011": 0.199,
+     "2012": -0.017,
+     "2013": -0.03,
+     "2014": 0.332,
+     "2015": -0.009,
+     "2016": -0.001,
+     "2017": 0.154,
+     "2018": -0.024,
+     "2019": -0.132,
+     "2020": 0.301,
+     "2021": 0.197,
+     "2022": -0.134,
      "2023": 0.207,
      "2024": -0.2,
      "2025": -0.331
@@ -1941,7 +2442,7 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.138,
+   "edge_vs_baseline_r": 0.03,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -1976,7 +2477,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.178
+   "validation_edge_vs_baseline_r": 0.178,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 190,
+     "dev_expectancy_r": -0.075,
+     "validation_expectancy_r": -0.389
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0023",
@@ -2001,31 +2511,44 @@
    "proposed_on": "2026-12-17",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 285,
-    "win_rate": 0.414,
-    "expectancy_r": -0.075,
-    "profit_factor": 0.874,
-    "total_r": -21.43,
-    "max_drawdown_pct": -18.08,
-    "avg_holding_sessions": 12.7,
+    "trades": 1175,
+    "win_rate": 0.421,
+    "expectancy_r": -0.018,
+    "profit_factor": 0.968,
+    "total_r": -21.0,
+    "max_drawdown_pct": -26.93,
+    "avg_holding_sessions": 12.9,
     "exit_reasons": {
-     "stop": 121,
-     "target": 52,
-     "time": 77,
-     "signal": 16,
-     "stop (gap)": 19
+     "stop": 476,
+     "target": 245,
+     "signal": 83,
+     "time": 307,
+     "stop (gap)": 64
     },
     "with_limits": {
      "slots": 4,
-     "trades": 183,
-     "expectancy_r": -0.007,
-     "total_return_pct": -1.03,
-     "max_drawdown_pct": -11.16,
-     "signals_skipped": 107
+     "trades": 802,
+     "expectancy_r": -0.033,
+     "total_return_pct": -13.87,
+     "max_drawdown_pct": -20.7,
+     "signals_skipped": 378
     },
-    "top3_profit_share": 0.724,
+    "top3_profit_share": 0.669,
     "expectancy_by_year": {
-     "2022": -0.205,
+     "2009": -0.272,
+     "2010": -0.008,
+     "2011": -0.801,
+     "2012": -0.055,
+     "2013": 0.078,
+     "2014": 0.201,
+     "2015": -0.245,
+     "2016": -0.12,
+     "2017": 0.185,
+     "2018": 0.084,
+     "2019": -0.165,
+     "2020": 0.162,
+     "2021": 0.03,
+     "2022": -0.246,
      "2023": 0.017,
      "2024": -0.116,
      "2025": -0.103
@@ -2044,7 +2567,7 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.138,
+   "edge_vs_baseline_r": -0.044,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -2080,7 +2603,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.204
+   "validation_edge_vs_baseline_r": 0.204,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 285,
+     "dev_expectancy_r": -0.075,
+     "validation_expectancy_r": -0.363
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0024",
@@ -2105,31 +2637,44 @@
    "proposed_on": "2026-12-18",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 387,
-    "win_rate": 0.447,
-    "expectancy_r": -0.01,
-    "profit_factor": 0.974,
-    "total_r": -3.92,
-    "max_drawdown_pct": -14.73,
-    "avg_holding_sessions": 11.1,
+    "trades": 2008,
+    "win_rate": 0.474,
+    "expectancy_r": 0.033,
+    "profit_factor": 1.09,
+    "total_r": 66.66,
+    "max_drawdown_pct": -17.29,
+    "avg_holding_sessions": 11.8,
     "exit_reasons": {
-     "signal": 116,
-     "stop": 84,
-     "time": 154,
-     "stop (gap)": 8,
-     "target": 25
+     "stop": 419,
+     "signal": 433,
+     "time": 937,
+     "target": 176,
+     "stop (gap)": 43
     },
     "with_limits": {
      "slots": 4,
-     "trades": 217,
-     "expectancy_r": 0.036,
-     "total_return_pct": 3.7,
-     "max_drawdown_pct": -11.03,
-     "signals_skipped": 172
+     "trades": 1070,
+     "expectancy_r": 0.017,
+     "total_return_pct": 8.48,
+     "max_drawdown_pct": -12.64,
+     "signals_skipped": 940
     },
-    "top3_profit_share": 0.693,
+    "top3_profit_share": 0.489,
     "expectancy_by_year": {
-     "2022": -0.127,
+     "2009": 0.282,
+     "2010": 0.027,
+     "2011": -0.325,
+     "2012": 0.013,
+     "2013": -0.007,
+     "2014": 0.189,
+     "2015": -0.074,
+     "2016": 0.023,
+     "2017": 0.111,
+     "2018": 0.028,
+     "2019": -0.075,
+     "2020": 0.238,
+     "2021": 0.021,
+     "2022": -0.151,
      "2023": 0.114,
      "2024": -0.096,
      "2025": -0.045
@@ -2145,7 +2690,7 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.073,
+   "edge_vs_baseline_r": 0.007,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -2182,7 +2727,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.098
+   "validation_edge_vs_baseline_r": 0.098,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 387,
+     "dev_expectancy_r": -0.01,
+     "validation_expectancy_r": -0.469
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0025",
@@ -2205,31 +2759,44 @@
    "proposed_on": "2026-12-18",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 560,
-    "win_rate": 0.461,
-    "expectancy_r": -0.021,
-    "profit_factor": 0.935,
-    "total_r": -11.57,
-    "max_drawdown_pct": -29.29,
+    "trades": 2338,
+    "win_rate": 0.494,
+    "expectancy_r": 0.022,
+    "profit_factor": 1.076,
+    "total_r": 51.4,
+    "max_drawdown_pct": -45.04,
     "avg_holding_sessions": 5.5,
     "exit_reasons": {
-     "time": 246,
-     "stop": 86,
-     "target": 28,
-     "signal": 193,
-     "stop (gap)": 7
+     "stop": 309,
+     "signal": 909,
+     "time": 1023,
+     "target": 76,
+     "stop (gap)": 21
     },
     "with_limits": {
      "slots": 4,
-     "trades": 113,
-     "expectancy_r": -0.058,
-     "total_return_pct": -3.31,
-     "max_drawdown_pct": -9.27,
-     "signals_skipped": 447
+     "trades": 516,
+     "expectancy_r": -0.011,
+     "total_return_pct": -3.16,
+     "max_drawdown_pct": -12.45,
+     "signals_skipped": 1822
     },
-    "top3_profit_share": 0.574,
+    "top3_profit_share": 0.396,
     "expectancy_by_year": {
-     "2022": 0.256,
+     "2009": 0.06,
+     "2010": 0.149,
+     "2011": 0.362,
+     "2012": -0.059,
+     "2013": -0.094,
+     "2014": 0.02,
+     "2015": 0.052,
+     "2016": 0.219,
+     "2017": 0.059,
+     "2018": -0.28,
+     "2019": -0.221,
+     "2020": -0.016,
+     "2021": 0.182,
+     "2022": 0.4,
      "2023": 0.228,
      "2024": -0.304,
      "2025": -0.06
@@ -2238,7 +2805,7 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.084,
+   "edge_vs_baseline_r": -0.004,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -2274,7 +2841,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.334
+   "validation_edge_vs_baseline_r": 0.334,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 560,
+     "dev_expectancy_r": -0.021,
+     "validation_expectancy_r": -0.233
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0026",
@@ -2298,33 +2874,46 @@
    "proposed_on": "2026-12-18",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 371,
-    "win_rate": 0.391,
-    "expectancy_r": 0.074,
-    "profit_factor": 1.145,
-    "total_r": 27.6,
-    "max_drawdown_pct": -15.93,
-    "avg_holding_sessions": 11.5,
+    "trades": 1821,
+    "win_rate": 0.367,
+    "expectancy_r": 0.02,
+    "profit_factor": 1.04,
+    "total_r": 36.21,
+    "max_drawdown_pct": -24.53,
+    "avg_holding_sessions": 11.6,
     "exit_reasons": {
-     "signal": 104,
-     "target": 85,
-     "time": 72,
-     "stop": 96,
-     "stop (gap)": 14
+     "signal": 554,
+     "stop": 474,
+     "target": 369,
+     "time": 377,
+     "stop (gap)": 47
     },
     "with_limits": {
      "slots": 4,
-     "trades": 194,
-     "expectancy_r": 0.094,
-     "total_return_pct": 9.11,
-     "max_drawdown_pct": -10.19,
-     "signals_skipped": 182
+     "trades": 951,
+     "expectancy_r": 0.007,
+     "total_return_pct": 1.64,
+     "max_drawdown_pct": -18.54,
+     "signals_skipped": 875
     },
-    "top3_profit_share": 0.474,
+    "top3_profit_share": 0.48,
     "expectancy_by_year": {
-     "2022": 0.11,
+     "2009": 0.162,
+     "2010": 0.057,
+     "2011": -0.779,
+     "2012": -0.051,
+     "2013": -0.129,
+     "2014": 0.194,
+     "2015": -0.216,
+     "2016": 0.05,
+     "2017": 0.101,
+     "2018": 0.027,
+     "2019": -0.207,
+     "2020": 0.218,
+     "2021": 0.061,
+     "2022": -0.112,
      "2023": 0.234,
-     "2024": -0.037,
+     "2024": -0.032,
      "2025": -0.054
     },
     "symbols_traded": 20,
@@ -2340,7 +2929,7 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": 0.011,
+   "edge_vs_baseline_r": -0.006,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -2376,7 +2965,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.111
+   "validation_edge_vs_baseline_r": 0.111,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 371,
+     "dev_expectancy_r": 0.074,
+     "validation_expectancy_r": -0.456
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0027",
@@ -2401,31 +2999,44 @@
    "proposed_on": "2026-12-18",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 359,
-    "win_rate": 0.446,
-    "expectancy_r": -0.019,
-    "profit_factor": 0.951,
-    "total_r": -6.94,
-    "max_drawdown_pct": -14.57,
-    "avg_holding_sessions": 11.0,
+    "trades": 1725,
+    "win_rate": 0.477,
+    "expectancy_r": 0.039,
+    "profit_factor": 1.107,
+    "total_r": 67.45,
+    "max_drawdown_pct": -19.59,
+    "avg_holding_sessions": 11.8,
     "exit_reasons": {
-     "signal": 109,
-     "stop": 80,
-     "time": 137,
-     "stop (gap)": 8,
-     "target": 25
+     "stop": 362,
+     "time": 802,
+     "target": 156,
+     "signal": 367,
+     "stop (gap)": 38
     },
     "with_limits": {
      "slots": 4,
-     "trades": 203,
-     "expectancy_r": -0.014,
-     "total_return_pct": -1.63,
+     "trades": 920,
+     "expectancy_r": 0.011,
+     "total_return_pct": 4.09,
      "max_drawdown_pct": -10.68,
-     "signals_skipped": 158
+     "signals_skipped": 807
     },
-    "top3_profit_share": 0.693,
+    "top3_profit_share": 0.531,
     "expectancy_by_year": {
-     "2022": -0.155,
+     "2009": 0.163,
+     "2010": 0.048,
+     "2011": -0.551,
+     "2012": -0.014,
+     "2013": 0.005,
+     "2014": 0.189,
+     "2015": -0.015,
+     "2016": -0.012,
+     "2017": 0.154,
+     "2018": 0.092,
+     "2019": -0.101,
+     "2020": 0.237,
+     "2021": 0.021,
+     "2022": -0.232,
      "2023": 0.114,
      "2024": -0.097,
      "2025": -0.044
@@ -2441,7 +3052,7 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.082,
+   "edge_vs_baseline_r": 0.013,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -2478,7 +3089,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.164
+   "validation_edge_vs_baseline_r": 0.164,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 359,
+     "dev_expectancy_r": -0.019,
+     "validation_expectancy_r": -0.403
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0028",
@@ -2502,38 +3122,51 @@
    "proposed_on": "2026-12-18",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 12,
-    "win_rate": 0.5,
-    "expectancy_r": 0.078,
-    "profit_factor": 1.229,
-    "total_r": 0.93,
-    "max_drawdown_pct": -0.85,
-    "avg_holding_sessions": 7.8,
+    "trades": 68,
+    "win_rate": 0.574,
+    "expectancy_r": 0.117,
+    "profit_factor": 1.336,
+    "total_r": 7.94,
+    "max_drawdown_pct": -2.04,
+    "avg_holding_sessions": 7.2,
     "exit_reasons": {
-     "stop": 3,
-     "signal": 6,
-     "time": 3
+     "signal": 34,
+     "time": 16,
+     "stop": 16,
+     "stop (gap)": 1,
+     "target": 1
     },
     "with_limits": {
      "slots": 4,
-     "trades": 12,
-     "expectancy_r": 0.078,
-     "total_return_pct": 0.46,
-     "max_drawdown_pct": -0.85,
-     "signals_skipped": 0
+     "trades": 67,
+     "expectancy_r": 0.106,
+     "total_return_pct": 3.54,
+     "max_drawdown_pct": -2.04,
+     "signals_skipped": 1
     },
-    "top3_profit_share": 0.785,
+    "top3_profit_share": 0.611,
     "expectancy_by_year": {
-     "2022": -1.126,
+     "2009": 0.484,
+     "2010": -0.059,
+     "2011": -0.401,
+     "2013": -1.093,
+     "2014": 0.354,
+     "2016": -1.099,
+     "2017": 0.514,
+     "2018": -0.176,
+     "2019": 0.156,
+     "2020": 0.651,
+     "2021": -0.148,
+     "2022": -0.066,
      "2023": 0.632,
      "2024": 0.234,
      "2025": -0.62
     },
-    "symbols_traded": 9,
+    "symbols_traded": 19,
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": 0.015,
+   "edge_vs_baseline_r": 0.091,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -2565,7 +3198,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.102
+   "validation_edge_vs_baseline_r": 0.102,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 12,
+     "dev_expectancy_r": 0.078,
+     "validation_expectancy_r": -0.465
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0029",
@@ -2589,31 +3231,44 @@
    "proposed_on": "2026-12-18",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 424,
-    "win_rate": 0.328,
-    "expectancy_r": -0.069,
-    "profit_factor": 0.853,
-    "total_r": -29.06,
-    "max_drawdown_pct": -21.57,
-    "avg_holding_sessions": 9.0,
+    "trades": 1725,
+    "win_rate": 0.356,
+    "expectancy_r": -0.005,
+    "profit_factor": 0.989,
+    "total_r": -8.06,
+    "max_drawdown_pct": -26.4,
+    "avg_holding_sessions": 9.5,
     "exit_reasons": {
-     "signal": 218,
-     "time": 86,
-     "stop": 75,
-     "stop (gap)": 11,
-     "target": 34
+     "stop": 289,
+     "signal": 840,
+     "time": 424,
+     "target": 142,
+     "stop (gap)": 30
     },
     "with_limits": {
      "slots": 4,
-     "trades": 246,
-     "expectancy_r": -0.074,
-     "total_return_pct": -9.03,
-     "max_drawdown_pct": -12.0,
-     "signals_skipped": 178
+     "trades": 1079,
+     "expectancy_r": -0.01,
+     "total_return_pct": -6.71,
+     "max_drawdown_pct": -20.19,
+     "signals_skipped": 646
     },
-    "top3_profit_share": 0.55,
+    "top3_profit_share": 0.643,
     "expectancy_by_year": {
-     "2022": -0.198,
+     "2009": -0.098,
+     "2010": 0.022,
+     "2011": -0.523,
+     "2012": -0.09,
+     "2013": 0.03,
+     "2014": 0.271,
+     "2015": -0.218,
+     "2016": -0.102,
+     "2017": 0.122,
+     "2018": 0.179,
+     "2019": -0.202,
+     "2020": 0.11,
+     "2021": 0.049,
+     "2022": -0.232,
      "2023": 0.066,
      "2024": -0.143,
      "2025": -0.181
@@ -2627,7 +3282,7 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.132,
+   "edge_vs_baseline_r": -0.031,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -2664,7 +3319,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.258
+   "validation_edge_vs_baseline_r": 0.258,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 424,
+     "dev_expectancy_r": -0.069,
+     "validation_expectancy_r": -0.309
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0030",
@@ -2689,31 +3353,44 @@
    "proposed_on": "2026-12-18",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 173,
-    "win_rate": 0.422,
-    "expectancy_r": -0.078,
-    "profit_factor": 0.86,
-    "total_r": -13.46,
-    "max_drawdown_pct": -10.54,
-    "avg_holding_sessions": 11.0,
+    "trades": 726,
+    "win_rate": 0.424,
+    "expectancy_r": 0.0,
+    "profit_factor": 1.001,
+    "total_r": 0.32,
+    "max_drawdown_pct": -16.37,
+    "avg_holding_sessions": 11.4,
     "exit_reasons": {
-     "stop": 66,
-     "time": 65,
-     "stop (gap)": 9,
-     "signal": 16,
-     "target": 17
+     "stop": 255,
+     "time": 288,
+     "target": 67,
+     "signal": 95,
+     "stop (gap)": 21
     },
     "with_limits": {
      "slots": 4,
-     "trades": 125,
-     "expectancy_r": -0.137,
-     "total_return_pct": -8.4,
-     "max_drawdown_pct": -10.14,
-     "signals_skipped": 48
+     "trades": 533,
+     "expectancy_r": -0.024,
+     "total_return_pct": -6.95,
+     "max_drawdown_pct": -14.01,
+     "signals_skipped": 193
     },
-    "top3_profit_share": 0.629,
+    "top3_profit_share": 0.628,
     "expectancy_by_year": {
-     "2022": -0.588,
+     "2009": 0.005,
+     "2010": -0.101,
+     "2011": -1.111,
+     "2012": -0.031,
+     "2013": 0.034,
+     "2014": 0.508,
+     "2015": -0.319,
+     "2016": -0.373,
+     "2017": -0.054,
+     "2018": 0.14,
+     "2019": 0.191,
+     "2020": 0.125,
+     "2021": 0.094,
+     "2022": -0.464,
      "2023": 0.165,
      "2024": -0.135,
      "2025": -0.198
@@ -2724,7 +3401,7 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.141,
+   "edge_vs_baseline_r": -0.026,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -2759,7 +3436,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.057
+   "validation_edge_vs_baseline_r": 0.057,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 173,
+     "dev_expectancy_r": -0.078,
+     "validation_expectancy_r": -0.51
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0031",
@@ -2784,31 +3470,44 @@
    "proposed_on": "2026-12-18",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 263,
-    "win_rate": 0.57,
-    "expectancy_r": -0.011,
-    "profit_factor": 0.965,
-    "total_r": -2.98,
-    "max_drawdown_pct": -6.36,
-    "avg_holding_sessions": 7.1,
+    "trades": 1068,
+    "win_rate": 0.614,
+    "expectancy_r": 0.047,
+    "profit_factor": 1.149,
+    "total_r": 49.66,
+    "max_drawdown_pct": -10.06,
+    "avg_holding_sessions": 6.7,
     "exit_reasons": {
-     "stop": 55,
-     "signal": 151,
-     "time": 52,
-     "stop (gap)": 4,
-     "target": 1
+     "stop (gap)": 19,
+     "signal": 659,
+     "stop": 229,
+     "time": 157,
+     "target": 4
     },
     "with_limits": {
      "slots": 4,
-     "trades": 186,
-     "expectancy_r": -0.077,
-     "total_return_pct": -7.06,
-     "max_drawdown_pct": -7.7,
-     "signals_skipped": 77
+     "trades": 787,
+     "expectancy_r": -0.012,
+     "total_return_pct": -5.12,
+     "max_drawdown_pct": -13.93,
+     "signals_skipped": 281
     },
-    "top3_profit_share": 0.691,
+    "top3_profit_share": 0.454,
     "expectancy_by_year": {
-     "2022": -0.077,
+     "2009": 0.36,
+     "2010": 0.046,
+     "2011": -0.269,
+     "2012": 0.226,
+     "2013": -0.091,
+     "2014": 0.159,
+     "2015": 0.205,
+     "2016": -0.279,
+     "2017": 0.164,
+     "2018": -0.16,
+     "2019": -0.088,
+     "2020": 0.051,
+     "2021": 0.163,
+     "2022": -0.05,
      "2023": -0.023,
      "2024": -0.015,
      "2025": 0.065
@@ -2819,7 +3518,7 @@
     ],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.074,
+   "edge_vs_baseline_r": 0.021,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -2854,7 +3553,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.197
+   "validation_edge_vs_baseline_r": 0.197,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 263,
+     "dev_expectancy_r": -0.011,
+     "validation_expectancy_r": -0.37
+    }
+   ],
+   "data_from": "2007-12-04"
   },
   {
    "id": "T0032",
@@ -2877,39 +3585,53 @@
    "proposed_on": "2026-12-18",
    "dev_end": "2025-12-09",
    "dev": {
-    "trades": 43,
-    "win_rate": 0.233,
-    "expectancy_r": -0.163,
-    "profit_factor": 0.676,
-    "total_r": -7.0,
+    "trades": 192,
+    "win_rate": 0.375,
+    "expectancy_r": 0.164,
+    "profit_factor": 1.459,
+    "total_r": 31.46,
     "max_drawdown_pct": -6.08,
-    "avg_holding_sessions": 9.7,
+    "avg_holding_sessions": 9.8,
     "exit_reasons": {
-     "signal": 27,
-     "time": 4,
-     "target": 6,
-     "stop": 6
+     "signal": 111,
+     "target": 38,
+     "time": 25,
+     "stop": 16,
+     "stop (gap)": 2
     },
     "with_limits": {
      "slots": 4,
-     "trades": 42,
-     "expectancy_r": -0.193,
-     "total_return_pct": -4.02,
+     "trades": 186,
+     "expectancy_r": 0.15,
+     "total_return_pct": 14.61,
      "max_drawdown_pct": -6.08,
-     "signals_skipped": 1
+     "signals_skipped": 6
     },
-    "top3_profit_share": 0.61,
+    "top3_profit_share": 0.508,
     "expectancy_by_year": {
-     "2022": 0.011,
+     "2009": 0.427,
+     "2010": 0.094,
+     "2011": -0.366,
+     "2012": -0.162,
+     "2013": 0.895,
+     "2014": 0.578,
+     "2015": -0.103,
+     "2016": -0.567,
+     "2017": 0.155,
+     "2018": 0.507,
+     "2019": 0.183,
+     "2020": 0.278,
+     "2021": 0.497,
+     "2022": -0.079,
      "2023": 0.304,
      "2024": -0.614,
      "2025": -0.465
     },
-    "symbols_traded": 18,
+    "symbols_traded": 20,
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "edge_vs_baseline_r": -0.226,
+   "edge_vs_baseline_r": 0.138,
    "status": "tested",
    "frozen_at": null,
    "paper": null,
@@ -2942,7 +3664,16 @@
     "open_trades": [],
     "signals_on_last_candle": []
    },
-   "validation_edge_vs_baseline_r": 0.137
+   "validation_edge_vs_baseline_r": 0.137,
+   "earlier_history": [
+    {
+     "data_from": null,
+     "dev_trades": 43,
+     "dev_expectancy_r": -0.163,
+     "validation_expectancy_r": -0.43
+    }
+   ],
+   "data_from": "2007-12-04"
   }
  ],
  "scorecard": {

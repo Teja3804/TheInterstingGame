@@ -1,0 +1,521 @@
+{
+ "run_at": "2026-12-18T2334Z",
+ "data_first_candle": "2007-12-04",
+ "data_last_candle": "2026-12-18",
+ "baseline_dev": {
+  "trades": 2044,
+  "win_rate": 0.423,
+  "expectancy_r": 0.026,
+  "profit_factor": 1.049,
+  "total_r": 53.84,
+  "max_drawdown_pct": -35.53,
+  "avg_holding_sessions": 13.0,
+  "exit_reasons": {
+   "stop (gap)": 84,
+   "signal": 314,
+   "target": 426,
+   "stop": 730,
+   "time": 490
+  },
+  "with_limits": {
+   "slots": 4,
+   "trades": 1113,
+   "expectancy_r": 0.038,
+   "total_return_pct": 20.98,
+   "max_drawdown_pct": -24.35,
+   "signals_skipped": 935
+  },
+  "top3_profit_share": 0.364,
+  "expectancy_by_year": {
+   "2009": 0.261,
+   "2010": 0.038,
+   "2011": -0.282,
+   "2012": -0.003,
+   "2013": 0.076,
+   "2014": 0.33,
+   "2015": -0.285,
+   "2016": -0.3,
+   "2017": 0.003,
+   "2018": 0.172,
+   "2019": -0.079,
+   "2020": 0.094,
+   "2021": 0.14,
+   "2022": -0.214,
+   "2023": 0.304,
+   "2024": -0.001,
+   "2025": -0.077
+  },
+  "symbols_traded": 20,
+  "open_trades": [
+   "AXISBANK.NS",
+   "HCLTECH.NS",
+   "HDFCBANK.NS",
+   "INFY.NS",
+   "KOTAKBANK.NS",
+   "MARUTI.NS",
+   "SUNPHARMA.NS",
+   "TCS.NS"
+  ],
+  "signals_on_last_candle": []
+ },
+ "baseline_validation": {
+  "trades": 43,
+  "win_rate": 0.209,
+  "expectancy_r": -0.567,
+  "profit_factor": 0.306,
+  "total_r": -24.38,
+  "max_drawdown_pct": -11.54,
+  "avg_holding_sessions": 10.4,
+  "exit_reasons": {
+   "signal": 4,
+   "stop": 23,
+   "target": 4,
+   "time": 7,
+   "stop (gap)": 5
+  },
+  "with_limits": {
+   "slots": 4,
+   "trades": 33,
+   "expectancy_r": -0.554,
+   "total_return_pct": -8.79,
+   "max_drawdown_pct": -9.24,
+   "signals_skipped": 10
+  },
+  "top3_profit_share": 1.0,
+  "expectancy_by_year": {
+   "2026": -0.567
+  },
+  "symbols_traded": 15,
+  "open_trades": [
+   "AXISBANK.NS",
+   "SBIN.NS"
+  ],
+  "signals_on_last_candle": []
+ },
+ "retested": [
+  "T0001",
+  "T0002",
+  "T0003",
+  "T0004",
+  "T0005",
+  "T0012",
+  "T0013",
+  "T0014",
+  "T0015",
+  "T0016",
+  "T0017",
+  "T0018",
+  "T0019",
+  "T0020",
+  "T0021",
+  "T0022",
+  "T0023",
+  "T0024",
+  "T0025",
+  "T0026",
+  "T0027",
+  "T0028",
+  "T0029",
+  "T0030",
+  "T0031",
+  "T0032"
+ ],
+ "gate": [
+  {
+   "id": "T0001",
+   "key": "breakout(enter=20,leave=10)|regime=bullish_only|min_score=50",
+   "trades": 1514,
+   "mean_r": 0.0277,
+   "lower_bound_r": -0.067,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.067R)",
+    "best three stocks under 50% of profit (0.517)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0002",
+   "key": "dip_in_uptrend(enter_below=10,exit_window=5)|regime=not_bearish|min_score=40",
+   "trades": 1698,
+   "mean_r": -0.05,
+   "lower_bound_r": -0.0937,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.094R)",
+    "beats the current model on development by at least 0R (-0.065)",
+    "best three stocks under 50% of profit (0.918)",
+    "at least 50% of years positive (22%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0003",
+   "key": "breakout(enter=55,leave=20)|regime=not_bearish|min_score=50",
+   "trades": 1270,
+   "mean_r": -0.0017,
+   "lower_bound_r": -0.1057,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.106R)",
+    "beats the current model on development by at least 0R (-0.016)",
+    "beats the current model on validation by at least 0R (-0.198)",
+    "best three stocks under 50% of profit (0.549)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0004",
+   "key": "dip_in_uptrend(enter_below=20,exit_window=10)|regime=bullish_only|min_score=60",
+   "trades": 1377,
+   "mean_r": -0.0438,
+   "lower_bound_r": -0.0972,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.097R)",
+    "beats the current model on development by at least 0R (-0.066)",
+    "best three stocks under 50% of profit (1.0)",
+    "at least 50% of years positive (33%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0005",
+   "key": "dip_in_uptrend(enter_below=10,exit_window=5)|regime=not_bearish|min_score=-",
+   "trades": 2322,
+   "mean_r": -0.04,
+   "lower_bound_r": -0.0774,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.077R)",
+    "beats the current model on development by at least 0R (-0.058)",
+    "best three stocks under 50% of profit (0.709)",
+    "at least 50% of years positive (22%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0012",
+   "key": "volatility_squeeze(lookback=100,squeeze_pct=0.1,window=20)|regime=bullish_only|min_score=50|exec=max_holding_sessions=21,stop_atr_multiple=2,target_r_multiple=2",
+   "trades": 614,
+   "mean_r": 0.0261,
+   "lower_bound_r": -0.1142,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.114R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0013",
+   "key": "momentum_rank(enter_rank=0.8,exit_rank=0.3,lookback=40)|regime=bullish_only|min_score=-|exec=max_holding_sessions=15,stop_atr_multiple=2,target_r_multiple=2",
+   "trades": 1345,
+   "mean_r": -0.0168,
+   "lower_bound_r": -0.1094,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.109R)",
+    "beats the current model on development by at least 0R (-0.041)",
+    "best three stocks under 50% of profit (0.648)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0014",
+   "key": "rsi_reversion(enter_below=25,exit_above=60,period=7)|regime=bullish_only|min_score=-|exec=max_holding_sessions=10,stop_atr_multiple=2,target_r_multiple=2",
+   "trades": 458,
+   "mean_r": 0.0914,
+   "lower_bound_r": -0.0323,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.032R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0015",
+   "key": "momentum_rank(enter_rank=0.8,exit_rank=0.4,lookback=63)|regime=not_bearish|min_score=-|exec=max_holding_sessions=20,stop_atr_multiple=2,target_r_multiple=2",
+   "trades": 1293,
+   "mean_r": -0.0331,
+   "lower_bound_r": -0.1324,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.132R)",
+    "beats the current model on development by at least 0R (-0.051)",
+    "best three stocks under 50% of profit (0.682)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0016",
+   "key": "relative_strength(enter_above=6,exit_below=-2,lookback=40)|regime=not_bearish|min_score=-|exec=max_holding_sessions=15,stop_atr_multiple=2.5,target_r_multiple=2",
+   "trades": 1648,
+   "mean_r": -0.0049,
+   "lower_bound_r": -0.0757,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.076R)",
+    "beats the current model on development by at least 0R (-0.022)",
+    "best three stocks under 50% of profit (0.692)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0017",
+   "key": "nr_breakout(n=5,trend_window=50)|regime=not_bearish|min_score=-|exec=max_holding_sessions=12,stop_atr_multiple=2,target_r_multiple=2.5",
+   "trades": 2012,
+   "mean_r": -0.0056,
+   "lower_bound_r": -0.075,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.075R)",
+    "beats the current model on development by at least 0R (-0.026)",
+    "best three stocks under 50% of profit (0.766)",
+    "at least 50% of years positive (33%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0018",
+   "key": "relative_strength(enter_above=5,exit_below=0,lookback=63)|regime=bullish_only|min_score=-|exec=max_holding_sessions=15,stop_atr_multiple=2,target_r_multiple=2",
+   "trades": 1857,
+   "mean_r": -0.0087,
+   "lower_bound_r": -0.0847,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.085R)",
+    "beats the current model on development by at least 0R (-0.033)",
+    "best three stocks under 50% of profit (0.678)",
+    "at least 50% of years positive (33%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0019",
+   "key": "volatility_squeeze(lookback=60,squeeze_pct=0.1,window=20)|regime=not_bearish|min_score=-|exec=max_holding_sessions=15,stop_atr_multiple=2,target_r_multiple=2",
+   "trades": 801,
+   "mean_r": -0.0136,
+   "lower_bound_r": -0.1278,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.128R)",
+    "beats the current model on development by at least 0R (-0.033)",
+    "beats the current model on validation by at least 0R (-0.024)",
+    "best three stocks under 50% of profit (0.563)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0020",
+   "key": "rsi_reversion(enter_below=10,exit_above=60,period=2)|regime=bullish_only|min_score=-|exec=max_holding_sessions=10,stop_atr_multiple=2,target_r_multiple=2",
+   "trades": 2032,
+   "mean_r": -0.0418,
+   "lower_bound_r": -0.0823,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.082R)",
+    "beats the current model on development by at least 0R (-0.061)",
+    "best three stocks under 50% of profit (0.737)",
+    "at least 50% of years positive (28%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0021",
+   "key": "relative_strength(enter_above=5,exit_below=0,lookback=63)|regime=bullish_only|min_score=50|exec=max_holding_sessions=20,stop_atr_multiple=2,target_r_multiple=2",
+   "trades": 1579,
+   "mean_r": 0.0076,
+   "lower_bound_r": -0.0813,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.081R)",
+    "beats the current model on development by at least 0R (-0.011)",
+    "best three stocks under 50% of profit (0.715)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0022",
+   "key": "volatility_squeeze(lookback=126,squeeze_pct=0.15,window=20)|regime=not_bearish|min_score=45|exec=max_holding_sessions=15,stop_atr_multiple=2.5,target_r_multiple=2.5",
+   "trades": 877,
+   "mean_r": 0.0497,
+   "lower_bound_r": -0.0475,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.047R)",
+    "best three stocks under 50% of profit (0.563)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0023",
+   "key": "momentum_rank(enter_rank=0.75,exit_rank=0.4,lookback=63)|regime=bullish_only|min_score=55|exec=max_holding_sessions=21,stop_atr_multiple=2,target_r_multiple=2",
+   "trades": 1207,
+   "mean_r": -0.024,
+   "lower_bound_r": -0.1304,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.130R)",
+    "beats the current model on development by at least 0R (-0.044)",
+    "best three stocks under 50% of profit (0.694)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0024",
+   "key": "sector_rotation(exit_share=0.5,lookback=63,top_share=0.3)|regime=not_bearish|min_score=-|exec=max_holding_sessions=15,stop_atr_multiple=2.5,target_r_multiple=2",
+   "trades": 2051,
+   "mean_r": 0.023,
+   "lower_bound_r": -0.0387,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.039R)",
+    "best three stocks under 50% of profit (0.507)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0025",
+   "key": "turn_of_month(days_before=3)|regime=bullish_only|min_score=-|exec=max_holding_sessions=5,stop_atr_multiple=2,target_r_multiple=2",
+   "trades": 2398,
+   "mean_r": 0.0156,
+   "lower_bound_r": -0.0312,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.031R)",
+    "beats the current model on development by at least 0R (-0.004)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0026",
+   "key": "nr_breakout(n=5,trend_window=50)|regime=not_bearish|min_score=-|exec=max_holding_sessions=21,stop_atr_multiple=2,target_r_multiple=2",
+   "trades": 1856,
+   "mean_r": 0.0135,
+   "lower_bound_r": -0.0666,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.067R)",
+    "beats the current model on development by at least 0R (-0.006)",
+    "best three stocks under 50% of profit (0.503)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0027",
+   "key": "sector_rotation(exit_share=0.5,lookback=63,top_share=0.3)|regime=bullish_only|min_score=-|exec=max_holding_sessions=15,stop_atr_multiple=2.5,target_r_multiple=2",
+   "trades": 1762,
+   "mean_r": 0.0301,
+   "lower_bound_r": -0.0368,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.037R)",
+    "best three stocks under 50% of profit (0.552)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0028",
+   "key": "bollinger_reversion(num_std=2,window=20)|regime=bullish_only|min_score=50|exec=max_holding_sessions=10,stop_atr_multiple=2,target_r_multiple=2",
+   "trades": 69,
+   "mean_r": 0.1083,
+   "lower_bound_r": -0.2187,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "at least 100 closed trades (has 69)",
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.219R)",
+    "best three stocks under 50% of profit (0.626)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0029",
+   "key": "near_high(exit_window=20,within_pct=3)|regime=not_bearish|min_score=55|exec=max_holding_sessions=15,stop_atr_multiple=2,target_r_multiple=2.5",
+   "trades": 1769,
+   "mean_r": -0.0124,
+   "lower_bound_r": -0.0873,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.087R)",
+    "beats the current model on development by at least 0R (-0.031)",
+    "best three stocks under 50% of profit (0.696)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0030",
+   "key": "volume_breakout(enter=20,leave=10,volume_multiple=1.8)|regime=bullish_only|min_score=50|exec=max_holding_sessions=15,stop_atr_multiple=2,target_r_multiple=2.5",
+   "trades": 738,
+   "mean_r": -0.007,
+   "lower_bound_r": -0.1374,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.137R)",
+    "beats the current model on development by at least 0R (-0.026)",
+    "best three stocks under 50% of profit (0.736)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0031",
+   "key": "rsi_reversion(enter_below=25,exit_above=55,period=5)|regime=bullish_only|min_score=-|exec=max_holding_sessions=10,stop_atr_multiple=2,target_r_multiple=2",
+   "trades": 1093,
+   "mean_r": 0.0376,
+   "lower_bound_r": -0.0323,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.032R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0032",
+   "key": "sma_trend(window=30)|regime=bullish_only|min_score=70|exec=max_holding_sessions=21,stop_atr_multiple=2,target_r_multiple=2",
+   "trades": 195,
+   "mean_r": 0.1547,
+   "lower_bound_r": -0.0767,
+   "z": 2.955,
+   "trials": 32,
+   "failed": [
+    "edge bar for 32 ideas tried: mean R - 2.96 x standard error above 0 (lower bound -0.077R)"
+   ],
+   "result": "screened out"
+  }
+ ],
+ "trials_total": 32
+}
