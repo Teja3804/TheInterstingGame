@@ -1552,10 +1552,40 @@
   "D"
  ],
  "trials_total": 32,
- "status": "awaiting judge",
+ "status": "judged",
  "requests": {
   "lab_used": 18,
   "left_before": 49,
   "left_after": 45
+ },
+ "verdict": {
+  "verdict": "**Ruling for 2026-12-18: the gate approved nothing; apply nothing, recommend nothing, retire nothing.**\n\nVerify re-ran every backtest: all reproduce. The bar for 32 ideas tried (z = 2.96) checks out.\n\n**Gate.** All 9 ideas screened out; none waiting, none a copy, so nothing new trades in PAPER. Closest was T0026 (NR breakout): +0.074R development over 371 trades but -0.456R validation over 31 trades, combined lower bound -0.139R (BACKTEST). It is a near-repeat of T0017 (same entry, only holding and target changed; same +0.074R development, BACKTEST): a wasted trial that raises the bar. T0024 and T0027 are one idea with two regime filters (-0.010R and -0.019R development, BACKTEST). Every idea lost on validation (-0.233R to -0.51R, BACKTEST); they only 'beat' the current model there because it was worse (-0.567R, BACKTEST).\n\n**Desk.** The replay is +0.0% in three of four years (BACKTEST) because fill-ins are blocked while the scoring model is losing and nothing is approved. No variant won more than 1 of 4 windows; none is auto-applicable. K1 and K2 break your 5-position minimum, and K2's cash limit of 25% is already the current setting (identical replay, +1.0% average, BACKTEST).\n\n**PAPER.** Only LT.NS, 116 shares at Rs 4,293.43, +Rs 3,041 unrealized; 89.97% cash.",
+  "message": "Nothing passed the gate today: 9 ideas, 32 tried in total, best lower bound -0.139R (BACKTEST). Every idea lost money on validation (-0.233R to -0.51R, BACKTEST). Two were near-repeats of earlier ideas, which only raise the bar. PAPER: one holding, LT.NS 116 shares, +Rs 3,041 (+0.61%); account Rs 50,03,041, 89.97% cash. The desk replay is flat (+0.0% in 3 of 4 years, BACKTEST) because nothing is approved and fill-ins stay blocked while the scoring model loses; the members' 'deploy more cash' changes break your 5-position minimum and none won more than 1 of 4 years. Nothing applied or recommended. Idle cash is deliberate, not a fault.",
+  "apply": null,
+  "recommend": null,
+  "revert": false,
+  "retire": [],
+  "ratings": {
+   "A": {
+    "score": 2,
+    "caught_errors": 0,
+    "fabrications": 0,
+    "note": "Numbers mostly read right (59.4% top-3, -11.18% limited drawdown, 402 trades for T0026, 96% validation concentration for T0029). Errors: wrote Nifty +1.1% for the -1.1% window; called T0025's -0.233R validation expectancy an edge (edge was +0.334R) and T0027's +0.164R validation edge negative; said T0026 was the only idea beating the current model in both periods (T0028 did too). Proposed a near-repeat of T0017. K1 breaks the 5-position minimum and cutting to 3 positions raises concentration rather than reducing it."
+   },
+   "C": {
+    "score": 3,
+    "caught_errors": 1,
+    "fabrications": 0,
+    "note": "Review read expectancy correctly in both periods, flagged T0026's 100% validation concentration and T0028's 1 validation trade, and caught that K1 and K2 break the 5-position rule. But its own proposal diagnosed the cash as a knob problem: max_cash_pct is already 25 (K2 changed nothing) and the cause is the risk desk blocking fill-ins; it proposed min_positions 2 against your rule. Said T0026 had the only positive development edge (T0028 too). T0027 duplicates A's T0024."
+   },
+   "D": {
+    "score": 2,
+    "caught_errors": 0,
+    "fabrications": 0,
+    "note": "Proposal only (review HTTP 429). Desk note numbers right (89.97% cash, 0.0% in 3 of 4 years, V4 +10.1%), though it labelled the Dec 2023-Dec 2024 window '2023'. Its rule change was invalid (max_positions 4 below the minimum of 5) and its call for 'more aggressive deployment' ignores why fill-ins are blocked. Ideas were reasonable but all lost on validation."
+   }
+  },
+  "bench": [],
+  "unbench": []
  }
 }

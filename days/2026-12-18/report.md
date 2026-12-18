@@ -6,7 +6,9 @@ Latest candle: 2026-12-18 · Nifty 50 regime: Bullish · ideas tried in total: 3
 
 ## Desk review of the paper account
 
-**Judge's message:** _awaiting the judge._
+**Judge's message:** Nothing passed the gate today: 9 ideas, 32 tried in total, best lower bound -0.139R (BACKTEST). Every idea lost money on validation (-0.233R to -0.51R, BACKTEST). Two were near-repeats of earlier ideas, which only raise the bar. PAPER: one holding, LT.NS 116 shares, +Rs 3,041 (+0.61%); account Rs 50,03,041, 89.97% cash. The desk replay is flat (+0.0% in 3 of 4 years, BACKTEST) because nothing is approved and fill-ins stay blocked while the scoring model loses; the members' 'deploy more cash' changes break your 5-position minimum and none won more than 1 of 4 years. Nothing applied or recommended. Idle cash is deliberate, not a fault.
+
+Rule change applied to the paper account: none.
 
 Computed by the code (BACKTEST replays of the paper rules, one-year windows, newest first):
 
@@ -88,4 +90,16 @@ Free OpenRouter requests: the lab used 18 today; 45 of the day's allowance left 
 
 ## Judge's verdict
 
-_Awaiting the judge._
+**Ruling for 2026-12-18: the gate approved nothing; apply nothing, recommend nothing, retire nothing.**
+
+Verify re-ran every backtest: all reproduce. The bar for 32 ideas tried (z = 2.96) checks out.
+
+**Gate.** All 9 ideas screened out; none waiting, none a copy, so nothing new trades in PAPER. Closest was T0026 (NR breakout): +0.074R development over 371 trades but -0.456R validation over 31 trades, combined lower bound -0.139R (BACKTEST). It is a near-repeat of T0017 (same entry, only holding and target changed; same +0.074R development, BACKTEST): a wasted trial that raises the bar. T0024 and T0027 are one idea with two regime filters (-0.010R and -0.019R development, BACKTEST). Every idea lost on validation (-0.233R to -0.51R, BACKTEST); they only 'beat' the current model there because it was worse (-0.567R, BACKTEST).
+
+**Desk.** The replay is +0.0% in three of four years (BACKTEST) because fill-ins are blocked while the scoring model is losing and nothing is approved. No variant won more than 1 of 4 windows; none is auto-applicable. K1 and K2 break your 5-position minimum, and K2's cash limit of 25% is already the current setting (identical replay, +1.0% average, BACKTEST).
+
+**PAPER.** Only LT.NS, 116 shares at Rs 4,293.43, +Rs 3,041 unrealized; 89.97% cash.
+
+Promoted to PAPER: none · Retired: none
+
+Members (revealed): A = openrouter/nvidia/nemotron-3.5-lightning:free, B = openrouter/z-ai/glm-5.3:free, C = openrouter/nvidia/nemotron-3-ultra-550b-a55b:free, D = openrouter/google/gemma-4-26b-a4b-it:free

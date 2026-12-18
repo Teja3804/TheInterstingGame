@@ -2947,11 +2947,11 @@
  ],
  "scorecard": {
   "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
-   "councils": 3.0,
-   "score_total": 7.0,
+   "councils": 4.0,
+   "score_total": 10.0,
    "fabrications": 0.0,
-   "caught_errors": 2.0,
-   "average_score": 2.33
+   "caught_errors": 3.0,
+   "average_score": 2.5
   },
   "openrouter/nvidia/nemotron-3.5-super-vl:free": {
    "councils": 3.0,
@@ -2968,15 +2968,15 @@
    "average_score": 4.0
   },
   "openrouter/nvidia/nemotron-3.5-lightning:free": {
-   "councils": 2.0,
-   "score_total": 5.0,
+   "councils": 3.0,
+   "score_total": 7.0,
    "fabrications": 1.0,
    "caught_errors": 1.0,
-   "average_score": 2.5
+   "average_score": 2.33
   },
   "openrouter/google/gemma-4-26b-a4b-it:free": {
-   "councils": 1.0,
-   "score_total": 2.0,
+   "councils": 2.0,
+   "score_total": 4.0,
    "fabrications": 0.0,
    "caught_errors": 0.0,
    "average_score": 2.0
@@ -2992,8 +2992,8 @@
  ],
  "rules": {},
  "message": {
-  "day": "2026-12-17",
-  "text": "Nothing passed the gate today: 12 ideas, 23 tried in total, best lower bound -0.103R (BACKTEST). The RSI-7 reversion looked good on development (+0.14R, BACKTEST) and fell apart on validation (-0.554R over 16 trades, BACKTEST): chance, not edge. PAPER: one leftover holding, LT.NS 116 shares at Rs 4,293.43, -Rs 996; 90.05% cash. The account now waits for approved strategies, so the desk replay is flat (+0.0% in 3 of 4 years, BACKTEST) and no rule change can be judged on it. Nothing applied or recommended. Idle cash is the price of not trading unproven rules.",
+  "day": "2026-12-18",
+  "text": "Nothing passed the gate today: 9 ideas, 32 tried in total, best lower bound -0.139R (BACKTEST). Every idea lost money on validation (-0.233R to -0.51R, BACKTEST). Two were near-repeats of earlier ideas, which only raise the bar. PAPER: one holding, LT.NS 116 shares, +Rs 3,041 (+0.61%); account Rs 50,03,041, 89.97% cash. The desk replay is flat (+0.0% in 3 of 4 years, BACKTEST) because nothing is approved and fill-ins stay blocked while the scoring model loses; the members' 'deploy more cash' changes break your 5-position minimum and none won more than 1 of 4 years. Nothing applied or recommended. Idle cash is deliberate, not a fault.",
   "recommend": null,
   "applied": null
  },
