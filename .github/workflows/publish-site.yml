@@ -65,8 +65,12 @@ jobs:
 
       - name: Restore the database from the market-data branch
         run: |
+          # A network error stops the run; only a branch GitHub says does not exist starts
+          # empty. Otherwise the save step below would overwrite the real database.
           mkdir -p data
-          if git fetch --depth=1 origin market-data; then
+          state=$(bash .github/scripts/branch-state.sh market-data)
+          if [ "$state" = present ]; then
+            bash .github/scripts/fetch-branch.sh market-data
             git show FETCH_HEAD:market.db > data/market.db
             echo "restored $(du -h data/market.db | cut -f1) database"
           else
@@ -88,7 +92,8 @@ jobs:
         # (only inside the account's limits, checked again by the paper service) and the
         # judge's latest message are shown on the Paper page. No research branch: skipped.
         run: |
-          if git ls-remote --exit-code --heads origin research >/dev/null; then
+          state=$(bash .github/scripts/branch-state.sh research)
+          if [ "$state" = present ]; then
             git clone -q --depth 1 --branch research "https://github.com/${{ github.repository }}" research-state
             (cd backend && python -m app.lab export --state ../research-state --out ../data --repo "${{ github.repository }}")
           else

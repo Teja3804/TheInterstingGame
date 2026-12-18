@@ -6,6 +6,8 @@
     python -m app.lab status --state DIR
     python -m app.lab export --state DIR --out DIR   files the paper account reads (lab-*.json)
     python -m app.lab due    --state DIR             "yes" when the newest candle has no lab day
+    python -m app.lab retest --state DIR             earlier ideas tested again on the history
+                                                     stored now, then the approval gate (no model)
 
 DIR is a checkout of the `research` branch. Results are BACKTEST or PAPER; nothing trades.
 """
@@ -13,6 +15,7 @@ DIR is a checkout of the `research` branch. Results are BACKTEST or PAPER; nothi
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import sys
 from pathlib import Path
@@ -21,9 +24,19 @@ from app.council.clients import OpenRouterAccount, OpenRouterParticipant, load_a
 from app.council.config import load_council_config
 from app.council.protocol import plan_free_seats
 from app.lab.config import load_lab_config
-from app.lab.daily import DAYS_DIR, record_judgement, run_day, verify_day
+from app.lab.daily import (
+    DAYS_DIR,
+    gate_section,
+    record_judgement,
+    retest_on_new_history,
+    run_day,
+    run_gate,
+    verify_day,
+)
 from app.lab.data import load_desk, load_universe
+from app.lab.evaluate import evaluate
 from app.lab.ledger import Ledger, LedgerError
+from app.lab.specs import BASELINE
 
 README = """# Strategy lab results (research branch)
 
@@ -182,6 +195,60 @@ def cmd_due(state: Path) -> int:
     return 0
 
 
+RETESTS_DIR = "retests"
+
+
+def cmd_retest(state: Path) -> int:
+    """Earlier ideas tested on a shorter stored history go through the gate again on the
+    history stored now. Asks no model; the count of ideas tried does not change."""
+    lab = load_lab_config()
+    universe = load_universe(lab.market)
+    ledger = Ledger.load(state)
+    dev_end = lab.periods.development_end
+    validation_end = lab.periods.final_test_start - dt.timedelta(days=1)
+    baseline = evaluate(BASELINE, universe, end=dev_end)
+    baseline_validation = evaluate(BASELINE, universe, after=dev_end, end=validation_end)
+    retested = retest_on_new_history(ledger, universe, lab, baseline, baseline_validation)
+    if not retested:
+        print("Every earlier idea was already tested on the history stored now; nothing to do.")
+        return 0
+    last = universe.last_date()
+    gate = run_gate(ledger, retested, universe, lab, last, baseline, baseline_validation)
+    stamp = dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H%MZ")
+    record = {
+        "run_at": stamp,
+        "data_first_candle": universe.first_date().isoformat(),
+        "data_last_candle": last.isoformat(),
+        "baseline_dev": baseline,
+        "baseline_validation": baseline_validation,
+        "retested": retested,
+        "gate": gate,
+        "trials_total": len(ledger.trials),
+    }
+    folder = state / RETESTS_DIR
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{stamp}.json").write_text(json.dumps(record, indent=1), encoding="utf-8")
+    lines = [
+        f"# Re-test on longer history, {stamp}",
+        "",
+        f"History from {record['data_first_candle']} to {record['data_last_candle']}. "
+        f"Current model on development: {baseline.get('trades')} trades, "
+        f"{baseline.get('expectancy_r')}R average (BACKTEST).",
+        "",
+        *gate_section(record),
+    ]
+    (folder / f"{stamp}.md").write_text("\n".join(lines), encoding="utf-8")
+    ledger.save(state)
+    results: dict[str, int] = {}
+    for entry in gate:
+        results[entry["result"]] = results.get(entry["result"], 0) + 1
+    print(
+        f"Tested again: {len(retested)} idea(s) on history from {record['data_first_candle']}; "
+        f"gate: {results}; {len(ledger.trials)} ideas tried in total."
+    )
+    return 0
+
+
 def cmd_status(state: Path) -> int:
     ledger = Ledger.load(state)
     print(
@@ -200,7 +267,7 @@ def main(argv: list[str] | None = None) -> int:
         prog="python -m app.lab", description="Daily strategy lab (India)."
     )
     sub = parser.add_subparsers(dest="command", required=True)
-    for name in ("daily", "verify", "judge", "status", "export", "due"):
+    for name in ("daily", "verify", "judge", "status", "export", "due", "retest"):
         cmd = sub.add_parser(name)
         cmd.add_argument(
             "--state", required=True, type=Path, help="checkout of the research branch"
@@ -231,6 +298,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_export(state, args.out, args.repo)
         if args.command == "due":
             return cmd_due(state)
+        if args.command == "retest":
+            return cmd_retest(state)
         return cmd_status(state)
     except LedgerError as exc:
         print(f"lab: {exc}", file=sys.stderr)

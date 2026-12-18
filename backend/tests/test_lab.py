@@ -16,7 +16,7 @@ import pytest
 from app.core.backtest import Execution
 from app.council.clients import Reply
 from app.lab.config import LabConfig, load_lab_config
-from app.lab.daily import record_judgement, run_day, verify_day
+from app.lab.daily import record_judgement, retest_on_new_history, run_day, verify_day
 from app.lab.evaluate import Universe, evaluate
 from app.lab.ledger import Ledger, LedgerError
 from app.lab.specs import (
@@ -351,3 +351,75 @@ def test_numbers_written_as_text_are_accepted(lab: LabConfig) -> None:
             },
             lab,
         )
+
+
+def test_earlier_ideas_are_tested_again_once_on_longer_history(
+    tmp_path: Path, lab: LabConfig, universe: Universe
+) -> None:
+    # Day 1 runs on a shorter stored history (the first 120 sessions missing).
+    short = Universe(
+        **{
+            **universe.__dict__,
+            "frames": {s: f.iloc[120:] for s, f in universe.frames.items()},
+        }
+    )
+    a = FakeMember("openrouter/a:free", [idea_json("sma_trend", {"window": 30}), "PROMOTE: none"])
+    b = FakeMember(
+        "openrouter/b:free", [idea_json("breakout", {"enter": 40, "leave": 15}), "PROMOTE: none"]
+    )
+    run_day(tmp_path, "2026-12-15", lab, short, [a, b], [], rng=random.Random(1))
+    ledger = Ledger.load(tmp_path)
+    before = {t["id"]: t["dev"]["trades"] for t in ledger.trials}
+    assert {t["data_from"] for t in ledger.trials} == {short.first_date().isoformat()}
+
+    dev_end = lab.periods.development_end
+    validation_end = lab.periods.final_test_start - dt.timedelta(days=1)
+    baseline = evaluate(BASELINE, universe, end=dev_end)
+    baseline_v = evaluate(BASELINE, universe, after=dev_end, end=validation_end)
+    again = retest_on_new_history(ledger, universe, lab, baseline, baseline_v)
+
+    assert again == ["T0001", "T0002"]
+    assert len(ledger.trials) == 2  # same ideas: the count of ideas tried is unchanged
+    for trial in ledger.trials:
+        assert trial["data_from"] == universe.first_date().isoformat()
+        assert trial["dev"]["trades"] > before[trial["id"]]  # more history, more trades
+        assert trial["earlier_history"][0]["dev_trades"] == before[trial["id"]]
+    # Once is enough: nothing to redo on the same history.
+    assert retest_on_new_history(ledger, universe, lab, baseline, baseline_v) == []
+
+    # The next lab day re-tests nothing and sends only its own new ideas to the gate.
+    ledger.save(tmp_path)
+    c = FakeMember("openrouter/c:free", [idea_json("sma_trend", {"window": 20}), "PROMOTE: none"])
+    d = FakeMember("openrouter/d:free", [idea_json("sma_trend", {"window": 50}), "PROMOTE: none"])
+    day2 = run_day(tmp_path, "2026-12-16", lab, universe, [c, d], [])
+    assert day2["retested"] == []
+    assert {g["id"] for g in day2["gate"]} <= {i["id"] for i in day2["new_ideas"]}
+
+
+def test_retest_command_writes_a_record_and_keeps_the_count(
+    tmp_path: Path, lab: LabConfig, universe: Universe, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.lab import __main__ as cli
+
+    short = Universe(
+        **{**universe.__dict__, "frames": {s: f.iloc[120:] for s, f in universe.frames.items()}}
+    )
+    a = FakeMember("openrouter/a:free", [idea_json("sma_trend", {"window": 30}), "PROMOTE: none"])
+    b = FakeMember("openrouter/b:free", [idea_json("macd_cross", {}), "PROMOTE: none"])
+    run_day(tmp_path, "2026-12-15", lab, short, [a, b], [], rng=random.Random(1))
+
+    monkeypatch.setattr(cli, "load_lab_config", lambda: lab)
+    monkeypatch.setattr(cli, "load_universe", lambda market: universe)
+    assert cli.main(["retest", "--state", str(tmp_path)]) == 0
+    records = sorted((tmp_path / "retests").glob("*.json"))
+    assert len(records) == 1
+    record = json.loads(records[0].read_text(encoding="utf-8"))
+    assert record["retested"] == ["T0001", "T0002"] and record["trials_total"] == 2
+    assert {g["id"] for g in record["gate"]} == {"T0001", "T0002"}
+    assert "Tested again on the history stored now" in records[0].with_suffix(".md").read_text(
+        encoding="utf-8"
+    )
+    assert Ledger.load(tmp_path).get("T0001")["data_from"] == universe.first_date().isoformat()
+    # A second run finds nothing to do.
+    assert cli.main(["retest", "--state", str(tmp_path)]) == 0
+    assert len(list((tmp_path / "retests").glob("*.json"))) == 1

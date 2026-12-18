@@ -13,7 +13,14 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.config import Settings
 from app.core import quality
 from app.core.quality import Issue
-from app.models import CorporateAction, DataQualityIssue, FetchStatus, PriceBar, SymbolProfile
+from app.models import (
+    CorporateAction,
+    DataQualityIssue,
+    FetchStatus,
+    HistoryFloor,
+    PriceBar,
+    SymbolProfile,
+)
 from app.providers.base import (
     MarketDataProvider,
     PriceHistory,
@@ -116,6 +123,27 @@ class IngestionService:
         ).one()
         return row[0], row[1]
 
+    def _floor(self, db: Session, symbol: str) -> HistoryFloor | None:
+        return db.scalar(
+            select(HistoryFloor).where(
+                HistoryFloor.symbol == symbol, HistoryFloor.source == self._provider.name
+            )
+        )
+
+    def _record_floor(
+        self,
+        db: Session,
+        symbol: str,
+        requested: dt.date,
+        earliest: dt.date,
+        checked_at: dt.datetime,
+    ) -> None:
+        floor = self._floor(db, symbol)
+        if floor is None:
+            floor = HistoryFloor(symbol=symbol, source=self._provider.name)
+            db.add(floor)
+        floor.requested_start, floor.earliest, floor.checked_at = requested, earliest, checked_at
+
     def _stored_actions(self, db: Session, symbol: str) -> set[tuple[dt.date, str]]:
         rows = db.execute(
             select(CorporateAction.date, CorporateAction.action_type).where(
@@ -141,10 +169,16 @@ class IngestionService:
             iter(calendar.sessions_between(history_start, last_completed)), history_start
         )
         earliest, latest = self._stored_range(db, symbol)
+        floor = self._floor(db, symbol)
+        # The provider may simply have nothing older (checked by an earlier full download).
+        covered_from = (
+            max(first_expected, floor.earliest)
+            if floor is not None and floor.requested_start <= history_start
+            else first_expected
+        )
 
         has_full_history = (
-            earliest is not None
-            and (earliest - first_expected).days <= cfg.incremental_overlap_days
+            earliest is not None and (earliest - covered_from).days <= cfg.incremental_overlap_days
         )
         if (
             not force
@@ -187,6 +221,8 @@ class IngestionService:
         )
 
         self._upsert_bars(db, market, symbol, valid, now_naive)
+        if full and start <= history_start:
+            self._record_floor(db, symbol, start, min(b.date for b in valid), now_naive)
         self._upsert_actions(db, market, symbol, history, last_completed, now_naive)
         db.flush()
         issues = [i for i in issues if i.kind != quality.ZERO_VOLUME]
