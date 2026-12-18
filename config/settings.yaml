@@ -9,7 +9,9 @@ database:
 provider:
   name: yfinance
   label: "Yahoo Finance via yfinance (unofficial, free, delayed / end-of-day)"
-  history_years: 5            # daily history to keep (spec minimum is 2; more gives backtests more trades)
+  history_years: 19           # daily history to keep (from about Dec 2007, when Yahoo's Nifty 50
+                              # history starts; the India calendar library covers 20 years back).
+                              # Spec minimum is 2; the strategy lab needs the extra trades.
   min_request_interval_seconds: 1.5
   max_retries: 4
   backoff_base_seconds: 2.0   # delay = base * 2^attempt

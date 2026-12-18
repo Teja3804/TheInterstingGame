@@ -11,6 +11,12 @@ on:
   # by hand from the Actions tab.
   workflow_call:
   workflow_dispatch:
+    inputs:
+      task:
+        description: "daily = today's lab day; retest = earlier ideas through the gate again on the history stored now (no model)"
+        type: choice
+        options: [daily, retest]
+        default: daily
 
 permissions:
   contents: write # push results to the research branch
@@ -33,15 +39,23 @@ jobs:
       - name: Restore the price database from the market-data branch
         run: |
           mkdir -p data
-          git fetch --depth=1 origin market-data
+          bash .github/scripts/fetch-branch.sh market-data
           git show FETCH_HEAD:market.db > data/market.db
           echo "restored $(du -h data/market.db | cut -f1) database"
 
       - name: Check out the research branch (created on the first run)
         run: |
           remote="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
-          if git ls-remote --exit-code --heads origin research >/dev/null; then
-            git clone -q --depth 20 --branch research "$remote" research-state
+          # An outage must stop the run: starting a new ledger would reset the count of ideas
+          # tried and lower the approval bar.
+          state=$(bash .github/scripts/branch-state.sh research)
+          if [ "$state" = present ]; then
+            for attempt in 1 2 3 4 5; do
+              if git clone -q --depth 20 --branch research "$remote" research-state; then break; fi
+              rm -rf research-state
+              if [ "$attempt" = 5 ]; then echo "could not clone the research branch" >&2; exit 1; fi
+              sleep $((attempt * 15))
+            done
           else
             mkdir research-state
             git -C research-state init -q -b research
@@ -50,11 +64,12 @@ jobs:
 
       - run: pip install -e ./backend
 
-      - name: Run today's lab
+      - name: Run today's lab (or the re-test, when started by hand with task=retest)
         working-directory: backend
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-        run: python -m app.lab daily --state ../research-state
+          TASK: ${{ inputs.task || 'daily' }}
+        run: python -m app.lab "$TASK" --state ../research-state
 
       - name: Save results to the research branch
         working-directory: research-state
@@ -66,7 +81,7 @@ jobs:
             echo "nothing new to save"
             exit 0
           fi
-          git commit -q -m "Lab run $(date -u +%FT%TZ) from ${GITHUB_REF_NAME}"
+          git commit -q -m "Lab ${{ inputs.task || 'daily' }} $(date -u +%FT%TZ) from ${GITHUB_REF_NAME}"
           for attempt in 1 2 3; do
             if git push -q origin research; then exit 0; fi
             git pull -q --rebase origin research || true

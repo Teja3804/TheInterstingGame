@@ -270,3 +270,45 @@ def test_rejected_rows_are_not_stored(settings, factory, daily) -> None:  # type
     assert count(factory, "AAPL") == len(bars) - 1
     found = issues(factory, "AAPL")
     assert (quality.REJECTED_ROW, LAST) in found and (quality.MISSING_SESSION, LAST) in found
+
+
+def test_late_starting_history_is_not_redownloaded_every_run(settings, factory, daily) -> None:  # type: ignore[no-untyped-def]
+    # The provider's history starts a year into the configured window (an index launched
+    # later): one full download, then incremental updates, not a full download every run.
+    bars = us_bars(settings, daily)
+    late = bars[260:]
+    provider = FakeProvider(bars={"AAPL": late})
+    service, clock = make_service(settings, factory, provider)
+    first = service.ingest_symbol("US", "AAPL")
+    assert first.full_refetch
+
+    clock.now += dt.timedelta(minutes=settings.provider.cache_ttl_minutes + 1)
+    second = service.ingest_symbol("US", "AAPL")
+    assert second.outcome == "fetched" and not second.full_refetch
+    overlap = settings.provider.incremental_overlap_days
+    assert provider.calls[-1] == ("AAPL", LAST - dt.timedelta(days=overlap), LAST)
+    assert count(factory, "AAPL") == len(late)
+
+
+def test_longer_window_backfills_older_history(settings, factory, daily) -> None:  # type: ignore[no-untyped-def]
+    # Stored history covers only the newest year (as after raising history_years): the next
+    # run downloads the full window, and the recorded floor does not block it.
+    bars = us_bars(settings, daily)
+    provider = FakeProvider(bars={"AAPL": bars[-250:]})
+    service, clock = make_service(settings, factory, provider)
+    service.ingest_symbol("US", "AAPL")
+    assert count(factory, "AAPL") == 250
+
+    provider.bars["AAPL"] = bars  # the provider has the older years after all
+    longer = settings.model_copy(
+        update={
+            "provider": settings.provider.model_copy(
+                update={"history_years": settings.provider.history_years + 1}
+            )
+        }
+    )
+    clock.now += dt.timedelta(minutes=settings.provider.cache_ttl_minutes + 1)
+    service2 = IngestionService(longer, provider, factory, now=clock)
+    result = service2.ingest_symbol("US", "AAPL")
+    assert result.full_refetch
+    assert count(factory, "AAPL") == len(bars)

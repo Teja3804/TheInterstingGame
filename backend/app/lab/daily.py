@@ -214,6 +214,54 @@ def _regime_now(universe: Universe) -> str:
     return str(universe.regime.dropna().iloc[-1])
 
 
+RETEST_STATUSES = ("tested", "waiting")
+
+
+def retest_on_new_history(
+    ledger: Ledger,
+    universe: Universe,
+    config: LabConfig,
+    baseline: Mapping[str, Any],
+    baseline_validation: Mapping[str, Any],
+) -> list[str]:
+    """Earlier ideas tested on a shorter stored history are tested again, once, on the
+    history stored now. Same ideas on more data: the count of ideas tried does not change.
+    Ideas whose final-period results were already seen, rejected ideas and copies are left
+    alone. Returns the ids tested again (they go through the gate today)."""
+    data_from = universe.first_date().isoformat()
+    dev_end = config.periods.development_end
+    validation_end = config.periods.final_test_start - dt.timedelta(days=1)
+    retested: list[str] = []
+    for trial in ledger.trials:
+        if trial.get("data_from") == data_from or trial["status"] not in RETEST_STATUSES:
+            continue
+        if trial.get("recent") is not None:
+            continue  # not eligible for the gate anyway (final period seen)
+        idea = idea_from_trial(trial)
+        trial.setdefault("earlier_history", []).append(
+            {
+                "data_from": trial.get("data_from"),
+                "dev_trades": trial["dev"].get("trades"),
+                "dev_expectancy_r": trial["dev"].get("expectancy_r"),
+                "validation_expectancy_r": (trial.get("validation") or {}).get("expectancy_r"),
+            }
+        )
+        dev = evaluate(idea, universe, end=dev_end)
+        expectancy = dev.get("expectancy_r")
+        trial["dev"] = dev
+        trial["edge_vs_baseline_r"] = (
+            round(expectancy - (baseline.get("expectancy_r") or 0.0), 3)
+            if expectancy is not None
+            else None
+        )
+        validation = evaluate(idea, universe, after=dev_end, end=validation_end)
+        trial["validation"] = validation
+        trial["validation_edge_vs_baseline_r"] = _edge(validation, baseline_validation)
+        trial["data_from"] = data_from
+        retested.append(trial["id"])
+    return retested
+
+
 def run_day(
     state: Path,
     day: str,
@@ -236,6 +284,7 @@ def run_day(
     baseline = evaluate(BASELINE, universe, end=dev_end)
     baseline_validation = evaluate(BASELINE, universe, after=dev_end, end=validation_end)
     desk_record = desk[1] if desk else None
+    retested = retest_on_new_history(ledger, universe, config, baseline, baseline_validation)
 
     # Paper ideas: simulate forward from the date each was frozen.
     for trial in ledger.by_status("paper"):
@@ -342,6 +391,7 @@ def run_day(
             )
             trial["validation"] = validation
             trial["validation_edge_vs_baseline_r"] = _edge(validation, baseline_validation)
+            trial["data_from"] = universe.first_date().isoformat()
             known.add(idea.key)
             accepted += 1
             new_ideas.append(
@@ -407,7 +457,13 @@ def run_day(
                 if choice:
                     apply_votes[labels[name]] = choice
     gate = run_gate(
-        ledger, [i["id"] for i in new_ideas], universe, config, last, baseline, baseline_validation
+        ledger,
+        [i["id"] for i in new_ideas] + retested,
+        universe,
+        config,
+        last,
+        baseline,
+        baseline_validation,
     )
 
     desk_notes: dict[str, str] = {}
@@ -429,6 +485,8 @@ def run_day(
         "day": day,
         "market": universe.market,
         "data_last_candle": last.isoformat(),
+        "data_first_candle": universe.first_date().isoformat(),
+        "retested": retested,
         "dev_end": dev_end.isoformat(),
         "validation_end": validation_end.isoformat(),
         "final_test_start": config.periods.final_test_start.isoformat(),
@@ -525,6 +583,14 @@ def desk_section(record: Mapping[str, Any]) -> list[str]:
 def gate_section(record: Mapping[str, Any]) -> list[str]:
     gate = record.get("gate") or []
     lines = ["## Risk desk approval gate", ""]
+    retested = record.get("retested") or []
+    if retested:
+        lines += [
+            f"Tested again on the history stored now (from {record.get('data_first_candle')}): "
+            f"{len(retested)} earlier idea(s). Same ideas on more data, so the count of ideas "
+            "tried does not change.",
+            "",
+        ]
     if not gate:
         return lines + ["No idea reached the gate today.", ""]
     first = next((g for g in gate if g.get("z") is not None), None)

@@ -82,6 +82,23 @@ class FetchStatus(Base):
     last_outcome: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
 
+class HistoryFloor(Base):
+    """Where the provider's history for a symbol really begins. Recorded after a full
+    download that asked for an earlier start, so a symbol whose history starts later than
+    the configured window (an index launched in 2011, say) is not re-downloaded in full on
+    every run."""
+
+    __tablename__ = "history_floors"
+    __table_args__ = (UniqueConstraint("symbol", "source", name="uq_history_floor"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    symbol: Mapped[str] = mapped_column(String(32), index=True)
+    source: Mapped[str] = mapped_column(String(32))
+    requested_start: Mapped[dt.date] = mapped_column(Date)
+    earliest: Mapped[dt.date] = mapped_column(Date)
+    checked_at: Mapped[dt.datetime] = mapped_column(DateTime)
+
+
 class DataQualityIssue(Base):
     """Warnings found by validation. Replaced for a symbol on every successful ingest."""
 

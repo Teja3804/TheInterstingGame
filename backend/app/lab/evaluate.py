@@ -33,6 +33,10 @@ class Universe:
     def last_date(self) -> dt.date:
         return _as_date(max(frame.index[-1] for frame in self.frames.values()))
 
+    def first_date(self) -> dt.date:
+        """Where the stored history starts (the earliest symbol)."""
+        return _as_date(min(frame.index[0] for frame in self.frames.values()))
+
     def dev_end(self, holdout_sessions: int) -> dt.date:
         """The last session the daily lab may use; the newest `holdout_sessions` are held back."""
         longest = max(self.frames.values(), key=len).index
