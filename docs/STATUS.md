@@ -1,9 +1,56 @@
 # Status
 
-Last updated: 2026-12-17 (US time). PR #10 merged (strategy discovery: families,
-approval gate, several strategies in PAPER). Earlier work is merged (PRs #5 to #9).
+Last updated: 2026-12-18 (US time). PR #12 merged (outage safety, 19 years of history, re-test
+of earlier ideas). Earlier work is merged (PRs #5 to #11).
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-18: the paper account was wiped by an outage; 19 years of history (PR #12)
+
+Asked for: the account still had no holdings; keep searching until the risk desk accepts a
+strategy, however long it takes.
+
+Found:
+
+- **Data loss, fixed.** At 20:07 UTC a GitHub 503 while fetching `market-data` made the publish
+  job think the branch did not exist; it started from an empty database and force-pushed it.
+  The PAPER account (LT.NS bought 17 Dec, decisions, alerts) was wiped and reopened with cash.
+  Both workflows now check branches with `.github/scripts/branch-state.sh`: a branch is missing
+  only when GitHub says so; network errors retry, then stop the job. The lab's `research`
+  checkout had the same weakness (a fresh ledger would have reset the count of ideas tried).
+  The database of 13:01 UTC was recovered from GitHub by commit id and restored (paper account
+  with LT.NS, 5 sessions, decision log, alerts); nothing after it was lost.
+- **Why nothing passes.** With 4.5 years of 20 stocks an idea had about 400 trades, so the
+  noise (about ±0.06R a trade) was far above any realistic edge once the bar is about 3
+  standard errors. More model ideas cannot fix that; more data can.
+
+Built:
+
+- `history_years: 19`: every stock from 4 Dec 2007 (about 4,690 sessions each), the Nifty 50
+  too; sector indices from 2010–2011 (their Yahoo history starts there). New `history_floors`
+  table so a symbol whose provider history starts later is not re-downloaded in full on every
+  run. Survivorship bias grows with the window: these are today's large companies.
+- Lab: earlier ideas tested on a shorter history are tested again once on the history stored
+  now and go through the gate. Same ideas on more data, so the count of ideas tried (and the
+  bar) is unchanged. `python -m app.lab retest`; the lab workflow has a `task` input.
+- The approval gate is unchanged.
+
+Result of the re-test on GitHub (run 50411106232, BACKTEST, development + validation):
+26 eligible ideas, all screened out at z = 2.96 for 32 ideas tried. Best lower bounds about
+−0.03R: turn of month (2,398 trades, +0.016R), RSI reversion (458 trades, +0.091R; 1,093
+trades, +0.038R), sector rotation (1,762 trades, +0.030R). Every idea lost heavily in the
+validation period (Dec 2025 – Jun 2026: −0.23R to −0.55R; the current model −0.57R). The
+current model on development: 2,044 trades, +0.026R. With precise numbers, these long-only
+swing rules on these 20 stocks show at most a very small edge after costs.
+
+Verified by running: backend 304 tests (new: late-starting history not re-downloaded, longer
+window backfills, re-test once with the count unchanged, retest command); ruff, ruff format,
+mypy clean; CI green; branch check script against a present branch, a missing branch and an
+unreachable host. On GitHub: the publish run restored the recovered database, backfilled 32 of
+32 symbols and kept the paper account; the re-test run above.
+
+Not yet run: the first lab day with models on the long history (next Indian candle, Mon 21
+Dec), the judge and phone message on it.
 
 ## 2026-12-17: strategy discovery (PR #10, merged)
 
