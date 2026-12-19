@@ -1,10 +1,37 @@
 # Status
 
-Last updated: 2026-12-18 night (US time). PRs #14 to #16 merged (Nifty 100 research list, idle
-cash in the index fund, compressed database); this branch: the gate groups trades by week.
-Earlier work is merged (PRs #5 to #13).
+Last updated: 2026-12-18 late night (US time). PRs #14 to #19 merged (Nifty 100 research list,
+idle cash in the index fund, compressed database, grouped errors, systematic sweep, entry at the
+close). Earlier work is merged (PRs #5 to #13).
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-18 late night: systematic sweep; entry at Friday's close when something passes
+
+Asked for: one or a few working strategies by the end of the weekend; anything that passes is
+bought in the paper account at Friday's (18 Dec) closing price.
+
+- **Sweep** (PR #18, `python -m app.lab sweep`, lab workflow `task=sweep`): 178 ideas generated
+  by code (each family's middle setting and each parameter at a low and a high value, under the
+  "any" and "not bearish" filters), no model requests, same backtests, ledger and gate. Run on
+  GitHub (run 50438229102, about 20 minutes): 178 screened out; 210 ideas tried, 262 tests
+  counted, z = 3.55. BACKTEST, 100 stocks, development + validation, errors grouped by week:
+  best lower bounds −0.022R (sector rotation, lookback 63, +0.067R over 7,812 trades), −0.023R,
+  −0.025R. **18 ideas pass every check except the edge bar** (they beat the current model in
+  both periods, are spread across stocks and positive in most years): four sector-rotation and
+  momentum-rank settings near +0.055 to +0.069R a trade, turn of month, volume breakout, gap
+  continuation and RSI reversion settings. Nearly all lost in the validation period.
+- **Entry at the close** (PR #19, `python -m app.paper enter-at-close`, publish workflow switch
+  `enter_at_close`, manual only): strategies approved after the last processed close have that
+  close's buy signals entered at the closing price (NSE's closing-price session; costs, no
+  slippage), probation size, their own stop, target and time limit; they join the approved
+  list, so a second run enters nothing; logged as a decision. Tested end to end on synthetic
+  data; not yet run on the real account (nothing is approved).
+
+Verified by running: backend 318 tests, ruff, ruff format, mypy; the sweep on GitHub.
+
+Open decision for you: whether the 18 near-misses may trade in PAPER as an "on trial" tier at
+minimum size (they do not clear the multiple-testing bar), or the strict gate stays.
 
 ## 2026-12-18 night: Nifty 100 for testing, idle cash in the index fund, honest errors
 
