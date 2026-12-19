@@ -1,0 +1,2967 @@
+{
+ "day": "2026-12-19",
+ "data": "from 2007-12-04, 100 stocks",
+ "data_last_candle": "2026-12-18",
+ "baseline_dev": {
+  "trades": 6945,
+  "win_rate": 0.422,
+  "expectancy_r": 0.059,
+  "profit_factor": 1.113,
+  "total_r": 409.02,
+  "max_drawdown_pct": -58.01,
+  "avg_holding_sessions": 12.4,
+  "exit_reasons": {
+   "stop (gap)": 229,
+   "signal": 1250,
+   "target": 1571,
+   "stop": 2482,
+   "time": 1413
+  },
+  "with_limits": {
+   "slots": 4,
+   "trades": 1371,
+   "expectancy_r": 0.075,
+   "total_return_pct": 62.76,
+   "max_drawdown_pct": -16.99,
+   "signals_skipped": 5593
+  },
+  "top3_profit_share": 0.173,
+  "expectancy_by_year": {
+   "2009": 0.269,
+   "2010": 0.019,
+   "2011": -0.332,
+   "2012": -0.097,
+   "2013": 0.07,
+   "2014": 0.195,
+   "2015": -0.271,
+   "2016": -0.121,
+   "2017": 0.098,
+   "2018": -0.008,
+   "2019": -0.096,
+   "2020": 0.135,
+   "2021": 0.166,
+   "2022": -0.082,
+   "2023": 0.314,
+   "2024": 0.122,
+   "2025": -0.127
+  },
+  "symbols_traded": 96,
+  "open_trades": [
+   "ADANIPORTS.NS",
+   "ASIANPAINT.NS",
+   "AXISBANK.NS",
+   "CANBK.NS",
+   "CUMMINSIND.NS",
+   "DRREDDY.NS",
+   "EICHERMOT.NS",
+   "HCLTECH.NS",
+   "HDFCBANK.NS",
+   "HINDZINC.NS",
+   "IDEA.NS",
+   "INFY.NS",
+   "KOTAKBANK.NS",
+   "LTM.NS",
+   "MARUTI.NS",
+   "MOTHERSON.NS",
+   "MUTHOOTFIN.NS",
+   "SIEMENS.NS",
+   "SUNPHARMA.NS",
+   "TCS.NS",
+   "TECHM.NS",
+   "TORNTPHARM.NS",
+   "TVSMOTOR.NS"
+  ],
+  "signals_on_last_candle": []
+ },
+ "baseline_validation": {
+  "trades": 307,
+  "win_rate": 0.332,
+  "expectancy_r": -0.202,
+  "profit_factor": 0.713,
+  "total_r": -61.96,
+  "max_drawdown_pct": -37.5,
+  "avg_holding_sessions": 10.6,
+  "exit_reasons": {
+   "target": 66,
+   "stop": 138,
+   "signal": 30,
+   "time": 42,
+   "stop (gap)": 31
+  },
+  "with_limits": {
+   "slots": 4,
+   "trades": 54,
+   "expectancy_r": -0.177,
+   "total_return_pct": -4.77,
+   "max_drawdown_pct": -8.95,
+   "signals_skipped": 274
+  },
+  "top3_profit_share": 0.355,
+  "expectancy_by_year": {
+   "2025": 0.633,
+   "2026": -0.227
+  },
+  "symbols_traded": 82,
+  "open_trades": [
+   "ADANIENSOL.NS",
+   "ADANIENT.NS",
+   "ADANIGREEN.NS",
+   "ADANIPORTS.NS",
+   "APOLLOHOSP.NS",
+   "AXISBANK.NS",
+   "BAJAJ-AUTO.NS",
+   "BANKBARODA.NS",
+   "BSE.NS",
+   "CANBK.NS",
+   "CGPOWER.NS",
+   "CUMMINSIND.NS",
+   "DIVISLAB.NS",
+   "ENRIN.NS",
+   "GAIL.NS",
+   "GRASIM.NS",
+   "IDEA.NS",
+   "MOTHERSON.NS",
+   "POLYCAB.NS",
+   "SBIN.NS",
+   "SOLARINDS.NS",
+   "TMPV.NS",
+   "TORNTPHARM.NS",
+   "VBL.NS",
+   "ZYDUSLIFE.NS"
+  ],
+  "signals_on_last_candle": []
+ },
+ "tested": [
+  "T0033",
+  "T0034",
+  "T0035",
+  "T0036",
+  "T0037",
+  "T0038",
+  "T0039",
+  "T0040",
+  "T0041",
+  "T0042",
+  "T0043",
+  "T0044",
+  "T0045",
+  "T0046",
+  "T0047",
+  "T0048",
+  "T0049",
+  "T0050",
+  "T0051",
+  "T0052",
+  "T0053",
+  "T0054",
+  "T0055",
+  "T0056",
+  "T0057",
+  "T0058",
+  "T0059",
+  "T0060",
+  "T0061",
+  "T0062",
+  "T0063",
+  "T0064",
+  "T0065",
+  "T0066",
+  "T0067",
+  "T0068",
+  "T0069",
+  "T0070",
+  "T0071",
+  "T0072",
+  "T0073",
+  "T0074",
+  "T0075",
+  "T0076",
+  "T0077",
+  "T0078",
+  "T0079",
+  "T0080",
+  "T0081",
+  "T0082",
+  "T0083",
+  "T0084",
+  "T0085",
+  "T0086",
+  "T0087",
+  "T0088",
+  "T0089",
+  "T0090",
+  "T0091",
+  "T0092",
+  "T0093",
+  "T0094",
+  "T0095",
+  "T0096",
+  "T0097",
+  "T0098",
+  "T0099",
+  "T0100",
+  "T0101",
+  "T0102",
+  "T0103",
+  "T0104",
+  "T0105",
+  "T0106",
+  "T0107",
+  "T0108",
+  "T0109",
+  "T0110",
+  "T0111",
+  "T0112",
+  "T0113",
+  "T0114",
+  "T0115",
+  "T0116",
+  "T0117",
+  "T0118",
+  "T0119",
+  "T0120",
+  "T0121",
+  "T0122",
+  "T0123",
+  "T0124",
+  "T0125",
+  "T0126",
+  "T0127",
+  "T0128",
+  "T0129",
+  "T0130",
+  "T0131",
+  "T0132",
+  "T0133",
+  "T0134",
+  "T0135",
+  "T0136",
+  "T0137",
+  "T0138",
+  "T0139",
+  "T0140",
+  "T0141",
+  "T0142",
+  "T0143",
+  "T0144",
+  "T0145",
+  "T0146",
+  "T0147",
+  "T0148",
+  "T0149",
+  "T0150",
+  "T0151",
+  "T0152",
+  "T0153",
+  "T0154",
+  "T0155",
+  "T0156",
+  "T0157",
+  "T0158",
+  "T0159",
+  "T0160",
+  "T0161",
+  "T0162",
+  "T0163",
+  "T0164",
+  "T0165",
+  "T0166",
+  "T0167",
+  "T0168",
+  "T0169",
+  "T0170",
+  "T0171",
+  "T0172",
+  "T0173",
+  "T0174",
+  "T0175",
+  "T0176",
+  "T0177",
+  "T0178",
+  "T0179",
+  "T0180",
+  "T0181",
+  "T0182",
+  "T0183",
+  "T0184",
+  "T0185",
+  "T0186",
+  "T0187",
+  "T0188",
+  "T0189",
+  "T0190",
+  "T0191",
+  "T0192",
+  "T0193",
+  "T0194",
+  "T0195",
+  "T0196",
+  "T0197",
+  "T0198",
+  "T0199",
+  "T0200",
+  "T0201",
+  "T0202",
+  "T0203",
+  "T0204",
+  "T0205",
+  "T0206",
+  "T0207",
+  "T0208",
+  "T0209",
+  "T0210"
+ ],
+ "invalid_combinations": 0,
+ "gate": [
+  {
+   "id": "T0033",
+   "key": "sma_trend(window=52)|regime=any|min_score=-",
+   "trades": 8201,
+   "mean_r": 0.0285,
+   "lower_bound_r": -0.037,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.037R)",
+    "beats the current model on development by at least 0R (-0.023)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0034",
+   "key": "sma_trend(window=52)|regime=not_bearish|min_score=-",
+   "trades": 6209,
+   "mean_r": 0.0171,
+   "lower_bound_r": -0.0571,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.057R)",
+    "beats the current model on development by at least 0R (-0.034)",
+    "beats the current model on validation by at least 0R (-0.021)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0035",
+   "key": "sma_trend(window=24)|regime=any|min_score=-",
+   "trades": 12814,
+   "mean_r": 0.0277,
+   "lower_bound_r": -0.031,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.031R)",
+    "beats the current model on development by at least 0R (-0.024)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0036",
+   "key": "sma_trend(window=24)|regime=not_bearish|min_score=-",
+   "trades": 9920,
+   "mean_r": 0.0192,
+   "lower_bound_r": -0.045,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.045R)",
+    "beats the current model on development by at least 0R (-0.031)",
+    "beats the current model on validation by at least 0R (-0.067)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0037",
+   "key": "sma_trend(window=81)|regime=any|min_score=-",
+   "trades": 6473,
+   "mean_r": 0.0179,
+   "lower_bound_r": -0.0506,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.051R)",
+    "beats the current model on development by at least 0R (-0.038)",
+    "at least 50% of years positive (47%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0038",
+   "key": "sma_trend(window=81)|regime=not_bearish|min_score=-",
+   "trades": 4822,
+   "mean_r": 0.0154,
+   "lower_bound_r": -0.0607,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.061R)",
+    "beats the current model on development by at least 0R (-0.036)",
+    "beats the current model on validation by at least 0R (-0.013)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0039",
+   "key": "dip_in_uptrend(enter_below=16,exit_window=12)|regime=any|min_score=-",
+   "trades": 11610,
+   "mean_r": -0.0154,
+   "lower_bound_r": -0.0671,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.067R)",
+    "beats the current model on development by at least 0R (-0.068)",
+    "at least 50% of years positive (37%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0040",
+   "key": "dip_in_uptrend(enter_below=16,exit_window=12)|regime=not_bearish|min_score=-",
+   "trades": 10300,
+   "mean_r": -0.0155,
+   "lower_bound_r": -0.0711,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.071R)",
+    "beats the current model on development by at least 0R (-0.068)",
+    "beats the current model on validation by at least 0R (-0.02)",
+    "at least 50% of years positive (33%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0041",
+   "key": "dip_in_uptrend(enter_below=7.6,exit_window=12)|regime=any|min_score=-",
+   "trades": 6286,
+   "mean_r": -0.0009,
+   "lower_bound_r": -0.0708,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.071R)",
+    "beats the current model on development by at least 0R (-0.049)",
+    "beats the current model on validation by at least 0R (-0.056)",
+    "at least 50% of years positive (37%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0042",
+   "key": "dip_in_uptrend(enter_below=7.6,exit_window=12)|regime=not_bearish|min_score=-",
+   "trades": 5617,
+   "mean_r": -0.0007,
+   "lower_bound_r": -0.0755,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.076R)",
+    "beats the current model on development by at least 0R (-0.049)",
+    "beats the current model on validation by at least 0R (-0.126)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0043",
+   "key": "dip_in_uptrend(enter_below=24.4,exit_window=12)|regime=any|min_score=-",
+   "trades": 16294,
+   "mean_r": -0.0336,
+   "lower_bound_r": -0.0761,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.076R)",
+    "beats the current model on development by at least 0R (-0.088)",
+    "at least 50% of years positive (26%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0044",
+   "key": "dip_in_uptrend(enter_below=24.4,exit_window=12)|regime=not_bearish|min_score=-",
+   "trades": 14347,
+   "mean_r": -0.035,
+   "lower_bound_r": -0.0809,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.081R)",
+    "beats the current model on development by at least 0R (-0.09)",
+    "at least 50% of years positive (22%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0045",
+   "key": "dip_in_uptrend(enter_below=16,exit_window=6)|regime=any|min_score=-",
+   "trades": 12061,
+   "mean_r": -0.0201,
+   "lower_bound_r": -0.0679,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.068R)",
+    "beats the current model on development by at least 0R (-0.075)",
+    "at least 50% of years positive (32%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0046",
+   "key": "dip_in_uptrend(enter_below=16,exit_window=6)|regime=not_bearish|min_score=-",
+   "trades": 10701,
+   "mean_r": -0.0199,
+   "lower_bound_r": -0.0714,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.071R)",
+    "beats the current model on development by at least 0R (-0.074)",
+    "at least 50% of years positive (28%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0047",
+   "key": "dip_in_uptrend(enter_below=16,exit_window=17)|regime=any|min_score=-",
+   "trades": 11950,
+   "mean_r": -0.0195,
+   "lower_bound_r": -0.0677,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.068R)",
+    "beats the current model on development by at least 0R (-0.074)",
+    "at least 50% of years positive (47%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0048",
+   "key": "dip_in_uptrend(enter_below=16,exit_window=17)|regime=not_bearish|min_score=-",
+   "trades": 10572,
+   "mean_r": -0.0212,
+   "lower_bound_r": -0.0734,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.073R)",
+    "beats the current model on development by at least 0R (-0.074)",
+    "beats the current model on validation by at least 0R (-0.028)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0049",
+   "key": "breakout(enter=55,leave=28)|regime=any|min_score=-",
+   "trades": 4776,
+   "mean_r": 0.0058,
+   "lower_bound_r": -0.1016,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.102R)",
+    "beats the current model on development by at least 0R (-0.043)",
+    "beats the current model on validation by at least 0R (-0.095)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0050",
+   "key": "breakout(enter=55,leave=28)|regime=not_bearish|min_score=-",
+   "trades": 4230,
+   "mean_r": 0.0038,
+   "lower_bound_r": -0.1153,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.115R)",
+    "beats the current model on development by at least 0R (-0.042)",
+    "beats the current model on validation by at least 0R (-0.338)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0051",
+   "key": "breakout(enter=28,leave=28)|regime=any|min_score=-",
+   "trades": 6142,
+   "mean_r": 0.0114,
+   "lower_bound_r": -0.0897,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.090R)",
+    "beats the current model on development by at least 0R (-0.035)",
+    "beats the current model on validation by at least 0R (-0.124)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0052",
+   "key": "breakout(enter=28,leave=28)|regime=not_bearish|min_score=-",
+   "trades": 5295,
+   "mean_r": 0.0039,
+   "lower_bound_r": -0.108,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.108R)",
+    "beats the current model on development by at least 0R (-0.043)",
+    "beats the current model on validation by at least 0R (-0.263)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0053",
+   "key": "breakout(enter=82,leave=28)|regime=any|min_score=-",
+   "trades": 4158,
+   "mean_r": 0.0007,
+   "lower_bound_r": -0.1096,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.110R)",
+    "beats the current model on development by at least 0R (-0.048)",
+    "beats the current model on validation by at least 0R (-0.105)",
+    "at least 50% of years positive (33%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0054",
+   "key": "breakout(enter=82,leave=28)|regime=not_bearish|min_score=-",
+   "trades": 3767,
+   "mean_r": -0.0054,
+   "lower_bound_r": -0.1265,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.127R)",
+    "beats the current model on development by at least 0R (-0.052)",
+    "beats the current model on validation by at least 0R (-0.346)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0055",
+   "key": "breakout(enter=55,leave=14)|regime=any|min_score=-",
+   "trades": 4782,
+   "mean_r": 0.0022,
+   "lower_bound_r": -0.1045,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.104R)",
+    "beats the current model on development by at least 0R (-0.047)",
+    "beats the current model on validation by at least 0R (-0.079)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0056",
+   "key": "breakout(enter=55,leave=14)|regime=not_bearish|min_score=-",
+   "trades": 4233,
+   "mean_r": 0.0015,
+   "lower_bound_r": -0.1168,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.117R)",
+    "beats the current model on development by at least 0R (-0.045)",
+    "beats the current model on validation by at least 0R (-0.328)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0057",
+   "key": "breakout(enter=55,leave=41)|regime=any|min_score=-",
+   "trades": 4776,
+   "mean_r": 0.0058,
+   "lower_bound_r": -0.1015,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.102R)",
+    "beats the current model on development by at least 0R (-0.043)",
+    "beats the current model on validation by at least 0R (-0.095)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0058",
+   "key": "breakout(enter=55,leave=41)|regime=not_bearish|min_score=-",
+   "trades": 4230,
+   "mean_r": 0.0039,
+   "lower_bound_r": -0.1152,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.115R)",
+    "beats the current model on development by at least 0R (-0.042)",
+    "beats the current model on validation by at least 0R (-0.338)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0059",
+   "key": "macd_cross()|regime=any|min_score=-",
+   "trades": 9777,
+   "mean_r": 0.0274,
+   "lower_bound_r": -0.0542,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.054R)",
+    "beats the current model on development by at least 0R (-0.029)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0060",
+   "key": "macd_cross()|regime=not_bearish|min_score=-",
+   "trades": 7640,
+   "mean_r": 0.0082,
+   "lower_bound_r": -0.0792,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.079R)",
+    "beats the current model on development by at least 0R (-0.043)",
+    "beats the current model on validation by at least 0R (-0.038)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0061",
+   "key": "score_model(buy=72.5,exit_below=45)|regime=any|min_score=-",
+   "trades": 6351,
+   "mean_r": 0.0483,
+   "lower_bound_r": -0.0428,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.043R)",
+    "beats the current model on validation by at least 0R (-0.026)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0062",
+   "key": "score_model(buy=72.5,exit_below=45)|regime=not_bearish|min_score=-",
+   "trades": 5691,
+   "mean_r": 0.04,
+   "lower_bound_r": -0.0608,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.061R)",
+    "beats the current model on development by at least 0R (-0.004)",
+    "beats the current model on validation by at least 0R (-0.197)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0063",
+   "key": "score_model(buy=62,exit_below=45)|regime=any|min_score=-",
+   "trades": 10247,
+   "mean_r": 0.0563,
+   "lower_bound_r": -0.0237,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.024R)",
+    "at least 50% of years positive (47%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0064",
+   "key": "score_model(buy=62,exit_below=45)|regime=not_bearish|min_score=-",
+   "trades": 8913,
+   "mean_r": 0.0528,
+   "lower_bound_r": -0.0378,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.038R)",
+    "beats the current model on validation by at least 0R (-0.009)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0065",
+   "key": "score_model(buy=83,exit_below=45)|regime=any|min_score=-",
+   "trades": 2854,
+   "mean_r": 0.0462,
+   "lower_bound_r": -0.0731,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.073R)",
+    "beats the current model on development by at least 0R (-0.001)",
+    "beats the current model on validation by at least 0R (-0.005)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0066",
+   "key": "score_model(buy=83,exit_below=45)|regime=not_bearish|min_score=-",
+   "trades": 2599,
+   "mean_r": 0.0529,
+   "lower_bound_r": -0.0755,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.076R)",
+    "beats the current model on validation by at least 0R (-0.145)",
+    "at least 50% of years positive (33%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0067",
+   "key": "score_model(buy=72.5,exit_below=36)|regime=any|min_score=-",
+   "trades": 6326,
+   "mean_r": 0.0507,
+   "lower_bound_r": -0.0417,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.042R)",
+    "beats the current model on validation by at least 0R (-0.031)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0068",
+   "key": "score_model(buy=72.5,exit_below=36)|regime=not_bearish|min_score=-",
+   "trades": 5668,
+   "mean_r": 0.0406,
+   "lower_bound_r": -0.0618,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.062R)",
+    "beats the current model on development by at least 0R (-0.003)",
+    "beats the current model on validation by at least 0R (-0.217)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0069",
+   "key": "score_model(buy=72.5,exit_below=54)|regime=any|min_score=-",
+   "trades": 6464,
+   "mean_r": 0.0381,
+   "lower_bound_r": -0.0484,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.048R)",
+    "beats the current model on development by at least 0R (-0.009)",
+    "beats the current model on validation by at least 0R (-0.021)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0070",
+   "key": "score_model(buy=72.5,exit_below=54)|regime=not_bearish|min_score=-",
+   "trades": 5777,
+   "mean_r": 0.0362,
+   "lower_bound_r": -0.0597,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.060R)",
+    "beats the current model on development by at least 0R (-0.009)",
+    "beats the current model on validation by at least 0R (-0.189)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0071",
+   "key": "bollinger_reversion(num_std=2.25,window=25)|regime=any|min_score=-",
+   "trades": 1482,
+   "mean_r": 0.0175,
+   "lower_bound_r": -0.1149,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.115R)",
+    "beats the current model on development by at least 0R (-0.031)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0072",
+   "key": "bollinger_reversion(num_std=2.25,window=25)|regime=not_bearish|min_score=-",
+   "trades": 1318,
+   "mean_r": 0.0349,
+   "lower_bound_r": -0.1008,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.101R)",
+    "beats the current model on development by at least 0R (-0.009)",
+    "beats the current model on validation by at least 0R (-0.105)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0073",
+   "key": "bollinger_reversion(num_std=2.25,window=16)|regime=any|min_score=-",
+   "trades": 2046,
+   "mean_r": 0.0371,
+   "lower_bound_r": -0.0776,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.078R)",
+    "beats the current model on development by at least 0R (-0.015)",
+    "beats the current model on validation by at least 0R (-0.002)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0074",
+   "key": "bollinger_reversion(num_std=2.25,window=16)|regime=not_bearish|min_score=-",
+   "trades": 1815,
+   "mean_r": 0.051,
+   "lower_bound_r": -0.0685,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.068R)",
+    "beats the current model on validation by at least 0R (-0.115)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0075",
+   "key": "bollinger_reversion(num_std=2.25,window=34)|regime=any|min_score=-",
+   "trades": 1071,
+   "mean_r": 0.0182,
+   "lower_bound_r": -0.1495,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.149R)",
+    "beats the current model on development by at least 0R (-0.038)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0076",
+   "key": "bollinger_reversion(num_std=2.25,window=34)|regime=not_bearish|min_score=-",
+   "trades": 962,
+   "mean_r": 0.0274,
+   "lower_bound_r": -0.1452,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.145R)",
+    "beats the current model on development by at least 0R (-0.023)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0077",
+   "key": "bollinger_reversion(num_std=1.8,window=25)|regime=any|min_score=-",
+   "trades": 2717,
+   "mean_r": -0.0071,
+   "lower_bound_r": -0.1142,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.114R)",
+    "beats the current model on development by at least 0R (-0.063)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0078",
+   "key": "bollinger_reversion(num_std=1.8,window=25)|regime=not_bearish|min_score=-",
+   "trades": 2449,
+   "mean_r": 0.002,
+   "lower_bound_r": -0.108,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.108R)",
+    "beats the current model on development by at least 0R (-0.051)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0079",
+   "key": "bollinger_reversion(num_std=2.7,window=25)|regime=any|min_score=-",
+   "trades": 590,
+   "mean_r": 0.0154,
+   "lower_bound_r": -0.1606,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.161R)",
+    "beats the current model on development by at least 0R (-0.052)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0080",
+   "key": "bollinger_reversion(num_std=2.7,window=25)|regime=not_bearish|min_score=-",
+   "trades": 517,
+   "mean_r": 0.031,
+   "lower_bound_r": -0.1513,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.151R)",
+    "beats the current model on development by at least 0R (-0.028)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0081",
+   "key": "rsi_reversion(enter_below=20,exit_above=65,period=8)|regime=any|min_score=-",
+   "trades": 392,
+   "mean_r": 0.0242,
+   "lower_bound_r": -0.2163,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.216R)",
+    "beats the current model on development by at least 0R (-0.041)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0082",
+   "key": "rsi_reversion(enter_below=20,exit_above=65,period=8)|regime=not_bearish|min_score=-",
+   "trades": 357,
+   "mean_r": 0.0811,
+   "lower_bound_r": -0.1623,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.162R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0083",
+   "key": "rsi_reversion(enter_below=20,exit_above=65,period=4)|regime=any|min_score=-",
+   "trades": 4179,
+   "mean_r": 0.0371,
+   "lower_bound_r": -0.0536,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.054R)",
+    "beats the current model on development by at least 0R (-0.009)",
+    "beats the current model on validation by at least 0R (-0.107)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0084",
+   "key": "rsi_reversion(enter_below=20,exit_above=65,period=4)|regime=not_bearish|min_score=-",
+   "trades": 3752,
+   "mean_r": 0.0444,
+   "lower_bound_r": -0.0507,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.051R)",
+    "beats the current model on development by at least 0R (-0.003)",
+    "beats the current model on validation by at least 0R (-0.144)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0085",
+   "key": "rsi_reversion(enter_below=20,exit_above=65,period=12)|regime=any|min_score=-",
+   "trades": 24,
+   "mean_r": 0.0683,
+   "lower_bound_r": -0.6413,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "at least 100 closed trades (has 24)",
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.641R)",
+    "beats the current model on development by at least 0R (-0.003)",
+    "beats the current model on validation by at least 0R (-0.006)",
+    "best three stocks under 50% of profit (0.532)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0086",
+   "key": "rsi_reversion(enter_below=20,exit_above=65,period=12)|regime=not_bearish|min_score=-",
+   "trades": 24,
+   "mean_r": 0.0683,
+   "lower_bound_r": -0.6413,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "at least 100 closed trades (has 24)",
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.641R)",
+    "beats the current model on development by at least 0R (-0.003)",
+    "beats the current model on validation by at least 0R (-0.006)",
+    "best three stocks under 50% of profit (0.532)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0087",
+   "key": "rsi_reversion(enter_below=11,exit_above=65,period=8)|regime=any|min_score=-",
+   "trades": 11,
+   "mean_r": 0.2439,
+   "lower_bound_r": -0.734,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "at least 100 closed trades (has 11)",
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.734R)",
+    "beats the current model on validation by at least 0R (n/a)",
+    "best three stocks under 50% of profit (0.746)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0088",
+   "key": "rsi_reversion(enter_below=11,exit_above=65,period=8)|regime=not_bearish|min_score=-",
+   "trades": 11,
+   "mean_r": 0.2439,
+   "lower_bound_r": -0.734,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "at least 100 closed trades (has 11)",
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.734R)",
+    "beats the current model on validation by at least 0R (n/a)",
+    "best three stocks under 50% of profit (0.746)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0089",
+   "key": "rsi_reversion(enter_below=29,exit_above=65,period=8)|regime=any|min_score=-",
+   "trades": 2179,
+   "mean_r": 0.058,
+   "lower_bound_r": -0.0806,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.081R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0090",
+   "key": "rsi_reversion(enter_below=29,exit_above=65,period=8)|regime=not_bearish|min_score=-",
+   "trades": 1987,
+   "mean_r": 0.07,
+   "lower_bound_r": -0.0737,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.074R)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0091",
+   "key": "rsi_reversion(enter_below=20,exit_above=56,period=8)|regime=any|min_score=-",
+   "trades": 392,
+   "mean_r": 0.0491,
+   "lower_bound_r": -0.1584,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.158R)",
+    "beats the current model on development by at least 0R (-0.012)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0092",
+   "key": "rsi_reversion(enter_below=20,exit_above=56,period=8)|regime=not_bearish|min_score=-",
+   "trades": 357,
+   "mean_r": 0.0903,
+   "lower_bound_r": -0.1191,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.119R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0093",
+   "key": "rsi_reversion(enter_below=20,exit_above=74,period=8)|regime=any|min_score=-",
+   "trades": 392,
+   "mean_r": 0.0353,
+   "lower_bound_r": -0.2197,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.220R)",
+    "beats the current model on development by at least 0R (-0.034)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0094",
+   "key": "rsi_reversion(enter_below=20,exit_above=74,period=8)|regime=not_bearish|min_score=-",
+   "trades": 357,
+   "mean_r": 0.0937,
+   "lower_bound_r": -0.1663,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.166R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0095",
+   "key": "volume_breakout(enter=65,leave=32,volume_multiple=2)|regime=any|min_score=-",
+   "trades": 2307,
+   "mean_r": 0.0416,
+   "lower_bound_r": -0.086,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.086R)",
+    "beats the current model on development by at least 0R (-0.005)",
+    "beats the current model on validation by at least 0R (-0.107)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0096",
+   "key": "volume_breakout(enter=65,leave=32,volume_multiple=2)|regime=not_bearish|min_score=-",
+   "trades": 2077,
+   "mean_r": 0.0386,
+   "lower_bound_r": -0.0976,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.098R)",
+    "beats the current model on development by at least 0R (-0.009)",
+    "beats the current model on validation by at least 0R (-0.268)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0097",
+   "key": "volume_breakout(enter=32,leave=32,volume_multiple=2)|regime=any|min_score=-",
+   "trades": 2901,
+   "mean_r": 0.056,
+   "lower_bound_r": -0.0672,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.067R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0098",
+   "key": "volume_breakout(enter=32,leave=32,volume_multiple=2)|regime=not_bearish|min_score=-",
+   "trades": 2544,
+   "mean_r": 0.0548,
+   "lower_bound_r": -0.0767,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.077R)",
+    "beats the current model on validation by at least 0R (-0.102)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0099",
+   "key": "volume_breakout(enter=98,leave=32,volume_multiple=2)|regime=any|min_score=-",
+   "trades": 2043,
+   "mean_r": 0.0426,
+   "lower_bound_r": -0.0888,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.089R)",
+    "beats the current model on development by at least 0R (-0.004)",
+    "beats the current model on validation by at least 0R (-0.108)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0100",
+   "key": "volume_breakout(enter=98,leave=32,volume_multiple=2)|regime=not_bearish|min_score=-",
+   "trades": 1873,
+   "mean_r": 0.0415,
+   "lower_bound_r": -0.0984,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.098R)",
+    "beats the current model on development by at least 0R (-0.005)",
+    "beats the current model on validation by at least 0R (-0.276)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0101",
+   "key": "volume_breakout(enter=65,leave=16,volume_multiple=2)|regime=any|min_score=-",
+   "trades": 2307,
+   "mean_r": 0.0398,
+   "lower_bound_r": -0.0877,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.088R)",
+    "beats the current model on development by at least 0R (-0.008)",
+    "beats the current model on validation by at least 0R (-0.082)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0102",
+   "key": "volume_breakout(enter=65,leave=16,volume_multiple=2)|regime=not_bearish|min_score=-",
+   "trades": 2077,
+   "mean_r": 0.0371,
+   "lower_bound_r": -0.0989,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.099R)",
+    "beats the current model on development by at least 0R (-0.011)",
+    "beats the current model on validation by at least 0R (-0.234)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0103",
+   "key": "volume_breakout(enter=65,leave=49,volume_multiple=2)|regime=any|min_score=-",
+   "trades": 2307,
+   "mean_r": 0.0416,
+   "lower_bound_r": -0.086,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.086R)",
+    "beats the current model on development by at least 0R (-0.005)",
+    "beats the current model on validation by at least 0R (-0.107)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0104",
+   "key": "volume_breakout(enter=65,leave=49,volume_multiple=2)|regime=not_bearish|min_score=-",
+   "trades": 2077,
+   "mean_r": 0.0386,
+   "lower_bound_r": -0.0976,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.098R)",
+    "beats the current model on development by at least 0R (-0.009)",
+    "beats the current model on validation by at least 0R (-0.268)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0105",
+   "key": "volume_breakout(enter=65,leave=32,volume_multiple=1.4)|regime=any|min_score=-",
+   "trades": 3409,
+   "mean_r": 0.0163,
+   "lower_bound_r": -0.0989,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.099R)",
+    "beats the current model on development by at least 0R (-0.031)",
+    "beats the current model on validation by at least 0R (-0.103)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0106",
+   "key": "volume_breakout(enter=65,leave=32,volume_multiple=1.4)|regime=not_bearish|min_score=-",
+   "trades": 3041,
+   "mean_r": 0.0097,
+   "lower_bound_r": -0.1154,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.115R)",
+    "beats the current model on development by at least 0R (-0.037)",
+    "beats the current model on validation by at least 0R (-0.325)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0107",
+   "key": "volume_breakout(enter=65,leave=32,volume_multiple=2.6)|regime=any|min_score=-",
+   "trades": 1536,
+   "mean_r": 0.098,
+   "lower_bound_r": -0.0541,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.054R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0108",
+   "key": "volume_breakout(enter=65,leave=32,volume_multiple=2.6)|regime=not_bearish|min_score=-",
+   "trades": 1401,
+   "mean_r": 0.0993,
+   "lower_bound_r": -0.0632,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.063R)",
+    "beats the current model on validation by at least 0R (-0.022)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0109",
+   "key": "near_high(exit_window=35,within_pct=5.25)|regime=any|min_score=-",
+   "trades": 7594,
+   "mean_r": 0.0264,
+   "lower_bound_r": -0.049,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.049R)",
+    "beats the current model on development by at least 0R (-0.026)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0110",
+   "key": "near_high(exit_window=35,within_pct=5.25)|regime=not_bearish|min_score=-",
+   "trades": 7032,
+   "mean_r": 0.0249,
+   "lower_bound_r": -0.0567,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.057R)",
+    "beats the current model on development by at least 0R (-0.026)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0111",
+   "key": "near_high(exit_window=35,within_pct=2.4)|regime=any|min_score=-",
+   "trades": 4578,
+   "mean_r": 0.0398,
+   "lower_bound_r": -0.0606,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.061R)",
+    "beats the current model on development by at least 0R (-0.009)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0112",
+   "key": "near_high(exit_window=35,within_pct=2.4)|regime=not_bearish|min_score=-",
+   "trades": 4256,
+   "mean_r": 0.0396,
+   "lower_bound_r": -0.0691,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.069R)",
+    "beats the current model on development by at least 0R (-0.008)",
+    "beats the current model on validation by at least 0R (-0.112)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0113",
+   "key": "near_high(exit_window=35,within_pct=8.1)|regime=any|min_score=-",
+   "trades": 11056,
+   "mean_r": 0.0162,
+   "lower_bound_r": -0.0451,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.045R)",
+    "beats the current model on development by at least 0R (-0.038)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0114",
+   "key": "near_high(exit_window=35,within_pct=8.1)|regime=not_bearish|min_score=-",
+   "trades": 10047,
+   "mean_r": 0.0155,
+   "lower_bound_r": -0.052,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.052R)",
+    "beats the current model on development by at least 0R (-0.038)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0115",
+   "key": "near_high(exit_window=20,within_pct=5.25)|regime=any|min_score=-",
+   "trades": 9408,
+   "mean_r": -0.0026,
+   "lower_bound_r": -0.063,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.063R)",
+    "beats the current model on development by at least 0R (-0.057)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0116",
+   "key": "near_high(exit_window=20,within_pct=5.25)|regime=not_bearish|min_score=-",
+   "trades": 8679,
+   "mean_r": 0.0001,
+   "lower_bound_r": -0.0651,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.065R)",
+    "beats the current model on development by at least 0R (-0.053)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0117",
+   "key": "near_high(exit_window=50,within_pct=5.25)|regime=any|min_score=-",
+   "trades": 6795,
+   "mean_r": 0.0483,
+   "lower_bound_r": -0.0373,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.037R)",
+    "beats the current model on development by at least 0R (-0.002)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0118",
+   "key": "near_high(exit_window=50,within_pct=5.25)|regime=not_bearish|min_score=-",
+   "trades": 6282,
+   "mean_r": 0.0484,
+   "lower_bound_r": -0.0435,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.044R)",
+    "beats the current model on development by at least 0R (-0.001)",
+    "beats the current model on validation by at least 0R (-0.003)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0119",
+   "key": "volatility_squeeze(lookback=155,squeeze_pct=0.17,window=25)|regime=any|min_score=-",
+   "trades": 2879,
+   "mean_r": 0.0383,
+   "lower_bound_r": -0.082,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.082R)",
+    "beats the current model on development by at least 0R (-0.014)",
+    "beats the current model on validation by at least 0R (-0.168)",
+    "at least 50% of years positive (37%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0120",
+   "key": "volatility_squeeze(lookback=155,squeeze_pct=0.17,window=25)|regime=not_bearish|min_score=-",
+   "trades": 2576,
+   "mean_r": 0.0255,
+   "lower_bound_r": -0.1035,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.103R)",
+    "beats the current model on development by at least 0R (-0.028)",
+    "beats the current model on validation by at least 0R (-0.172)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0121",
+   "key": "volatility_squeeze(lookback=155,squeeze_pct=0.17,window=16)|regime=any|min_score=-",
+   "trades": 3738,
+   "mean_r": 0.0201,
+   "lower_bound_r": -0.0801,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.080R)",
+    "beats the current model on development by at least 0R (-0.027)",
+    "beats the current model on validation by at least 0R (-0.243)",
+    "at least 50% of years positive (37%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0122",
+   "key": "volatility_squeeze(lookback=155,squeeze_pct=0.17,window=16)|regime=not_bearish|min_score=-",
+   "trades": 3318,
+   "mean_r": 0.0093,
+   "lower_bound_r": -0.0987,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.099R)",
+    "beats the current model on development by at least 0R (-0.04)",
+    "beats the current model on validation by at least 0R (-0.257)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0123",
+   "key": "volatility_squeeze(lookback=155,squeeze_pct=0.17,window=34)|regime=any|min_score=-",
+   "trades": 2338,
+   "mean_r": 0.0453,
+   "lower_bound_r": -0.0854,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.085R)",
+    "beats the current model on development by at least 0R (-0.008)",
+    "beats the current model on validation by at least 0R (-0.072)",
+    "at least 50% of years positive (37%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0124",
+   "key": "volatility_squeeze(lookback=155,squeeze_pct=0.17,window=34)|regime=not_bearish|min_score=-",
+   "trades": 2116,
+   "mean_r": 0.0272,
+   "lower_bound_r": -0.1117,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.112R)",
+    "beats the current model on development by at least 0R (-0.021)",
+    "beats the current model on validation by at least 0R (-0.3)",
+    "at least 50% of years positive (33%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0125",
+   "key": "volatility_squeeze(lookback=98,squeeze_pct=0.17,window=25)|regime=any|min_score=-",
+   "trades": 2975,
+   "mean_r": 0.0343,
+   "lower_bound_r": -0.0815,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.081R)",
+    "beats the current model on development by at least 0R (-0.017)",
+    "beats the current model on validation by at least 0R (-0.147)",
+    "at least 50% of years positive (37%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0126",
+   "key": "volatility_squeeze(lookback=98,squeeze_pct=0.17,window=25)|regime=not_bearish|min_score=-",
+   "trades": 2612,
+   "mean_r": 0.019,
+   "lower_bound_r": -0.1062,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.106R)",
+    "beats the current model on development by at least 0R (-0.032)",
+    "beats the current model on validation by at least 0R (-0.239)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0127",
+   "key": "volatility_squeeze(lookback=212,squeeze_pct=0.17,window=25)|regime=any|min_score=-",
+   "trades": 2869,
+   "mean_r": 0.047,
+   "lower_bound_r": -0.0749,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.075R)",
+    "beats the current model on development by at least 0R (-0.002)",
+    "beats the current model on validation by at least 0R (-0.244)",
+    "at least 50% of years positive (37%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0128",
+   "key": "volatility_squeeze(lookback=212,squeeze_pct=0.17,window=25)|regime=not_bearish|min_score=-",
+   "trades": 2586,
+   "mean_r": 0.0386,
+   "lower_bound_r": -0.0918,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.092R)",
+    "beats the current model on development by at least 0R (-0.01)",
+    "beats the current model on validation by at least 0R (-0.283)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0129",
+   "key": "volatility_squeeze(lookback=155,squeeze_pct=0.1,window=25)|regime=any|min_score=-",
+   "trades": 2174,
+   "mean_r": 0.0524,
+   "lower_bound_r": -0.0834,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.083R)",
+    "beats the current model on development by at least 0R (-0.001)",
+    "beats the current model on validation by at least 0R (-0.062)",
+    "at least 50% of years positive (42%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0130",
+   "key": "volatility_squeeze(lookback=155,squeeze_pct=0.1,window=25)|regime=not_bearish|min_score=-",
+   "trades": 1982,
+   "mean_r": 0.045,
+   "lower_bound_r": -0.099,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.099R)",
+    "beats the current model on development by at least 0R (-0.008)",
+    "beats the current model on validation by at least 0R (-0.109)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0131",
+   "key": "volatility_squeeze(lookback=155,squeeze_pct=0.25,window=25)|regime=any|min_score=-",
+   "trades": 3523,
+   "mean_r": 0.0538,
+   "lower_bound_r": -0.059,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.059R)",
+    "beats the current model on validation by at least 0R (-0.21)",
+    "at least 50% of years positive (37%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0132",
+   "key": "volatility_squeeze(lookback=155,squeeze_pct=0.25,window=25)|regime=not_bearish|min_score=-",
+   "trades": 3118,
+   "mean_r": 0.0455,
+   "lower_bound_r": -0.0771,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.077R)",
+    "beats the current model on development by at least 0R (-0.004)",
+    "beats the current model on validation by at least 0R (-0.281)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0133",
+   "key": "relative_strength(enter_above=10,exit_below=0,lookback=63)|regime=any|min_score=-",
+   "trades": 6134,
+   "mean_r": 0.042,
+   "lower_bound_r": -0.0513,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.051R)",
+    "beats the current model on development by at least 0R (-0.012)",
+    "at least 50% of years positive (47%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0134",
+   "key": "relative_strength(enter_above=10,exit_below=0,lookback=63)|regime=not_bearish|min_score=-",
+   "trades": 5146,
+   "mean_r": 0.0328,
+   "lower_bound_r": -0.0734,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.073R)",
+    "beats the current model on development by at least 0R (-0.017)",
+    "beats the current model on validation by at least 0R (-0.091)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0135",
+   "key": "relative_strength(enter_above=10,exit_below=0,lookback=40)|regime=any|min_score=-",
+   "trades": 5380,
+   "mean_r": 0.0332,
+   "lower_bound_r": -0.0621,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.062R)",
+    "beats the current model on development by at least 0R (-0.022)",
+    "at least 50% of years positive (47%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0136",
+   "key": "relative_strength(enter_above=10,exit_below=0,lookback=40)|regime=not_bearish|min_score=-",
+   "trades": 4436,
+   "mean_r": 0.0253,
+   "lower_bound_r": -0.08,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.080R)",
+    "beats the current model on development by at least 0R (-0.026)",
+    "beats the current model on validation by at least 0R (-0.073)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0137",
+   "key": "relative_strength(enter_above=4,exit_below=0,lookback=63)|regime=any|min_score=-",
+   "trades": 9062,
+   "mean_r": 0.0386,
+   "lower_bound_r": -0.0422,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.042R)",
+    "beats the current model on development by at least 0R (-0.014)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0138",
+   "key": "relative_strength(enter_above=4,exit_below=0,lookback=63)|regime=not_bearish|min_score=-",
+   "trades": 7539,
+   "mean_r": 0.0288,
+   "lower_bound_r": -0.0627,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.063R)",
+    "beats the current model on development by at least 0R (-0.017)",
+    "beats the current model on validation by at least 0R (-0.14)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0139",
+   "key": "relative_strength(enter_above=16,exit_below=0,lookback=63)|regime=any|min_score=-",
+   "trades": 4026,
+   "mean_r": 0.0685,
+   "lower_bound_r": -0.0366,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.037R)",
+    "at least 50% of years positive (47%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0140",
+   "key": "relative_strength(enter_above=16,exit_below=0,lookback=63)|regime=not_bearish|min_score=-",
+   "trades": 3361,
+   "mean_r": 0.0584,
+   "lower_bound_r": -0.0615,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.062R)",
+    "beats the current model on validation by at least 0R (-0.221)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0141",
+   "key": "relative_strength(enter_above=10,exit_below=-6,lookback=63)|regime=any|min_score=-",
+   "trades": 6109,
+   "mean_r": 0.0448,
+   "lower_bound_r": -0.0501,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.050R)",
+    "beats the current model on development by at least 0R (-0.009)",
+    "at least 50% of years positive (47%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0142",
+   "key": "relative_strength(enter_above=10,exit_below=-6,lookback=63)|regime=not_bearish|min_score=-",
+   "trades": 5131,
+   "mean_r": 0.0382,
+   "lower_bound_r": -0.07,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.070R)",
+    "beats the current model on development by at least 0R (-0.011)",
+    "beats the current model on validation by at least 0R (-0.087)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0143",
+   "key": "relative_strength(enter_above=10,exit_below=6,lookback=63)|regime=any|min_score=-",
+   "trades": 6418,
+   "mean_r": 0.0268,
+   "lower_bound_r": -0.0574,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.057R)",
+    "beats the current model on development by at least 0R (-0.027)",
+    "at least 50% of years positive (47%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0144",
+   "key": "relative_strength(enter_above=10,exit_below=6,lookback=63)|regime=not_bearish|min_score=-",
+   "trades": 5367,
+   "mean_r": 0.0212,
+   "lower_bound_r": -0.0758,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.076R)",
+    "beats the current model on development by at least 0R (-0.029)",
+    "beats the current model on validation by at least 0R (-0.083)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0145",
+   "key": "momentum_rank(enter_rank=0.72,exit_rank=0.45,lookback=63)|regime=any|min_score=-",
+   "trades": 6612,
+   "mean_r": 0.0506,
+   "lower_bound_r": -0.0378,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.038R)",
+    "beats the current model on development by at least 0R (-0.002)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0146",
+   "key": "momentum_rank(enter_rank=0.72,exit_rank=0.45,lookback=63)|regime=not_bearish|min_score=-",
+   "trades": 5610,
+   "mean_r": 0.0338,
+   "lower_bound_r": -0.0665,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.067R)",
+    "beats the current model on development by at least 0R (-0.016)",
+    "beats the current model on validation by at least 0R (-0.057)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0147",
+   "key": "momentum_rank(enter_rank=0.72,exit_rank=0.45,lookback=40)|regime=any|min_score=-",
+   "trades": 7485,
+   "mean_r": 0.0287,
+   "lower_bound_r": -0.0549,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.055R)",
+    "beats the current model on development by at least 0R (-0.027)",
+    "at least 50% of years positive (47%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0148",
+   "key": "momentum_rank(enter_rank=0.72,exit_rank=0.45,lookback=40)|regime=not_bearish|min_score=-",
+   "trades": 6283,
+   "mean_r": 0.0184,
+   "lower_bound_r": -0.0742,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.074R)",
+    "beats the current model on development by at least 0R (-0.034)",
+    "beats the current model on validation by at least 0R (-0.004)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0149",
+   "key": "momentum_rank(enter_rank=0.59,exit_rank=0.45,lookback=63)|regime=any|min_score=-",
+   "trades": 8822,
+   "mean_r": 0.0488,
+   "lower_bound_r": -0.0331,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.033R)",
+    "beats the current model on development by at least 0R (-0.005)",
+    "at least 50% of years positive (42%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0150",
+   "key": "momentum_rank(enter_rank=0.59,exit_rank=0.45,lookback=63)|regime=not_bearish|min_score=-",
+   "trades": 7535,
+   "mean_r": 0.0326,
+   "lower_bound_r": -0.0579,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.058R)",
+    "beats the current model on development by at least 0R (-0.02)",
+    "beats the current model on validation by at least 0R (-0.011)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0151",
+   "key": "momentum_rank(enter_rank=0.86,exit_rank=0.45,lookback=63)|regime=any|min_score=-",
+   "trades": 3900,
+   "mean_r": 0.0458,
+   "lower_bound_r": -0.0537,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.054R)",
+    "beats the current model on development by at least 0R (-0.015)",
+    "at least 50% of years positive (47%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0152",
+   "key": "momentum_rank(enter_rank=0.86,exit_rank=0.45,lookback=63)|regime=not_bearish|min_score=-",
+   "trades": 3254,
+   "mean_r": 0.0237,
+   "lower_bound_r": -0.0884,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.088R)",
+    "beats the current model on development by at least 0R (-0.029)",
+    "beats the current model on validation by at least 0R (-0.01)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0153",
+   "key": "momentum_rank(enter_rank=0.72,exit_rank=0.24,lookback=63)|regime=any|min_score=-",
+   "trades": 6570,
+   "mean_r": 0.0559,
+   "lower_bound_r": -0.034,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.034R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0154",
+   "key": "momentum_rank(enter_rank=0.72,exit_rank=0.24,lookback=63)|regime=not_bearish|min_score=-",
+   "trades": 5577,
+   "mean_r": 0.0375,
+   "lower_bound_r": -0.0652,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.065R)",
+    "beats the current model on development by at least 0R (-0.012)",
+    "beats the current model on validation by at least 0R (-0.065)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0155",
+   "key": "momentum_rank(enter_rank=0.72,exit_rank=0.66,lookback=63)|regime=any|min_score=-",
+   "trades": 7366,
+   "mean_r": 0.0233,
+   "lower_bound_r": -0.0511,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.051R)",
+    "beats the current model on development by at least 0R (-0.031)",
+    "at least 50% of years positive (47%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0156",
+   "key": "momentum_rank(enter_rank=0.72,exit_rank=0.66,lookback=63)|regime=not_bearish|min_score=-",
+   "trades": 6204,
+   "mean_r": 0.0098,
+   "lower_bound_r": -0.0738,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.074R)",
+    "beats the current model on development by at least 0R (-0.042)",
+    "beats the current model on validation by at least 0R (-0.032)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0157",
+   "key": "sector_rotation(exit_share=0.5,lookback=63,top_share=0.3)|regime=any|min_score=-",
+   "trades": 7812,
+   "mean_r": 0.0671,
+   "lower_bound_r": -0.0224,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.022R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0158",
+   "key": "sector_rotation(exit_share=0.5,lookback=63,top_share=0.3)|regime=not_bearish|min_score=-",
+   "trades": 6752,
+   "mean_r": 0.0594,
+   "lower_bound_r": -0.0423,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.042R)",
+    "beats the current model on validation by at least 0R (-0.075)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0159",
+   "key": "sector_rotation(exit_share=0.5,lookback=40,top_share=0.3)|regime=any|min_score=-",
+   "trades": 8557,
+   "mean_r": 0.0431,
+   "lower_bound_r": -0.0388,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.039R)",
+    "beats the current model on development by at least 0R (-0.01)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0160",
+   "key": "sector_rotation(exit_share=0.5,lookback=40,top_share=0.3)|regime=not_bearish|min_score=-",
+   "trades": 7308,
+   "mean_r": 0.0294,
+   "lower_bound_r": -0.0604,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.060R)",
+    "beats the current model on development by at least 0R (-0.021)",
+    "beats the current model on validation by at least 0R (-0.067)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0161",
+   "key": "sector_rotation(exit_share=0.5,lookback=63,top_share=0.18)|regime=any|min_score=-",
+   "trades": 4317,
+   "mean_r": 0.0556,
+   "lower_bound_r": -0.0532,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.053R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0162",
+   "key": "sector_rotation(exit_share=0.5,lookback=63,top_share=0.18)|regime=not_bearish|min_score=-",
+   "trades": 3599,
+   "mean_r": 0.0486,
+   "lower_bound_r": -0.0728,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.073R)",
+    "beats the current model on validation by at least 0R (-0.22)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0163",
+   "key": "sector_rotation(exit_share=0.5,lookback=63,top_share=0.42)|regime=any|min_score=-",
+   "trades": 9617,
+   "mean_r": 0.0548,
+   "lower_bound_r": -0.025,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.025R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0164",
+   "key": "sector_rotation(exit_share=0.5,lookback=63,top_share=0.42)|regime=not_bearish|min_score=-",
+   "trades": 8359,
+   "mean_r": 0.0479,
+   "lower_bound_r": -0.0427,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.043R)",
+    "beats the current model on development by at least 0R (-0.003)",
+    "beats the current model on validation by at least 0R (-0.057)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0165",
+   "key": "sector_rotation(exit_share=0.32,lookback=63,top_share=0.3)|regime=any|min_score=-",
+   "trades": 9845,
+   "mean_r": 0.0279,
+   "lower_bound_r": -0.0379,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.038R)",
+    "beats the current model on development by at least 0R (-0.027)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0166",
+   "key": "sector_rotation(exit_share=0.32,lookback=63,top_share=0.3)|regime=not_bearish|min_score=-",
+   "trades": 8490,
+   "mean_r": 0.0208,
+   "lower_bound_r": -0.0541,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.054R)",
+    "beats the current model on development by at least 0R (-0.031)",
+    "beats the current model on validation by at least 0R (-0.009)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0167",
+   "key": "sector_rotation(exit_share=0.68,lookback=63,top_share=0.3)|regime=any|min_score=-",
+   "trades": 7723,
+   "mean_r": 0.0694,
+   "lower_bound_r": -0.0228,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.023R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0168",
+   "key": "sector_rotation(exit_share=0.68,lookback=63,top_share=0.3)|regime=not_bearish|min_score=-",
+   "trades": 6673,
+   "mean_r": 0.0621,
+   "lower_bound_r": -0.0429,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.043R)",
+    "beats the current model on validation by at least 0R (-0.086)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0169",
+   "key": "nr_breakout(n=7,trend_window=60)|regime=any|min_score=-",
+   "trades": 5681,
+   "mean_r": 0.0335,
+   "lower_bound_r": -0.0569,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.057R)",
+    "beats the current model on development by at least 0R (-0.017)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0170",
+   "key": "nr_breakout(n=7,trend_window=60)|regime=not_bearish|min_score=-",
+   "trades": 4704,
+   "mean_r": 0.022,
+   "lower_bound_r": -0.0791,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.079R)",
+    "beats the current model on development by at least 0R (-0.027)",
+    "beats the current model on validation by at least 0R (-0.125)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0171",
+   "key": "nr_breakout(n=5,trend_window=60)|regime=any|min_score=-",
+   "trades": 6856,
+   "mean_r": 0.0363,
+   "lower_bound_r": -0.0498,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.050R)",
+    "beats the current model on development by at least 0R (-0.015)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0172",
+   "key": "nr_breakout(n=5,trend_window=60)|regime=not_bearish|min_score=-",
+   "trades": 5724,
+   "mean_r": 0.0244,
+   "lower_bound_r": -0.0712,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.071R)",
+    "beats the current model on development by at least 0R (-0.025)",
+    "beats the current model on validation by at least 0R (-0.124)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0173",
+   "key": "nr_breakout(n=9,trend_window=60)|regime=any|min_score=-",
+   "trades": 4838,
+   "mean_r": 0.0377,
+   "lower_bound_r": -0.0582,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.058R)",
+    "beats the current model on development by at least 0R (-0.013)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0174",
+   "key": "nr_breakout(n=9,trend_window=60)|regime=not_bearish|min_score=-",
+   "trades": 3974,
+   "mean_r": 0.0207,
+   "lower_bound_r": -0.0871,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.087R)",
+    "beats the current model on development by at least 0R (-0.028)",
+    "beats the current model on validation by at least 0R (-0.136)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0175",
+   "key": "nr_breakout(n=7,trend_window=36)|regime=any|min_score=-",
+   "trades": 5883,
+   "mean_r": 0.0299,
+   "lower_bound_r": -0.0539,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.054R)",
+    "beats the current model on development by at least 0R (-0.021)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0176",
+   "key": "nr_breakout(n=7,trend_window=36)|regime=not_bearish|min_score=-",
+   "trades": 4770,
+   "mean_r": 0.0148,
+   "lower_bound_r": -0.0799,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.080R)",
+    "beats the current model on development by at least 0R (-0.036)",
+    "beats the current model on validation by at least 0R (-0.089)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0177",
+   "key": "nr_breakout(n=7,trend_window=84)|regime=any|min_score=-",
+   "trades": 5606,
+   "mean_r": 0.0364,
+   "lower_bound_r": -0.0554,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.055R)",
+    "beats the current model on development by at least 0R (-0.015)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0178",
+   "key": "nr_breakout(n=7,trend_window=84)|regime=not_bearish|min_score=-",
+   "trades": 4730,
+   "mean_r": 0.0266,
+   "lower_bound_r": -0.0758,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.076R)",
+    "beats the current model on development by at least 0R (-0.023)",
+    "beats the current model on validation by at least 0R (-0.114)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0179",
+   "key": "capitulation_reversal(drop_atr=2,volume_multiple=2.25)|regime=any|min_score=-",
+   "trades": 678,
+   "mean_r": -0.0678,
+   "lower_bound_r": -0.3392,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.339R)",
+    "beats the current model on development by at least 0R (-0.113)",
+    "beats the current model on validation by at least 0R (-0.031)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0180",
+   "key": "capitulation_reversal(drop_atr=2,volume_multiple=2.25)|regime=not_bearish|min_score=-",
+   "trades": 503,
+   "mean_r": -0.0839,
+   "lower_bound_r": -0.307,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.307R)",
+    "beats the current model on development by at least 0R (-0.138)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0181",
+   "key": "capitulation_reversal(drop_atr=1.4,volume_multiple=2.25)|regime=any|min_score=-",
+   "trades": 1332,
+   "mean_r": -0.0312,
+   "lower_bound_r": -0.2189,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.219R)",
+    "beats the current model on development by at least 0R (-0.081)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0182",
+   "key": "capitulation_reversal(drop_atr=1.4,volume_multiple=2.25)|regime=not_bearish|min_score=-",
+   "trades": 1031,
+   "mean_r": -0.039,
+   "lower_bound_r": -0.1992,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.199R)",
+    "beats the current model on development by at least 0R (-0.092)",
+    "at least 50% of years positive (22%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0183",
+   "key": "capitulation_reversal(drop_atr=2.6,volume_multiple=2.25)|regime=any|min_score=-",
+   "trades": 340,
+   "mean_r": 0.0475,
+   "lower_bound_r": -0.3317,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.332R)",
+    "beats the current model on development by at least 0R (-0.01)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0184",
+   "key": "capitulation_reversal(drop_atr=2.6,volume_multiple=2.25)|regime=not_bearish|min_score=-",
+   "trades": 242,
+   "mean_r": -0.0125,
+   "lower_bound_r": -0.3085,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.308R)",
+    "beats the current model on development by at least 0R (-0.077)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0185",
+   "key": "capitulation_reversal(drop_atr=2,volume_multiple=1.8)|regime=any|min_score=-",
+   "trades": 850,
+   "mean_r": -0.0746,
+   "lower_bound_r": -0.3305,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.331R)",
+    "beats the current model on development by at least 0R (-0.127)",
+    "beats the current model on validation by at least 0R (-0.02)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0186",
+   "key": "capitulation_reversal(drop_atr=2,volume_multiple=1.8)|regime=not_bearish|min_score=-",
+   "trades": 635,
+   "mean_r": -0.0904,
+   "lower_bound_r": -0.2954,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.295R)",
+    "beats the current model on development by at least 0R (-0.147)",
+    "at least 50% of years positive (28%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0187",
+   "key": "capitulation_reversal(drop_atr=2,volume_multiple=2.7)|regime=any|min_score=-",
+   "trades": 558,
+   "mean_r": -0.0616,
+   "lower_bound_r": -0.3217,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.322R)",
+    "beats the current model on development by at least 0R (-0.106)",
+    "beats the current model on validation by at least 0R (-0.063)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0188",
+   "key": "capitulation_reversal(drop_atr=2,volume_multiple=2.7)|regime=not_bearish|min_score=-",
+   "trades": 416,
+   "mean_r": -0.0751,
+   "lower_bound_r": -0.3204,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.320R)",
+    "beats the current model on development by at least 0R (-0.13)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0189",
+   "key": "sector_laggard(gap_pct=6,lookback=10)|regime=any|min_score=-",
+   "trades": 4660,
+   "mean_r": 0.0217,
+   "lower_bound_r": -0.0546,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.055R)",
+    "beats the current model on development by at least 0R (-0.028)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0190",
+   "key": "sector_laggard(gap_pct=6,lookback=10)|regime=not_bearish|min_score=-",
+   "trades": 3787,
+   "mean_r": 0.0086,
+   "lower_bound_r": -0.0767,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.077R)",
+    "beats the current model on development by at least 0R (-0.045)",
+    "beats the current model on validation by at least 0R (-0.004)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0191",
+   "key": "sector_laggard(gap_pct=6,lookback=5)|regime=any|min_score=-",
+   "trades": 3299,
+   "mean_r": -0.0103,
+   "lower_bound_r": -0.0763,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.076R)",
+    "beats the current model on development by at least 0R (-0.064)",
+    "at least 50% of years positive (42%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0192",
+   "key": "sector_laggard(gap_pct=6,lookback=5)|regime=not_bearish|min_score=-",
+   "trades": 2583,
+   "mean_r": -0.0126,
+   "lower_bound_r": -0.0876,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.088R)",
+    "beats the current model on development by at least 0R (-0.068)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0193",
+   "key": "sector_laggard(gap_pct=6,lookback=20)|regime=any|min_score=-",
+   "trades": 5318,
+   "mean_r": 0.0641,
+   "lower_bound_r": -0.0218,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.022R)",
+    "beats the current model on validation by at least 0R (-0.024)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0194",
+   "key": "sector_laggard(gap_pct=6,lookback=20)|regime=not_bearish|min_score=-",
+   "trades": 4433,
+   "mean_r": 0.0428,
+   "lower_bound_r": -0.0504,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.050R)",
+    "beats the current model on development by at least 0R (-0.007)",
+    "beats the current model on validation by at least 0R (-0.103)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0195",
+   "key": "sector_laggard(gap_pct=3.6,lookback=10)|regime=any|min_score=-",
+   "trades": 8150,
+   "mean_r": 0.013,
+   "lower_bound_r": -0.0524,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.052R)",
+    "beats the current model on development by at least 0R (-0.04)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0196",
+   "key": "sector_laggard(gap_pct=3.6,lookback=10)|regime=not_bearish|min_score=-",
+   "trades": 6679,
+   "mean_r": 0.0041,
+   "lower_bound_r": -0.0696,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.070R)",
+    "beats the current model on development by at least 0R (-0.051)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0197",
+   "key": "sector_laggard(gap_pct=8.4,lookback=10)|regime=any|min_score=-",
+   "trades": 2443,
+   "mean_r": 0.0254,
+   "lower_bound_r": -0.068,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.068R)",
+    "beats the current model on development by at least 0R (-0.029)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0198",
+   "key": "sector_laggard(gap_pct=8.4,lookback=10)|regime=not_bearish|min_score=-",
+   "trades": 1973,
+   "mean_r": 0.0085,
+   "lower_bound_r": -0.0974,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.097R)",
+    "beats the current model on development by at least 0R (-0.047)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0199",
+   "key": "turn_of_month(days_before=4)|regime=any|min_score=-",
+   "trades": 12128,
+   "mean_r": 0.057,
+   "lower_bound_r": -0.0652,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.065R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0200",
+   "key": "turn_of_month(days_before=4)|regime=not_bearish|min_score=-",
+   "trades": 9414,
+   "mean_r": 0.0738,
+   "lower_bound_r": -0.0601,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.060R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0201",
+   "key": "turn_of_month(days_before=3)|regime=any|min_score=-",
+   "trades": 12114,
+   "mean_r": 0.0452,
+   "lower_bound_r": -0.0708,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.071R)",
+    "beats the current model on development by at least 0R (-0.002)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0202",
+   "key": "turn_of_month(days_before=3)|regime=not_bearish|min_score=-",
+   "trades": 9392,
+   "mean_r": 0.0652,
+   "lower_bound_r": -0.0638,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.064R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0203",
+   "key": "turn_of_month(days_before=6)|regime=any|min_score=-",
+   "trades": 12090,
+   "mean_r": 0.0694,
+   "lower_bound_r": -0.0557,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.056R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0204",
+   "key": "turn_of_month(days_before=6)|regime=not_bearish|min_score=-",
+   "trades": 9285,
+   "mean_r": 0.09,
+   "lower_bound_r": -0.0508,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.051R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0205",
+   "key": "gap_continuation(gap_atr=1.15)|regime=any|min_score=-",
+   "trades": 969,
+   "mean_r": 0.0153,
+   "lower_bound_r": -0.2568,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.257R)",
+    "beats the current model on development by at least 0R (-0.049)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0206",
+   "key": "gap_continuation(gap_atr=1.15)|regime=not_bearish|min_score=-",
+   "trades": 757,
+   "mean_r": -0.0221,
+   "lower_bound_r": -0.3338,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.334R)",
+    "beats the current model on development by at least 0R (-0.053)",
+    "beats the current model on validation by at least 0R (-0.074)",
+    "at least 50% of years positive (22%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0207",
+   "key": "gap_continuation(gap_atr=0.64)|regime=any|min_score=-",
+   "trades": 3236,
+   "mean_r": 0.097,
+   "lower_bound_r": -0.0703,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.070R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0208",
+   "key": "gap_continuation(gap_atr=0.64)|regime=not_bearish|min_score=-",
+   "trades": 2407,
+   "mean_r": 0.0754,
+   "lower_bound_r": -0.1033,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.103R)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0209",
+   "key": "gap_continuation(gap_atr=1.66)|regime=any|min_score=-",
+   "trades": 398,
+   "mean_r": -0.0387,
+   "lower_bound_r": -0.437,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.437R)",
+    "beats the current model on development by at least 0R (-0.069)",
+    "beats the current model on validation by at least 0R (-0.02)",
+    "at least 50% of years positive (33%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0210",
+   "key": "gap_continuation(gap_atr=1.66)|regime=not_bearish|min_score=-",
+   "trades": 343,
+   "mean_r": -0.0317,
+   "lower_bound_r": -0.4884,
+   "z": 3.552,
+   "trials": 262,
+   "failed": [
+    "edge bar for 262 tests counted (ideas tried plus re-tests): mean R - 3.55 x standard error (trades grouped by entry week) above 0 (lower bound -0.488R)",
+    "beats the current model on development by at least 0R (-0.048)",
+    "beats the current model on validation by at least 0R (-0.097)",
+    "at least 50% of years positive (35%)"
+   ],
+   "result": "screened out"
+  }
+ ],
+ "trials_total": 210,
+ "tests_counted": 262
+}
