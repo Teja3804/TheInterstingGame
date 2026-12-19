@@ -503,6 +503,24 @@ def trial_z(alpha: float, trials: int) -> float:
     return NormalDist().inv_cdf(1 - alpha / max(1, trials))
 
 
+def clustered_standard_error(values: Sequence[float], groups: Sequence[str]) -> float | None:
+    """Standard error of the mean when values in the same group move together (cluster-robust,
+    with the G / (G - 1) small-sample factor). Trades entered in the same week share the same
+    market, so they are one group: 100 stocks bought on the same day are not 100 independent
+    results. None with fewer than two groups."""
+    n = len(values)
+    clusters = set(groups)
+    if n < 2 or len(clusters) < 2 or len(groups) != n:
+        return None
+    mean = statistics.fmean(values)
+    sums: dict[str, float] = {}
+    for value, group in zip(values, groups, strict=True):
+        sums[group] = sums.get(group, 0.0) + (value - mean)
+    g = len(clusters)
+    variance = g / (g - 1) * sum(v * v for v in sums.values()) / (n * n)
+    return math.sqrt(variance)
+
+
 def screen(
     r_multiples: Sequence[float],
     edge_dev_r: float | None,
@@ -511,19 +529,25 @@ def screen(
     expectancy_by_year: Mapping[str, float],
     trials: int,
     rules: GateRules,
+    groups: Sequence[str] | None = None,
 ) -> Screen:
+    """`groups` (each trade's entry week) makes the standard error cluster-robust; the larger
+    of that and the plain standard error is used, so grouping never loosens the bar."""
     z = trial_z(rules.alpha, trials)
     n = len(r_multiples)
     mean = statistics.fmean(r_multiples) if n else None
     lower = None
     if n >= 2 and mean is not None:
-        lower = mean - z * statistics.stdev(r_multiples) / math.sqrt(n)
+        plain = statistics.stdev(r_multiples) / math.sqrt(n)
+        grouped = clustered_standard_error(r_multiples, groups) if groups is not None else None
+        lower = mean - z * max(plain, grouped or 0.0)
     years = list(expectancy_by_year.values())
     positive_share = sum(1 for v in years if v > 0) / len(years) if years else 0.0
     checks = (
         (f"at least {rules.min_trades} closed trades (has {n})", n >= rules.min_trades),
         (
-            f"edge bar for {trials} tests counted (ideas tried plus re-tests): mean R - {z:.2f} x standard error above 0 "
+            f"edge bar for {trials} tests counted (ideas tried plus re-tests): mean R - {z:.2f} x "
+            f"standard error{' (trades grouped by entry week)' if groups is not None else ''} above 0 "
             f"(lower bound {lower:+.3f}R)"
             if lower is not None
             else "edge bar: too few trades",

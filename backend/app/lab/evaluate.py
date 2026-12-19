@@ -150,6 +150,22 @@ def r_multiples(
     return [float(t.r_multiple) for t in trades if t.closed and t.r_multiple is not None]
 
 
+def r_and_weeks(
+    idea: Idea, universe: Universe, end: dt.date | None = None, after: dt.date | None = None
+) -> tuple[list[float], list[str]]:
+    """Net R of every closed trade and the ISO year-week it entered (for grouped errors)."""
+    trades, _ = _trades(idea, universe, end, after)
+    values: list[float] = []
+    weeks: list[str] = []
+    for t in trades:
+        if not t.closed or t.r_multiple is None:
+            continue
+        year, week, _ = _as_date(t.entry_date).isocalendar()
+        values.append(float(t.r_multiple))
+        weeks.append(f"{year}-{week:02d}")
+    return values, weeks
+
+
 def entry_weeks(idea: Idea, universe: Universe, end: dt.date | None = None) -> dict[str, set[str]]:
     """The (ISO year-week) of every entry signal per stock, for spotting near copies."""
     out: dict[str, set[str]] = {}

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime as dt
 import math
+import statistics
 
 import numpy as np
 import pandas as pd
@@ -173,3 +174,35 @@ def test_gate_waits_for_more_unseen_data_and_skips_seen_ideas(
     # The next day the waiting idea is checked again without being proposed again.
     again = run_gate(ledger, [], universe, strict, universe.last_date(), base, base)
     assert [g["id"] for g in again] == [tid]
+
+
+def test_grouped_error_counts_trades_entered_together_as_one() -> None:
+    from app.core.riskdesk import clustered_standard_error
+
+    # 50 weeks; in each, 20 trades with the same result (one market move hitting all stocks).
+    weekly = [1.0 if i % 2 else -0.8 for i in range(50)]
+    values = [v for v in weekly for _ in range(20)]
+    groups = [f"w{i}" for i in range(50) for _ in range(20)]
+    plain = statistics.stdev(values) / math.sqrt(len(values))
+    grouped = clustered_standard_error(values, groups)
+    assert grouped is not None
+    # About sqrt(20) times larger: 1,000 trades carry the information of about 50.
+    assert 4.0 < grouped / plain < 5.0
+    # Independent groups of one: the same as the plain error (up to the small-sample factor).
+    singles = clustered_standard_error(values, [str(i) for i in range(len(values))])
+    assert singles == pytest.approx(plain, rel=0.01)
+    assert clustered_standard_error([1.0, 2.0], ["a", "a"]) is None  # one group only
+
+
+def test_screen_uses_the_larger_error_when_trades_are_grouped() -> None:
+    rules = GateRules(0.05, 10, 0.0, 0.5, 0.5, 20, 0.5)
+    weekly = [0.5 if i % 2 else -0.4 for i in range(60)]  # +0.05R a trade on average
+    values = [v for v in weekly for _ in range(25)]
+    groups = [f"w{i}" for i in range(60) for _ in range(25)]
+    years = {"2020": 0.2, "2021": 0.1}
+    plain = screen(values, 0.1, 0.1, 0.2, years, 10, rules)
+    grouped = screen(values, 0.1, 0.1, 0.2, years, 10, rules, groups=groups)
+    assert plain.lower_bound_r is not None and grouped.lower_bound_r is not None
+    assert grouped.lower_bound_r < plain.lower_bound_r
+    assert plain.passed and not grouped.passed  # 1,500 trades, but only 60 weekly bets
+    assert any("grouped by entry week" in text for text, _ in grouped.checks)

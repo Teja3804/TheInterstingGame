@@ -23,7 +23,7 @@ from app.lab import prompts
 from app.lab.config import LabConfig
 from app.lab.desk import KnobError, apply_knobs, auto_applicable, validate_knobs
 from app.lab.desk import facts as desk_facts
-from app.lab.evaluate import Universe, entry_weeks, evaluate, r_multiples
+from app.lab.evaluate import Universe, entry_weeks, evaluate, r_and_weeks, r_multiples
 from app.lab.ledger import Ledger, LedgerError
 from app.lab.specs import BASELINE, Idea, IdeaError, extract_proposals, parse_votes, validate
 
@@ -111,7 +111,7 @@ def run_gate(
             trial["validation"] = validation
             trial["validation_edge_vs_baseline_r"] = _edge(validation, baseline_validation)
         combined = evaluate(idea, universe, end=validation_end)
-        r_values = r_multiples(idea, universe, end=validation_end)
+        r_values, entry_groups = r_and_weeks(idea, universe, end=validation_end)
         verdict = screen(
             r_values,
             trial.get("edge_vs_baseline_r"),
@@ -120,6 +120,7 @@ def run_gate(
             combined.get("expectancy_by_year", {}),
             ledger.tests_counted,
             rules,
+            groups=entry_groups,
         )
         entry.update(
             trades=verdict.trades,
