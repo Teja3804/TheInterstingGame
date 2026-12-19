@@ -8,7 +8,9 @@ with the search exactly as it does for model ideas."""
 from __future__ import annotations
 
 import datetime as dt
-from collections.abc import Iterator
+import json
+from collections.abc import Iterable, Iterator
+from pathlib import Path
 from typing import Any
 
 from app.lab.config import LabConfig, ParamRule
@@ -57,8 +59,117 @@ def sweep_ideas(config: LabConfig) -> Iterator[dict[str, Any]]:
                 }
 
 
+# Refinement: exits that let winners run or cut losers sooner, the other market filters, and
+# each parameter one small step either side. Values inside config/strategy_lab.yaml ranges.
+EXIT_VARIANTS: tuple[dict[str, float], ...] = (
+    {"stop_atr_multiple": 1.5},
+    {"stop_atr_multiple": 3.0},
+    {"target_r_multiple": 3.0},
+    {"target_r_multiple": 4.0},
+    {"max_holding_sessions": 10},
+    {"max_holding_sessions": 30},
+    {"target_r_multiple": 4.0, "max_holding_sessions": 30},
+)
+STEP = 0.1  # share of a parameter's range
+GROUPED = "grouped by entry week"  # in the gate's edge-bar text since errors are grouped
+
+
+def gate_results(state: Path) -> dict[str, dict[str, Any]]:
+    """The newest gate entry per idea id, from every saved record (days, re-tests, sweeps)."""
+    files = [
+        *sorted(state.glob("days/*/day.json")),
+        *sorted(state.glob("retests/*.json")),
+        *sorted(state.glob("sweeps/*.json")),
+    ]
+    stamped: list[tuple[str, dict[str, Any]]] = []
+    for path in files:
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        when = str(record.get("run_at") or record.get("day") or path.stem)
+        for entry in record.get("gate") or []:
+            stamped.append((when + path.name, entry))
+    latest: dict[str, dict[str, Any]] = {}
+    for _, entry in sorted(stamped, key=lambda item: item[0]):
+        latest[str(entry.get("id"))] = entry
+    return latest
+
+
+def best_candidates(
+    ledger: Ledger, results: dict[str, dict[str, Any]], signature: str, top: int
+) -> list[dict[str, Any]]:
+    """The `top` ideas tested on the current data, by their gate lower bound."""
+    ranked = []
+    for trial in ledger.trials:
+        entry = results.get(trial["id"])
+        if trial.get("data") != signature or trial["status"] != "tested" or entry is None:
+            continue
+        if trial.get("recent") is not None or entry.get("lower_bound_r") is None:
+            continue
+        # Only results from the gate with errors grouped by entry week are comparable.
+        if not any(GROUPED in str(text) for text in entry.get("failed") or []):
+            continue
+        ranked.append((float(entry["lower_bound_r"]), trial["id"], trial))
+    ranked.sort(key=lambda item: (-item[0], item[1]))
+    return [trial for _, _, trial in ranked[:top]]
+
+
+def refine_ideas(config: LabConfig, trials: Iterable[dict[str, Any]]) -> Iterator[dict[str, Any]]:
+    """Variations of each trial's idea: exits, market filter, parameters one step either side."""
+    for trial in trials:
+        base = trial["idea"]
+        family = base["family"]
+        spec = config.families[family]
+        execution = dict(base.get("execution") or {})
+
+        def raw(
+            params: dict[str, Any],
+            regime: str,
+            ex: dict[str, Any],
+            base: dict[str, Any] = base,
+            parent: str = str(trial["id"]),
+        ) -> dict[str, Any]:
+            return {
+                "family": base["family"],
+                "params": params,
+                "filters": {"regime": regime, "min_score": base.get("min_score")},
+                "execution": ex,
+                "hypothesis": f"refinement of {parent}",
+            }
+
+        params = dict(base["params"])
+        regime = str(base.get("regime") or "any")
+        for variant in EXIT_VARIANTS:
+            yield raw(params, regime, {**execution, **variant})
+        for other in config.filters.regime:
+            if other != regime:
+                yield raw(params, other, execution)
+        for name, rule in spec.params.items():
+            value = params[name]
+            if rule.type == "choice":
+                options = sorted(rule.choices or [])
+                index = options.index(float(value)) if float(value) in options else 0
+                steps = [options[i] for i in (index - 1, index + 1) if 0 <= i < len(options)]
+            else:
+                delta = STEP * (rule.max - rule.min)
+                steps = [value - delta, value + delta]
+                if rule.type == "int":
+                    steps = [round(v) for v in steps]
+                else:
+                    steps = [round(v, 2) for v in steps]
+                steps = [v for v in steps if rule.min <= v <= rule.max and v != value]
+            for moved in steps:
+                yield raw({**params, name: moved}, regime, execution)
+
+
 def run_sweep(
-    ledger: Ledger, config: LabConfig, universe: Universe, day: str, limit: int | None = None
+    ledger: Ledger,
+    config: LabConfig,
+    universe: Universe,
+    day: str,
+    limit: int | None = None,
+    ideas: Iterable[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Backtests every new sweep idea (up to `limit`), records each in the ledger, then runs the
     gate on them. Returns the record to save."""
@@ -69,7 +180,7 @@ def run_sweep(
     known = set(ledger.keys())
     added: list[str] = []
     invalid = 0
-    for raw in sweep_ideas(config):
+    for raw in ideas if ideas is not None else sweep_ideas(config):
         if limit is not None and len(added) >= limit:
             break
         try:
