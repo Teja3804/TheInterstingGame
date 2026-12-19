@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-18 late night (US time). PRs #14 to #19 merged (Nifty 100 research list,
 idle cash in the index fund, compressed database, grouped errors, systematic sweep, entry at the
-close). Earlier work is merged (PRs #5 to #13).
+close; PR #21 refinement round). Earlier work is merged (PRs #5 to #13).
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
 
@@ -30,8 +30,22 @@ bought in the paper account at Friday's (18 Dec) closing price.
 
 Verified by running: backend 318 tests, ruff, ruff format, mypy; the sweep on GitHub.
 
-Open decision for you: whether the 18 near-misses may trade in PAPER as an "on trial" tier at
-minimum size (they do not clear the multiple-testing bar), or the strict gate stays.
+You chose the strict gate ("don't fake them") and asked to keep trying.
+
+- **Refinement round** (PR #21, `python -m app.lab refine`, run 50443367279): variations of the 8
+  best ideas under the current gate (exits, market filter, each setting one step either side):
+  101 ideas; 311 ideas tried, 363 tests counted, z = 3.64. Wider exits were the lever: **11
+  ideas cleared the whole screen** (edge bar with week-grouped errors, beats the current model
+  in both periods, spread across stocks, most years positive), e.g. the score model (buy 62,
+  exit below 45) with a 4R target and 30-session limit: +0.138R over 7,731 trades, lower bound
+  +0.026R; momentum rank (63 sessions) with the same exits: +0.148R over 4,744 trades
+  (BACKTEST, development + validation). **All 11 then failed the final test** on the unseen
+  period from 16 Jun 2026: averages −0.03R to −0.21R over 139 to 297 trades. They are rejected.
+- What this means: the gate worked as designed. Strategies with a long-run edge in these stocks
+  lost money in the last six months, which is what the paper account would have done with them.
+  Searching on until something passes the same final period would fit that period (the 11
+  attempts already used it); the honest out-of-sample test from here is new data. The daily
+  lab keeps running; no further sweeps on the same period without new data or your decision.
 
 ## 2026-12-18 night: Nifty 100 for testing, idle cash in the index fund, honest errors
 
