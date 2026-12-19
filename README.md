@@ -32,7 +32,8 @@ Current progress and known limitations: [`docs/STATUS.md`](docs/STATUS.md).
 
 `.github/workflows/publish-site.yml` does everything on GitHub's servers:
 
-1. Restores the SQLite file from the `market-data` branch.
+1. Restores the SQLite file from the `market-data` branch (stored gzip-compressed as `market.db.gz`;
+   `.github/scripts/restore-db.sh` reads it).
 2. Fetches new completed daily candles and the latest delayed price for every watchlist
    stock and benchmark (`python -m app.cli`).
 3. Exports every screen as JSON (`python -m app.export ... --scheduled`), builds the static

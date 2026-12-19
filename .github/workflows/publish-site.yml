@@ -70,9 +70,7 @@ jobs:
           mkdir -p data
           state=$(bash .github/scripts/branch-state.sh market-data)
           if [ "$state" = present ]; then
-            bash .github/scripts/fetch-branch.sh market-data
-            git show FETCH_HEAD:market.db > data/market.db
-            echo "restored $(du -h data/market.db | cut -f1) database"
+            bash .github/scripts/restore-db.sh
           else
             echo "no market-data branch yet: starting from an empty database"
           fi
@@ -135,12 +133,14 @@ jobs:
       - name: Save the database to the market-data branch
         run: |
           mkdir snapshot
-          cp data/market.db backend/fetch-report.txt site-data/quotes.json snapshot/
+          # Compressed: the plain file is close to GitHub's 100 MB limit. restore-db.sh reads it.
+          gzip -6 -c data/market.db > snapshot/market.db.gz
+          cp backend/fetch-report.txt site-data/quotes.json snapshot/
           cd snapshot
           git init -q -b market-data
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f market.db fetch-report.txt quotes.json
+          git add -f market.db.gz fetch-report.txt quotes.json
           git commit -q -m "Market data and paper account $(date -u +%FT%TZ) from ${GITHUB_REF_NAME}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" market-data
 
