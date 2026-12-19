@@ -37,6 +37,10 @@ class Universe:
         """Where the stored history starts (the earliest symbol)."""
         return _as_date(min(frame.index[0] for frame in self.frames.values()))
 
+    def signature(self) -> str:
+        """What the data covers; an idea tested on a different signature is re-tested."""
+        return f"from {self.first_date().isoformat()}, {len(self.frames)} stocks"
+
     def dev_end(self, holdout_sessions: int) -> dt.date:
         """The last session the daily lab may use; the newest `holdout_sessions` are held back."""
         longest = max(self.frames.values(), key=len).index

@@ -89,6 +89,8 @@ class Approval(BaseModel):
 
 class LabConfig(BaseModel):
     market: str
+    # Test ideas on the watchlist plus the market's research-only stocks (watchlists.yaml).
+    use_research_symbols: bool = False
     periods: Periods
     approval: Approval
     seats: int = Field(default=3, ge=2)

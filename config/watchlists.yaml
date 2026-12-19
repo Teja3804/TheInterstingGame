@@ -36,6 +36,24 @@ markets:
     symbols: [RELIANCE.NS, TCS.NS, HDFCBANK.NS, ICICIBANK.NS, INFY.NS, BHARTIARTL.NS, SBIN.NS,
               ITC.NS, HINDUNILVR.NS, LT.NS, BAJFINANCE.NS, HCLTECH.NS, KOTAKBANK.NS,
               SUNPHARMA.NS, MARUTI.NS, M&M.NS, AXISBANK.NS, ULTRACEMCO.NS, NTPC.NS, TITAN.NS]
+    # Research-only stocks: the rest of the Nifty 100 (NSE list ind_nifty100list.csv after the
+    # 30 Sep 2026 rebalance, read 2026-12-18). Fetched for the strategy lab only: more evidence
+    # per idea and ranks across a wider list. Not shown on the screens and never traded by the
+    # paper account. Today's constituents, so older results carry survivorship bias.
+    research_symbols: [ABB.NS, ADANIENSOL.NS, ADANIENT.NS, ADANIGREEN.NS, ADANIPORTS.NS,
+                       ADANIPOWER.NS, AMBUJACEM.NS, APOLLOHOSP.NS, ASIANPAINT.NS, DMART.NS,
+                       BSE.NS, BAJAJ-AUTO.NS, BAJAJFINSV.NS, BAJAJHLDNG.NS, BANKBARODA.NS,
+                       BEL.NS, BPCL.NS, BOSCHLTD.NS, BRITANNIA.NS, CGPOWER.NS, CANBK.NS,
+                       CHOLAFIN.NS, CIPLA.NS, COALINDIA.NS, CUMMINSIND.NS, DLF.NS, DIVISLAB.NS,
+                       DRREDDY.NS, EICHERMOT.NS, ETERNAL.NS, GAIL.NS, GODREJCP.NS, GRASIM.NS,
+                       HDFCAMC.NS, HDFCLIFE.NS, HINDALCO.NS, HAL.NS, HINDZINC.NS, POWERINDIA.NS,
+                       HYUNDAI.NS, IOC.NS, IRFC.NS, INDIGO.NS, JSWSTEEL.NS, JINDALSTEL.NS,
+                       JIOFIN.NS, LTM.NS, MAXHEALTH.NS, MAZDOCK.NS, MUTHOOTFIN.NS, NESTLEIND.NS,
+                       ONGC.NS, PIDILITIND.NS, POLYCAB.NS, PFC.NS, POWERGRID.NS, PNB.NS,
+                       SBILIFE.NS, MOTHERSON.NS, SHRIRAMFIN.NS, ENRIN.NS, SIEMENS.NS,
+                       SOLARINDS.NS, TVSMOTOR.NS, TATACAP.NS, TATACONSUM.NS, TMCV.NS, TMPV.NS,
+                       TATAPOWER.NS, TATASTEEL.NS, TECHM.NS, TORNTPHARM.NS, TRENT.NS,
+                       UNIONBANK.NS, VBL.NS, VAML.NS, VEDL.NS, IDEA.NS, WIPRO.NS, ZYDUSLIFE.NS]
     benchmarks: ["^NSEI", "^NSEBANK"]
     hedge_instrument: NIFTYBEES.NS
     extra_symbols: [NIFTYBEES.NS]

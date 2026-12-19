@@ -220,7 +220,7 @@ def review_prompt(
             f"You are member {label} of the daily STRATEGY LAB council. Today you REVIEW the "
             "ideas the members proposed, after the project's code backtested them.",
             LAB_RULES,
-            f"Ideas tried in total, including today's: {trial_count}. With that many trials, "
+            f"Tests counted for the approval bar (ideas tried plus re-tests), including today's: {trial_count}. With that many trials, "
             "some will look good by luck.",
             "Current scoring model on the development period (BACKTEST): " + _short(baseline),
             "Today's ideas:\n" + (rows or "(none were valid today)"),

@@ -76,7 +76,8 @@ class IngestionService:
     ) -> list[IngestResult]:
         wanted = set(symbols) if symbols else None
         results: list[IngestResult] = []
-        for market, symbol in self._settings.all_symbols():
+        # Research-only stocks (for the strategy lab) come after everything the screens use.
+        for market, symbol in [*self._settings.all_symbols(), *self._settings.research_only()]:
             if wanted is not None and symbol not in wanted:
                 continue
             results.append(self.ingest_symbol(market, symbol, force=force))
@@ -122,6 +123,11 @@ class IngestionService:
             )
         ).one()
         return row[0], row[1]
+
+    def _ttl(self, symbol: str) -> float:
+        cfg = self._settings.provider
+        research = {s for _, s in self._settings.research_only()}
+        return cfg.research_cache_ttl_minutes if symbol in research else cfg.cache_ttl_minutes
 
     def _floor(self, db: Session, symbol: str) -> HistoryFloor | None:
         return db.scalar(
@@ -186,7 +192,7 @@ class IngestionService:
             and latest >= last_completed
             and has_full_history
             and status.last_success_at is not None
-            and (now_naive - status.last_success_at) <= dt.timedelta(minutes=cfg.cache_ttl_minutes)
+            and (now_naive - status.last_success_at) <= dt.timedelta(minutes=self._ttl(symbol))
         ):
             status.last_attempt_at = now_naive
             status.last_outcome = OUTCOME_CACHED

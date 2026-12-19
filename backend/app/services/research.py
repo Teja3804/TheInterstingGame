@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import datetime as dt
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -97,6 +98,8 @@ class MarketResearch:
     regimes: pd.DataFrame  # empty when the benchmark has no data
     symbols: dict[str, SymbolResearch] = field(default_factory=dict)
     trades: dict[str, list[Trade]] = field(default_factory=dict)  # strategy key -> trades
+    # Research-only stocks, loaded on demand (ResearchService.add_research_symbols).
+    wide: dict[str, SymbolResearch] = field(default_factory=dict)
 
 
 class ResearchService:
@@ -149,6 +152,67 @@ class ResearchService:
         t = self._settings.scoring.thresholds
         return strategies.catalogue(t.buy_candidate, t.exit_below)
 
+    def _symbol(
+        self,
+        db: Session,
+        code: str,
+        symbol: str,
+        benchmark: SymbolData,
+        references: dict[str, SymbolData],
+        params: scoring.ScoreParams,
+    ) -> SymbolResearch | None:
+        """One stock's adjusted frame with ATR, score and rejections (None without data)."""
+        market = self._settings.markets[code]
+        data = self._analysis.load(db, symbol, code)
+        if data.empty:
+            return None
+        profile = self._analysis.profile(db, symbol)
+        sector = profile["sector"] if profile else None
+        reference = market.sector_references.get(sector) if sector else None
+        sector_close = None
+        if reference:
+            if reference not in references:
+                references[reference] = self._analysis.load(db, reference, code)
+            ref = references[reference]
+            # A reference needs enough history to be usable at all.
+            if not ref.empty and len(ref.frame) > params.sector_sessions + 1:
+                sector_close = ref.adjusted["close"]
+        bench_close = None if benchmark.empty else benchmark.adjusted["close"]
+        scores = scoring.score_frame(
+            data.adjusted, data.frame["volume"], bench_close, sector_close, params
+        )
+        rejections = scoring.rejection_frame(
+            data.adjusted,
+            data.frame["close"],
+            data.frame["volume"],
+            scores["input_atr_pct"],
+            self._settings.scoring.rejections.min_sessions,
+            self._settings.scoring.rejections.min_avg_traded_value[code],
+            self._settings.scoring.rejections.max_atr_pct,
+        )
+        frame = data.adjusted.copy()
+        frame["atr"] = scores["input_atr"]
+        frame["score"] = scores["score"]
+        frame["rejected"] = rejections["rejected"]
+        return SymbolResearch(
+            data, sector, reference, sector_close is not None, frame, scores, rejections
+        )
+
+    def add_research_symbols(self, db: Session, market: MarketResearch) -> MarketResearch:
+        """Loads the market's research-only stocks (watchlists.yaml `research_symbols`) into
+        `market.wide`, once per built market. They are tested by the strategy lab and used for
+        cross-sectional ranks; the screens and the paper account never trade them."""
+        wanted = [s for s in market.config.research_symbols if s not in market.symbols]
+        if market.wide or not wanted:
+            return market
+        params = self._score_params()
+        references: dict[str, SymbolData] = {}
+        for symbol in wanted:
+            item = self._symbol(db, market.code, symbol, market.benchmark, references, params)
+            if item is not None:
+                market.wide[symbol] = item
+        return market
+
     def build(self, db: Session, now: dt.datetime) -> dict[str, MarketResearch]:
         """Everything the screens need, cached until new data is stored or a session ends."""
         ranges = self._analysis.stored_ranges(db)
@@ -183,40 +247,9 @@ class ResearchService:
             )
             references: dict[str, SymbolData] = {}
             for symbol in market.symbols:
-                data = self._analysis.load(db, symbol, code)
-                if data.empty:
-                    continue
-                profile = self._analysis.profile(db, symbol)
-                sector = profile["sector"] if profile else None
-                reference = market.sector_references.get(sector) if sector else None
-                sector_close = None
-                if reference:
-                    if reference not in references:
-                        references[reference] = self._analysis.load(db, reference, code)
-                    ref = references[reference]
-                    # A reference needs enough history to be usable at all.
-                    if not ref.empty and len(ref.frame) > params.sector_sessions + 1:
-                        sector_close = ref.adjusted["close"]
-                bench_close = None if benchmark.empty else benchmark.adjusted["close"]
-                scores = scoring.score_frame(
-                    data.adjusted, data.frame["volume"], bench_close, sector_close, params
-                )
-                rejections = scoring.rejection_frame(
-                    data.adjusted,
-                    data.frame["close"],
-                    data.frame["volume"],
-                    scores["input_atr_pct"],
-                    self._settings.scoring.rejections.min_sessions,
-                    self._settings.scoring.rejections.min_avg_traded_value[code],
-                    self._settings.scoring.rejections.max_atr_pct,
-                )
-                frame = data.adjusted.copy()
-                frame["atr"] = scores["input_atr"]
-                frame["score"] = scores["score"]
-                frame["rejected"] = rejections["rejected"]
-                research.symbols[symbol] = SymbolResearch(
-                    data, sector, reference, sector_close is not None, frame, scores, rejections
-                )
+                item = self._symbol(db, code, symbol, benchmark, references, params)
+                if item is not None:
+                    research.symbols[symbol] = item
 
             execution = self._execution(code)
             for spec in self._catalogue():
@@ -1004,16 +1037,26 @@ class ResearchService:
         }
 
 
-def feature_frames(market: MarketResearch) -> dict[str, pd.DataFrame]:
+def feature_frames(
+    market: MarketResearch, wide: bool = False, keep: Iterable[str] | None = None
+) -> dict[str, pd.DataFrame]:
     """Each symbol's research frame plus raw volume and the cross-sectional features
-    (app.core.features) that the strategy-lab families read. Same for lab and paper account."""
+    (app.core.features) that the strategy-lab families read. Same for lab and paper account.
+
+    `wide` adds the research-only stocks in `market.wide`, so ranks are taken across all of
+    them; `keep` then returns only those symbols (the paper account keeps its own list)."""
+    items = {**market.symbols, **(market.wide if wide else {})}
     frames: dict[str, pd.DataFrame] = {}
-    for symbol, item in market.symbols.items():
+    for symbol, item in items.items():
         frame = item.frame.copy()
         raw = item.data.frame
         if "volume" in raw:
             frame["volume"] = raw["volume"].reindex(frame.index)
         frames[symbol] = frame
     index_close = None if market.benchmark.adjusted.empty else market.benchmark.adjusted["close"]
-    sectors = {symbol: item.sector for symbol, item in market.symbols.items()}
-    return add_features(frames, sectors, index_close)
+    sectors = {symbol: item.sector for symbol, item in items.items()}
+    out = add_features(frames, sectors, index_close)
+    if keep is None:
+        return out
+    wanted = set(keep)
+    return {symbol: frame for symbol, frame in out.items() if symbol in wanted}

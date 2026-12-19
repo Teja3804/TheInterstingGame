@@ -89,6 +89,12 @@ class Ledger:
 
     # -- changes -----------------------------------------------------------------------
 
+    @property
+    def tests_counted(self) -> int:
+        """What the approval bar counts: every idea tried plus every re-test of an earlier
+        idea on more data (a second look is a second chance to pass by luck)."""
+        return len(self.trials) + sum(len(t.get("earlier_history", [])) for t in self.trials)
+
     def add_trial(
         self,
         key: str,
