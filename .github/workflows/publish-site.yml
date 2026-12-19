@@ -24,6 +24,11 @@ on:
     - cron: "7 13-21 * * 1-5"
     - cron: "41 */6 * * *"
   workflow_dispatch:
+    inputs:
+      enter_at_close:
+        description: "One-off, PAPER: strategies approved after the last processed close have that close's buy signals entered at the closing price"
+        type: boolean
+        default: false
   push:
     branches: [main, data]
     paths:
@@ -110,6 +115,11 @@ jobs:
           # risk changes. Without the secret the page says the review is unavailable.
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: python -m app.paper
+
+      - name: Enter newly approved strategies at the last close (one-off, when asked)
+        if: ${{ inputs.enter_at_close == true }}
+        working-directory: backend
+        run: python -m app.paper enter-at-close
 
       - name: Export every screen as JSON
         working-directory: backend

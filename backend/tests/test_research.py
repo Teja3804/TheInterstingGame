@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import json
 from collections.abc import Iterator
@@ -10,6 +11,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api import deps, routes
@@ -386,3 +388,73 @@ def test_research_only_stocks_load_on_demand(client: TestClient, settings: Setti
     assert "SPY" in feature_frames(market, wide=True)
     assert "SPY" not in feature_frames(market)
     assert set(feature_frames(market, wide=True, keep=market.symbols)) == set(market.symbols)
+
+
+def test_enter_at_close_buys_new_approvals_at_the_close_once(
+    client: TestClient, settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core import paper as engine_mod
+    from app.models import PaperDecision, PaperFill
+
+    research = app.dependency_overrides[deps.get_research]()
+    cfg = settings.paper.model_copy(
+        update={
+            "inception": "2024-01-02",
+            "strategy": settings.paper.strategy.model_copy(update={"mode": "multi"}),
+        }
+    )
+    service = PaperService(settings.model_copy(update={"paper": cfg}), research)
+    db = next(app.dependency_overrides[get_db]())
+    service.update(db, SATURDAY)  # nothing approved: no strategy buys
+    account = service._account(db)
+    assert account is not None and account.last_session is not None
+    last = account.last_session
+
+    # A strategy approved after that close, signalling two stocks at it.
+    new = engine_mod.ApprovedStrategy("lab_x", "Lab idea T9")
+    original = service._session_inputs
+
+    def with_approval(*args, **kwargs):  # type: ignore[no-untyped-def]
+        build = original(*args, **kwargs)
+
+        def patched(day, current):  # type: ignore[no-untyped-def]
+            session = build(day, current)
+            symbols = {
+                s: dataclasses.replace(
+                    i, entries={**i.entries, "lab_x": s in ("RELIANCE.NS", "TCS.NS")}
+                )
+                for s, i in session.symbols.items()
+            }
+            approved = (
+                (*(session.approved or ()), new) if service._approvals_as_of else session.approved
+            )
+            return dataclasses.replace(session, symbols=symbols, approved=approved)
+
+        return patched
+
+    monkeypatch.setattr(service, "_session_inputs", with_approval)
+    report = service.enter_at_close(db, SATURDAY)
+    assert report["day"] == last.isoformat() and report["strategies"] == ["lab_x"]
+    bought = {e["symbol"]: e for e in report["entered"]}
+    assert set(bought) <= {"RELIANCE.NS", "TCS.NS"} and bought
+    market = service.market(db, SATURDAY)
+    assert market is not None
+    for symbol, entry in bought.items():
+        close = float(market.symbols[symbol].data.frame.loc[last]["close"])
+        assert entry["price"] == pytest.approx(close, abs=0.01)  # the closing price, no slippage
+    fills = db.scalars(select(PaperFill).where(PaperFill.date == last)).all()
+    assert {f.symbol for f in fills if f.side == "buy"} >= set(bought)
+    assert all(
+        "closing price at the owner's request" in f.reason for f in fills if f.strategy == "lab_x"
+    )
+    decision = db.scalars(
+        select(PaperDecision).where(PaperDecision.title.like("Entered at the%"))
+    ).one()
+    assert "PAPER" in decision.detail
+    state = engine_mod.State.from_json(json.loads(service._account(db).state_json))  # type: ignore[union-attr]
+    assert "lab_x" in (state.approved_keys or [])
+    for symbol in bought:
+        held = state.holdings[symbol]
+        assert held.strategy == "lab_x" and held.stop < held.entry_price < held.target
+    # A second run finds nothing new to enter.
+    assert service.enter_at_close(db, SATURDAY)["entered"] == []

@@ -1,6 +1,7 @@
 """Move the paper account forward from the command line.
 
     python -m app.paper
+    python -m app.paper enter-at-close   (one-off: see PaperService.enter_at_close)
 
 Processes every completed session not yet processed (see app.services.paper), then records
 the risk desk's alerts (app.services.riskdesk). The scheduled GitHub workflow runs this
@@ -10,15 +11,23 @@ from __future__ import annotations
 
 import json
 import logging
+import sys
 
 from app.api.deps import get_paper, get_riskdesk
 from app.db import get_session_factory, init_db
 from app.services.calendars import utc_now
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+    args = sys.argv[1:] if argv is None else argv
     init_db()
+    if args[:1] == ["enter-at-close"]:
+        # One-off, at the owner's request: newly approved strategies' buy signals at the last
+        # processed close, entered at that close's price (PAPER).
+        with get_session_factory()() as db:
+            print(json.dumps(get_paper().enter_at_close(db, utc_now()), indent=2))
+        return 0
     with get_session_factory()() as db:
         report = get_paper().update(db, utc_now())
         report["risk_desk"] = get_riskdesk().update(db, utc_now())
