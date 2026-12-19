@@ -13,9 +13,9 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "daily = today's lab day; retest = earlier ideas through the gate again on the data stored now; sweep = code-generated ideas from every family (no model)"
+        description: "daily = today's lab day; retest = earlier ideas through the gate again on the data stored now; sweep = code-generated ideas from every family; refine = variations of the 8 best ideas so far (no model)"
         type: choice
-        options: [daily, retest, sweep]
+        options: [daily, retest, sweep, refine]
         default: daily
 
 permissions:

@@ -477,3 +477,33 @@ def test_sweep_counts_every_idea_and_runs_the_gate(
     again = run_sweep(ledger, lab, universe, "2026-12-19", limit=4)
     assert not set(again["tested"]) & set(record["tested"])  # never the same idea twice
     assert ledger.tests_counted == 8
+
+
+def test_refine_varies_the_best_grouped_results_only(
+    tmp_path: Path, lab: LabConfig, universe: Universe
+) -> None:
+    from app.lab.specs import validate as check
+    from app.lab.sweep import GROUPED, best_candidates, gate_results, refine_ideas, run_sweep
+
+    ledger = Ledger.load(tmp_path)
+    record = run_sweep(ledger, lab, universe, "2026-12-19", limit=4)
+    first, second, third, _ = record["tested"]
+    grouped = f"edge bar for 4 tests counted: mean R - 2.7 x standard error ({GROUPED}) above 0"
+    record["gate"] = [
+        {"id": first, "lower_bound_r": -0.05, "failed": [grouped]},
+        {"id": second, "lower_bound_r": -0.01, "failed": [grouped]},
+        {"id": third, "lower_bound_r": 0.5, "failed": ["edge bar: plain error (older gate)"]},
+    ]
+    (tmp_path / "sweeps").mkdir()
+    (tmp_path / "sweeps" / "s1.json").write_text(json.dumps(record), encoding="utf-8")
+    best = best_candidates(ledger, gate_results(tmp_path), universe.signature(), top=5)
+    # Best first; the older ungrouped result is not comparable and is left out.
+    assert [t["id"] for t in best] == [second, first]
+    raws = list(refine_ideas(lab, best))
+    assert raws and {r["hypothesis"] for r in raws} == {
+        f"refinement of {second}",
+        f"refinement of {first}",
+    }
+    keys = {check(r, lab).key for r in raws}  # every variation is a valid idea
+    assert keys - ledger.keys()  # and most are new
+    assert any(r["execution"].get("max_holding_sessions") == 30 for r in raws)
