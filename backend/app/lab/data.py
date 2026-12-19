@@ -21,13 +21,16 @@ from app.services.paper import PaperService
 from app.services.research import feature_frames
 
 
-def load_universe(market: str) -> Universe:
+def load_universe(market: str, wide: bool = False) -> Universe:
+    """The lab's universe: the watchlist, plus the research-only stocks when `wide`."""
     settings, research = get_settings(), get_research()
     if market not in settings.markets:
         raise ValueError(f"unknown market {market}")
     init_db()
     with get_session_factory()() as db:
         built = research.build(db, utc_now())[market]
+        if wide:
+            research.add_research_symbols(db, built)
     if not built.symbols:
         raise RuntimeError(f"no stored price data for market {market}")
     limits = settings.risk.limits
@@ -35,7 +38,7 @@ def load_universe(market: str) -> Universe:
     regime = None if built.regimes.empty else built.regimes["regime"]
     return Universe(
         market=market,
-        frames=feature_frames(built),
+        frames=feature_frames(built, wide=wide),
         regime=regime,
         execution=research._execution(market),
         risk_pct=limits.risk_per_trade_pct,

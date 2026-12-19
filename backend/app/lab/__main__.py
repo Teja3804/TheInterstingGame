@@ -6,7 +6,7 @@
     python -m app.lab status --state DIR
     python -m app.lab export --state DIR --out DIR   files the paper account reads (lab-*.json)
     python -m app.lab due    --state DIR             "yes" when the newest candle has no lab day
-    python -m app.lab retest --state DIR             earlier ideas tested again on the history
+    python -m app.lab retest --state DIR             earlier ideas tested again on the data
                                                      stored now, then the approval gate (no model)
 
 DIR is a checkout of the `research` branch. Results are BACKTEST or PAPER; nothing trades.
@@ -52,7 +52,7 @@ advice and nothing is traded. See docs/STRATEGY_LAB.md on the main branch.
 
 def cmd_daily(state: Path, day: str | None) -> int:
     lab, council = load_lab_config(), load_council_config()
-    universe = load_universe(lab.market)
+    universe = load_universe(lab.market, wide=lab.use_research_symbols)
     day = day or universe.last_date().isoformat()
     if (state / DAYS_DIR / day / "day.json").exists():
         print(f"The lab already ran for the {day} candle; nothing to do.")
@@ -124,7 +124,7 @@ def _record_usage(state: Path, day: str, used: int, before: int | None, after: i
 
 def cmd_verify(state: Path, day: str) -> int:
     lab = load_lab_config()
-    problems = verify_day(state, day, load_universe(lab.market))
+    problems = verify_day(state, day, load_universe(lab.market, wide=lab.use_research_symbols))
     if problems:
         print("Results moved on re-run:\n" + "\n".join(f"  {p}" for p in problems))
         return 3
@@ -174,7 +174,7 @@ def cmd_export(state: Path, out: Path, repo: str) -> int:
         "latest_day": latest,
         "message": ledger.message or None,
         "facts": facts,
-        "ideas_tried": len(ledger.trials),
+        "ideas_tried": ledger.tests_counted,
         "paper_ideas": [i["id"] for i in ideas],
         "report_url": f"https://github.com/{repo}/blob/research/days/{latest}/report.md"
         if repo and latest
@@ -199,10 +199,10 @@ RETESTS_DIR = "retests"
 
 
 def cmd_retest(state: Path) -> int:
-    """Earlier ideas tested on a shorter stored history go through the gate again on the
-    history stored now. Asks no model; the count of ideas tried does not change."""
+    """Earlier ideas tested on less data go through the gate again on the data stored now.
+    Asks no model. Each re-test counts toward the approval bar."""
     lab = load_lab_config()
-    universe = load_universe(lab.market)
+    universe = load_universe(lab.market, wide=lab.use_research_symbols)
     ledger = Ledger.load(state)
     dev_end = lab.periods.development_end
     validation_end = lab.periods.final_test_start - dt.timedelta(days=1)
@@ -218,20 +218,22 @@ def cmd_retest(state: Path) -> int:
     record = {
         "run_at": stamp,
         "data_first_candle": universe.first_date().isoformat(),
+        "data": universe.signature(),
         "data_last_candle": last.isoformat(),
         "baseline_dev": baseline,
         "baseline_validation": baseline_validation,
         "retested": retested,
         "gate": gate,
         "trials_total": len(ledger.trials),
+        "tests_counted": ledger.tests_counted,
     }
     folder = state / RETESTS_DIR
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{stamp}.json").write_text(json.dumps(record, indent=1), encoding="utf-8")
     lines = [
-        f"# Re-test on longer history, {stamp}",
+        f"# Re-test on more data, {stamp}",
         "",
-        f"History from {record['data_first_candle']} to {record['data_last_candle']}. "
+        f"Data {record['data']}, to {record['data_last_candle']}. "
         f"Current model on development: {baseline.get('trades')} trades, "
         f"{baseline.get('expectancy_r')}R average (BACKTEST).",
         "",
@@ -243,8 +245,8 @@ def cmd_retest(state: Path) -> int:
     for entry in gate:
         results[entry["result"]] = results.get(entry["result"], 0) + 1
     print(
-        f"Tested again: {len(retested)} idea(s) on history from {record['data_first_candle']}; "
-        f"gate: {results}; {len(ledger.trials)} ideas tried in total."
+        f"Tested again: {len(retested)} idea(s) on data {record['data']}; gate: {results}; "
+        f"{len(ledger.trials)} ideas tried, {ledger.tests_counted} tests counted for the bar."
     )
     return 0
 

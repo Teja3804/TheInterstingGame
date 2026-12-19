@@ -66,6 +66,13 @@ class EngineParams:
     # this many closed PAPER trades with a positive total; after this many with a total at or
     # below zero it takes no new entries (suspended).
     probation_trades: int = 20
+    # Idle cash in an index fund (None = off): cash above `park_keep_cash_pct` of the account
+    # that no strategy position uses is held in this symbol. It has no stop, target or time
+    # limit, is outside the holdings and size rules, and is sold only as far as strategy buys
+    # need the cash. A rebalance waits until the gap is `park_min_trade_pct` of the account.
+    park_symbol: str | None = None
+    park_keep_cash_pct: float = 2.0
+    park_min_trade_pct: float = 3.0
 
 
 @dataclass
@@ -84,7 +91,11 @@ class Holding:
     sessions_held: int = 0
     est_sessions_to_target: int | None = None
     max_holding_sessions: int | None = None  # the buying strategy's own limit (None = params)
+    park: bool = False  # idle cash held in the index fund (no stop, target or time limit)
 
+
+PARK_KEY = "index_park"
+PARK_NAME = "Idle cash in the index fund"
 
 PROBATION = "probation"
 FULL = "full"
@@ -119,6 +130,7 @@ class Order:
     stop_atr_multiple: float | None = None  # buys: the strategy's own exits (None = params)
     target_r_multiple: float | None = None
     max_holding_sessions: int | None = None
+    park: bool = False  # buys and sells of the index fund for idle cash
 
 
 @dataclass
@@ -222,6 +234,7 @@ class SessionInput:
     directive: Directive = Directive()  # the risk desk's directive at this close
     # Several strategies at once (None = the single weekly strategy above).
     approved: tuple[ApprovedStrategy, ...] | None = None
+    park: SymbolDay | None = None  # the index fund's day, when idle cash is parked
 
 
 @dataclass
@@ -304,11 +317,38 @@ class Engine:
         price = raw * (1 + self._slip)
         affordable = math.floor(state.cash / (price * (1 + self._cost)))
         shares = min(order.shares, affordable)
-        if shares <= 0 or order.atr is None:
+        if shares <= 0 or (order.atr is None and not order.park):
             return None
         value = shares * price
         costs = value * self._cost
         state.cash -= value + costs
+        if order.park:
+            held = state.holdings.get(order.symbol)
+            if held is not None:  # adding to the index fund holding
+                held.entry_price = (held.entry_price * held.shares + price * shares) / (
+                    held.shares + shares
+                )
+                held.shares += shares
+                held.entry_cost += value + costs
+            else:
+                state.holdings[order.symbol] = Holding(
+                    symbol=order.symbol,
+                    shares=shares,
+                    entry_date=day,
+                    entry_price=price,
+                    stop=0.0,
+                    target=0.0,
+                    strategy=PARK_KEY,
+                    filler=False,
+                    sector=None,
+                    entry_cost=value + costs,
+                    entry_weight_pct=value / equity * 100.0 if equity > 0 else 0.0,
+                    park=True,
+                )
+            return Fill(
+                day, order.symbol, "buy", shares, price, value, costs, None, order.reason, PARK_KEY
+            )
+        assert order.atr is not None
         stop_multiple = order.stop_atr_multiple or self.p.stop_atr_multiple
         target_multiple = order.target_r_multiple or self.p.target_r_multiple
         risk = stop_multiple * order.atr
@@ -340,6 +380,61 @@ class Engine:
             order.strategy,
         )
 
+    def _park(
+        self,
+        state: State,
+        day: str,
+        price: float,
+        symbol: str,
+        equity: float,
+        strategy_after: float,
+        closes: Mapping[str, float],
+    ) -> None:
+        """Order index-fund shares so that idle cash (above the reserve) is invested, selling
+        only as far as the planned strategy buys need the cash. `strategy_after` is the value
+        of strategy positions after the orders planned at this close."""
+        if price <= 0 or any(o.park for o in state.pending):
+            return  # an index-fund order is still waiting for its bar
+        held = state.holdings.get(symbol)
+        held_shares = held.shares if held is not None else 0
+        sells = sum(
+            o.shares * closes.get(o.symbol, 0.0)
+            for o in state.pending
+            if o.side == "sell" and not o.park
+        )
+        buys = sum(o.shares * closes.get(o.symbol, 0.0) for o in state.pending if o.side == "buy")
+        buffer = 1 + 2 * (self._slip + self._cost)
+        reserve = self.p.park_keep_cash_pct / 100.0 * equity
+        cash_after = state.cash + sells - buys * buffer  # before any index-fund order
+        target_value = max(0.0, equity - strategy_after - reserve)
+        gap = target_value - held_shares * price
+        step = self.p.park_min_trade_pct / 100.0 * equity
+        if cash_after < 0 or gap <= -step:  # strategy buys need the cash, or far too much held
+            need = max(-cash_after, -gap if gap < 0 else 0.0)
+            shares = min(held_shares, math.ceil(need / (price * (1 - self._slip - self._cost))))
+            if shares > 0:
+                why = (
+                    "index fund: sold to pay for strategy buys"
+                    if cash_after < 0
+                    else "index fund: holding more than the idle cash"
+                )
+                state.pending.append(Order(symbol, "sell", shares, why, PARK_KEY, day, park=True))
+        elif gap >= step:
+            spare = max(0.0, cash_after - reserve)
+            shares = math.floor(min(gap, spare) / (price * buffer))
+            if shares > 0:
+                state.pending.append(
+                    Order(
+                        symbol,
+                        "buy",
+                        shares,
+                        "index fund: idle cash (no approved strategy needs it)",
+                        PARK_KEY,
+                        day,
+                        park=True,
+                    )
+                )
+
     def _stage(self, state: State, item: ApprovedStrategy) -> str:
         """Probation until `probation_trades` closed PAPER trades; then full if their total is
         positive, else suspended."""
@@ -362,10 +457,13 @@ class Engine:
         day = session.date.isoformat()
         out = StepResult()
         syms = session.symbols
+        park_symbol = self.p.park_symbol if session.park is not None else None
+        # Prices (and corporate actions) include the index fund; strategy decisions do not.
+        priced = {**syms, park_symbol: session.park} if park_symbol and session.park else syms
 
         # 1. Corporate actions with this ex-date.
         for symbol, holding in list(state.holdings.items()):
-            info = syms.get(symbol)
+            info = priced.get(symbol)
             if info is None:
                 continue
             if (
@@ -399,14 +497,14 @@ class Engine:
                 state.dividends += amount
 
         # 2. Orders from the previous close fill at this open: sells, then buys.
-        opening = {s: i.bar.open for s, i in syms.items()}
+        opening = {s: i.bar.open for s, i in priced.items()}
         equity_open = state.cash + holdings_value(state, opening)
         still_pending: list[Order] = []
         for order in [o for o in state.pending if o.side == "sell"]:
             to_sell = state.holdings.get(order.symbol)
             if to_sell is None:
                 continue
-            if order.symbol not in syms:
+            if order.symbol not in priced:
                 still_pending.append(order)
                 continue
             shares = min(order.shares, to_sell.shares)
@@ -415,9 +513,9 @@ class Engine:
             )
         bought_today: set[str] = set()
         for order in [o for o in state.pending if o.side == "buy"]:
-            if order.symbol in state.holdings:
+            if order.symbol in state.holdings and not order.park:
                 continue
-            if order.symbol not in syms:
+            if order.symbol not in priced:
                 still_pending.append(order)
                 continue
             fill = self._buy(state, day, order, opening[order.symbol], equity_open)
@@ -426,10 +524,10 @@ class Engine:
                 bought_today.add(order.symbol)
         state.pending = still_pending
 
-        # 3. Stops and targets during the session.
+        # 3. Stops and targets during the session (the index fund has none).
         for symbol, holding in list(state.holdings.items()):
             info = syms.get(symbol)
-            if info is None:
+            if info is None or holding.park:
                 continue
             bar, old = info.bar, symbol not in bought_today
             raw: float | None = None
@@ -446,7 +544,7 @@ class Engine:
                 out.fills.append(self._sell(state, day, holding, holding.shares, raw, reason))
 
         # 4. Close: value the account.
-        closes = {s: i.bar.close for s, i in syms.items()}
+        closes = {s: i.bar.close for s, i in priced.items()}
         for holding in state.holdings.values():
             holding.sessions_held += 1
         held_value = holdings_value(state, closes)
@@ -576,7 +674,7 @@ class Engine:
 
         for symbol, holding in list(state.holdings.items()):
             info = syms.get(symbol)
-            if info is None:
+            if info is None or holding.park:
                 continue
             # Fill-ins have no exit signal (they were bought for the allocation rules, often
             # without one); they leave by stop, target or time limit only.
@@ -595,7 +693,7 @@ class Engine:
         if equity > 0:
             for symbol, holding in state.holdings.items():
                 price = closes.get(symbol)
-                if price is None or symbol in selling:
+                if price is None or symbol in selling or holding.park:
                     continue
                 weight = value_after(symbol) / equity * 100.0
                 if weight > self.p.trim_above_pct:
@@ -607,9 +705,13 @@ class Engine:
                         f"{self.p.trim_above_pct:g}% cap",
                     )
 
+        def strategy_holdings() -> list[str]:
+            return [s for s, h in state.holdings.items() if not h.park]
+
         def projected() -> tuple[float, int]:
-            invested = sum(value_after(s) for s in state.holdings)
-            count = sum(1 for s in state.holdings if value_after(s) > 0)
+            # Strategy positions only: the index fund holds idle cash and is sold as needed.
+            invested = sum(value_after(s) for s in strategy_holdings())
+            count = sum(1 for s in strategy_holdings() if value_after(s) > 0)
             return invested, count
 
         # Defensive: cut exposure toward the minimum invested level, weakest first, never
@@ -621,7 +723,7 @@ class Engine:
         if level == DEFENSIVE and invested > floor_invested + tolerance and equity > 0:
             excess = invested - floor_invested
             order_by = sorted(
-                (s for s in state.holdings if value_after(s) > 0 and s in closes),
+                (s for s in strategy_holdings() if value_after(s) > 0 and s in closes),
                 key=lambda s: (_rank(syms[s].score), s),
             )
             minimum = self.p.min_weight_pct / 100.0 * equity
@@ -642,7 +744,7 @@ class Engine:
         cash_after = equity - invested
         aim = floor_invested if level == DEFENSIVE else self.p.normal_invested_pct / 100.0 * equity
         sector_value: dict[str, float] = {}
-        for symbol in state.holdings:
+        for symbol in strategy_holdings():
             sector = state.holdings[symbol].sector
             if sector:
                 sector_value[sector] = sector_value.get(sector, 0.0) + value_after(symbol)
@@ -786,12 +888,19 @@ class Engine:
             for respect_sector in (True, False) if rule.fillins_allowed else ():
                 for symbol in fillers:
                     short_count = count < self.p.min_positions
-                    short_cash = cash_after > self.p.max_cash_pct / 100.0 * equity
+                    # With the index fund on, idle cash is held there, so the cash rule needs
+                    # no fill-ins.
+                    short_cash = (
+                        not park_symbol and cash_after > self.p.max_cash_pct / 100.0 * equity
+                    )
                     if count >= self.p.max_positions or not (short_count or short_cash):
                         break
                     if any(o.symbol == symbol and o.side == "buy" for o in state.pending):
                         continue
                     try_open(symbol, True, floor_invested - invested, respect_sector)
+
+        if park_symbol and session.park is not None and equity > 0:
+            self._park(state, day, session.park.bar.close, park_symbol, equity, invested, closes)
 
         out.point = DayPoint(
             date=day,

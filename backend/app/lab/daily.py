@@ -118,7 +118,7 @@ def run_gate(
             trial.get("validation_edge_vs_baseline_r"),
             combined.get("top3_profit_share"),
             combined.get("expectancy_by_year", {}),
-            len(ledger.trials),
+            ledger.tests_counted,
             rules,
         )
         entry.update(
@@ -224,16 +224,18 @@ def retest_on_new_history(
     baseline: Mapping[str, Any],
     baseline_validation: Mapping[str, Any],
 ) -> list[str]:
-    """Earlier ideas tested on a shorter stored history are tested again, once, on the
-    history stored now. Same ideas on more data: the count of ideas tried does not change.
+    """Earlier ideas tested on less data (a shorter history or fewer stocks) are tested again,
+    once, on the data stored now. Each re-test counts toward the approval bar
+    (Ledger.tests_counted): a second look is a second chance to pass by luck.
     Ideas whose final-period results were already seen, rejected ideas and copies are left
     alone. Returns the ids tested again (they go through the gate today)."""
     data_from = universe.first_date().isoformat()
+    data = universe.signature()
     dev_end = config.periods.development_end
     validation_end = config.periods.final_test_start - dt.timedelta(days=1)
     retested: list[str] = []
     for trial in ledger.trials:
-        if trial.get("data_from") == data_from or trial["status"] not in RETEST_STATUSES:
+        if trial.get("data") == data or trial["status"] not in RETEST_STATUSES:
             continue
         if trial.get("recent") is not None:
             continue  # not eligible for the gate anyway (final period seen)
@@ -241,6 +243,7 @@ def retest_on_new_history(
         trial.setdefault("earlier_history", []).append(
             {
                 "data_from": trial.get("data_from"),
+                "data": trial.get("data"),
                 "dev_trades": trial["dev"].get("trades"),
                 "dev_expectancy_r": trial["dev"].get("expectancy_r"),
                 "validation_expectancy_r": (trial.get("validation") or {}).get("expectancy_r"),
@@ -258,6 +261,7 @@ def retest_on_new_history(
         trial["validation"] = validation
         trial["validation_edge_vs_baseline_r"] = _edge(validation, baseline_validation)
         trial["data_from"] = data_from
+        trial["data"] = data
         retested.append(trial["id"])
     return retested
 
@@ -392,6 +396,7 @@ def run_day(
             trial["validation"] = validation
             trial["validation_edge_vs_baseline_r"] = _edge(validation, baseline_validation)
             trial["data_from"] = universe.first_date().isoformat()
+            trial["data"] = universe.signature()
             known.add(idea.key)
             accepted += 1
             new_ideas.append(
@@ -442,7 +447,7 @@ def run_day(
                 baseline,
                 new_ideas,
                 paper,
-                len(ledger.trials),
+                ledger.tests_counted,
                 prompts.desk_digest(desk_record),
             )
             for m in reviewers
@@ -486,6 +491,7 @@ def run_day(
         "market": universe.market,
         "data_last_candle": last.isoformat(),
         "data_first_candle": universe.first_date().isoformat(),
+        "data": universe.signature(),
         "retested": retested,
         "dev_end": dev_end.isoformat(),
         "validation_end": validation_end.isoformat(),
@@ -508,6 +514,7 @@ def run_day(
         "seat_changes": sum(1 for n in notes if "seat tried" in n),
         "members": sorted(labels.values()),
         "trials_total": len(ledger.trials),
+        "tests_counted": ledger.tests_counted,
         "status": "awaiting judge",
     }
     folder.mkdir(parents=True, exist_ok=True)
@@ -586,9 +593,9 @@ def gate_section(record: Mapping[str, Any]) -> list[str]:
     retested = record.get("retested") or []
     if retested:
         lines += [
-            f"Tested again on the history stored now (from {record.get('data_first_candle')}): "
-            f"{len(retested)} earlier idea(s). Same ideas on more data, so the count of ideas "
-            "tried does not change.",
+            f"Tested again on the data stored now ({record.get('data')}): "
+            f"{len(retested)} earlier idea(s). Each re-test counts toward the approval bar "
+            f"({record.get('tests_counted')} tests counted: ideas tried plus re-tests).",
             "",
         ]
     if not gate:

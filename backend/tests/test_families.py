@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -205,3 +206,27 @@ def test_gap_continuation() -> None:
     atr = pd.Series(2.0, index=idx)
     entries, _ = families.gap_continuation(open_, close, atr, 1.0)
     assert entries.tolist() == [False, False, True, False, False]  # day 4 gapped but did not hold
+
+
+def test_wide_features_rank_across_the_research_list_and_keep_filters() -> None:
+    from app.services.research import MarketResearch, SymbolResearch, feature_frames
+
+    idx = days(60)
+
+    def item(growth: float) -> SymbolResearch:
+        close = pd.Series([100.0 * (1 + growth) ** i for i in range(60)], index=idx)
+        frame = pd.DataFrame({"open": close, "high": close, "low": close, "close": close})
+        data = SimpleNamespace(frame=frame.assign(volume=1000.0))
+        return SymbolResearch(data, "Tech", None, False, frame, pd.DataFrame(), pd.DataFrame())  # type: ignore[arg-type]
+
+    bench = SimpleNamespace(adjusted=pd.DataFrame())
+    market = MarketResearch("IN", None, None, None, bench, pd.DataFrame())  # type: ignore[arg-type]
+    market.symbols = {"A": item(0.001), "B": item(0.002)}
+    narrow = feature_frames(market)
+    assert narrow["B"]["rank_20"].iloc[-1] == 1.0  # best of two
+
+    market.wide = {"C": item(0.004), "D": item(0.003)}
+    wide = feature_frames(market, wide=True, keep=market.symbols)
+    assert set(wide) == {"A", "B"}  # only the account's own stocks come back
+    assert wide["B"]["rank_20"].iloc[-1] < narrow["B"]["rank_20"].iloc[-1]  # ranked among four
+    assert set(feature_frames(market, wide=True)) == {"A", "B", "C", "D"}

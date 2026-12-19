@@ -312,3 +312,31 @@ def test_longer_window_backfills_older_history(settings, factory, daily) -> None
     result = service2.ingest_symbol("US", "AAPL")
     assert result.full_refetch
     assert count(factory, "AAPL") == len(bars)
+
+
+def with_research(settings: Settings, symbols: list[str]) -> Settings:
+    us = settings.markets["US"].model_copy(update={"research_symbols": symbols})
+    return settings.model_copy(update={"markets": {**settings.markets, "US": us}})
+
+
+def test_research_only_stocks_are_fetched_last_and_not_shown(settings, daily) -> None:  # type: ignore[no-untyped-def]
+    wide = with_research(settings, ["RSCH", "AAPL"])  # AAPL is already shown: not repeated
+    assert wide.research_only() == [("US", "RSCH")]
+    assert ("US", "RSCH") not in wide.all_symbols()
+    assert "RSCH" not in wide.markets["US"].every_symbol()
+    assert wide.market_of("RSCH") == "US"
+
+
+def test_research_only_stocks_use_the_longer_cache(settings, factory, daily) -> None:  # type: ignore[no-untyped-def]
+    wide = with_research(settings, ["RSCH"])
+    bars = us_bars(settings, daily)
+    provider = FakeProvider(bars={"AAPL": bars, "RSCH": bars})
+    service, clock = make_service(wide, factory, provider)
+    results = service.ingest_all(["AAPL", "RSCH"])
+    assert [r.symbol for r in results] == ["AAPL", "RSCH"]  # screens' stocks first
+
+    # Past the normal cache time but inside the research one: only AAPL is downloaded again.
+    clock.now += dt.timedelta(minutes=settings.provider.cache_ttl_minutes + 1)
+    assert settings.provider.research_cache_ttl_minutes > settings.provider.cache_ttl_minutes + 1
+    again = {r.symbol: r.outcome for r in service.ingest_all(["AAPL", "RSCH"])}
+    assert again == {"AAPL": "fetched", "RSCH": "cached"}

@@ -89,3 +89,15 @@ ai_review:
   # (a GitHub secret on the site); without it the page says the review is unavailable.
   enabled: true
   max_models_tried: 2
+
+idle_cash:
+  # Approved by you on 18 Dec 2026 (the risk desk's suggestion; PAPER only). Cash that no
+  # strategy position uses is held in the Nifty 50 index fund below instead of sitting idle:
+  # no stop, target or time limit; outside the holdings count, the 10-20% sizes, trims and
+  # defensive cuts; sold only as far as strategy buys need the cash. With it on, the cash
+  # limit needs no fill-ins. Its profit/loss is shown as its own row ("Idle cash in the
+  # index fund"). The fund's dividends and splits are not applied (prices are adjusted).
+  enabled: true
+  symbol: NIFTYBEES.NS
+  keep_cash_pct: 2.0            # kept in cash
+  min_trade_pct: 3.0            # rebalance only when the gap is at least this % of the account

@@ -3,6 +3,10 @@
 # Everything here is research: BACKTEST and PAPER results only. Nothing places trades.
 
 market: IN
+# Ideas are tested on your 20 stocks plus the rest of the Nifty 100 (watchlists.yaml
+# research_symbols): about five times the trades per idea, and ranks across the wider list.
+# The paper account still buys only your 20, using the same wide ranks.
+use_research_symbols: true
 
 # Fixed periods (dates, so they never slide). Models see development and validation results
 # only. The final test period, from `final_test_start` to the latest candle, is never shown

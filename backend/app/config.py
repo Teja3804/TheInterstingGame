@@ -24,6 +24,9 @@ class MarketConfig(BaseModel):
     hedge_instrument: str | None = None
     extra_symbols: list[str] = Field(default_factory=list)
     sector_references: dict[str, str] = Field(default_factory=dict)
+    # Stocks fetched only for the strategy lab (more evidence per idea, ranks across a wider
+    # list). Not shown on the screens and never traded by the paper account.
+    research_symbols: list[str] = Field(default_factory=list)
 
     def every_symbol(self) -> list[str]:
         """Benchmarks, sector references and extras first, then the watchlist; no repeats."""
@@ -50,6 +53,8 @@ class ProviderConfig(BaseModel):
     backoff_max_seconds: float = Field(gt=0)
     rate_limit_cooldown_seconds: float = Field(ge=0)
     cache_ttl_minutes: float = Field(ge=0)
+    # Research-only stocks are refreshed less often (the lab runs once a day).
+    research_cache_ttl_minutes: float = Field(default=360, ge=0)
     incremental_overlap_days: int = Field(ge=1)
     profile_ttl_days: float = Field(ge=0)
 
@@ -238,6 +243,15 @@ class PaperStrategyConfig(BaseModel):
     probation_trades: int = Field(default=20, ge=1)
 
 
+class PaperIdleCashConfig(BaseModel):
+    """Idle cash held in an index fund (PAPER). None / enabled false = stays in cash."""
+
+    enabled: bool = False
+    symbol: str = "NIFTYBEES.NS"
+    keep_cash_pct: float = Field(default=2.0, ge=0, le=100)
+    min_trade_pct: float = Field(default=3.0, gt=0, le=100)
+
+
 class PaperRiskDeskConfig(BaseModel):
     """The risk desk's verdicts and directives. See config/paper.yaml."""
 
@@ -273,6 +287,7 @@ class PaperConfig(BaseModel):
     backtest_preview_sessions: int = Field(default=250, ge=20)
     ai_review: PaperAiReviewConfig = Field(default_factory=PaperAiReviewConfig)
     risk_desk: PaperRiskDeskConfig = Field(default_factory=PaperRiskDeskConfig)
+    idle_cash: PaperIdleCashConfig = Field(default_factory=PaperIdleCashConfig)
 
 
 class Settings(BaseModel):
@@ -295,9 +310,17 @@ class Settings(BaseModel):
     def market_of(self, symbol: str) -> str | None:
         """Market code a configured symbol belongs to, or None if it is not configured."""
         for code, market in self.markets.items():
-            if symbol in market.every_symbol():
+            if symbol in market.every_symbol() or symbol in market.research_symbols:
                 return code
         return None
+
+    def research_only(self) -> list[tuple[str, str]]:
+        """(market, symbol) for research-only stocks that are not fetched for the screens."""
+        out: list[tuple[str, str]] = []
+        for code, market in self.markets.items():
+            shown = set(market.every_symbol())
+            out.extend((code, s) for s in dict.fromkeys(market.research_symbols) if s not in shown)
+        return out
 
     def is_benchmark(self, symbol: str) -> bool:
         return any(symbol in m.benchmarks for m in self.markets.values())

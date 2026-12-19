@@ -197,6 +197,7 @@ class Snapshot:
     target_per_week: float
     target_per_year_pct: float
     benchmark_name: str
+    idle_cash_in_index: bool = False  # idle cash already held in the index fund (approved)
 
 
 @dataclass(frozen=True)
@@ -338,9 +339,16 @@ def build_alerts(s: Snapshot, t: Thresholds, names: Mapping[str, str]) -> list[A
                     "BACKTEST",
                     f"Holding the {s.benchmark_name} beat these rules in every year tested.",
                     f"Rules replayed from a fresh account, {len(compared)} years: {detail}.",
-                    f"Suggestion: park idle cash in a {s.benchmark_name} index fund instead of "
-                    "leaving it idle. That changes the account's rules, so it needs your "
-                    "approval.",
+                    (
+                        f"Idle cash is already held in a {s.benchmark_name} index fund. The "
+                        "strategies themselves still trail the index: keep their sizes small."
+                    )
+                    if s.idle_cash_in_index
+                    else (
+                        f"Suggestion: park idle cash in a {s.benchmark_name} index fund instead "
+                        "of leaving it idle. That changes the account's rules, so it needs your "
+                        "approval."
+                    ),
                 )
             )
         elif len(behind) * 2 > len(compared):
@@ -515,7 +523,7 @@ def screen(
     checks = (
         (f"at least {rules.min_trades} closed trades (has {n})", n >= rules.min_trades),
         (
-            f"edge bar for {trials} ideas tried: mean R - {z:.2f} x standard error above 0 "
+            f"edge bar for {trials} tests counted (ideas tried plus re-tests): mean R - {z:.2f} x standard error above 0 "
             f"(lower bound {lower:+.3f}R)"
             if lower is not None
             else "edge bar: too few trades",
