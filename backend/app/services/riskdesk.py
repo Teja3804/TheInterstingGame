@@ -225,6 +225,7 @@ class RiskDeskService:
             benchmark_name="Nifty 50"
             if market.config.relative_strength_benchmark == "^NSEI"
             else market.config.relative_strength_benchmark,
+            idle_cash_in_index=self._settings.paper.idle_cash.enabled,
         )
         alerts = riskdesk.build_alerts(snapshot, self._thresholds(), names)
         return {

@@ -104,7 +104,14 @@ function Holdings({
                 <span className="strong">{h.symbol.replace(".NS", "")}</span>
                 <div className="sub">{h.name ?? h.sector ?? ""}</div>
                 <div className="sub">
-                  {h.filler ? (
+                  {h.park ? (
+                    <span
+                      className="tag"
+                      title="Idle cash held in the Nifty 50 index fund; outside the holdings and size rules"
+                    >
+                      idle cash · index fund
+                    </span>
+                  ) : h.filler ? (
                     <span
                       className="tag"
                       title="Bought to meet the holdings and cash rules"
@@ -150,17 +157,19 @@ function Holdings({
                 </div>
               </td>
               <td className="num">
-                {formatRupees(h.stop, 2)}
-                <div className="sub">{formatPercent(h.stop_pct, 1)}</div>
+                {h.park ? "none" : formatRupees(h.stop, 2)}
+                <div className="sub">{h.park ? "" : formatPercent(h.stop_pct, 1)}</div>
               </td>
               <td className="num">
-                {formatRupees(h.target, 2)}
-                <div className="sub">{formatPercent(h.target_pct, 1)}</div>
+                {h.park ? "none" : formatRupees(h.target, 2)}
+                <div className="sub">{h.park ? "" : formatPercent(h.target_pct, 1)}</div>
               </td>
               <td title={h.est_basis}>
                 {h.est_target_date ? formatDate(h.est_target_date) : "–"}
                 <div className="sub">
-                  {!h.est_sessions_to_target
+                  {h.park
+                    ? "sold only when a strategy needs the cash"
+                    : !h.est_sessions_to_target
                     ? "no estimate"
                     : h.est_target_date_passed
                       ? "passed without reaching it"
@@ -168,9 +177,11 @@ function Holdings({
                 </div>
               </td>
               <td>
-                {formatDate(h.time_exit_date)}
+                {h.park ? "no time limit" : formatDate(h.time_exit_date)}
                 <div className="sub">
-                  held {h.sessions_held} of {limit} sessions
+                  {h.park
+                    ? `held ${h.sessions_held} sessions`
+                    : `held ${h.sessions_held} of ${limit} sessions`}
                   {h.dates_approximate ? " · approx." : ""}
                 </div>
               </td>
@@ -740,6 +751,7 @@ export function Paper() {
             {rules.min_positions} stocks may be held) and shrinks or halts new
             entries.
           </strong>
+          {rules.idle_cash ? <> {rules.idle_cash} PAPER only.</> : null}
         </p>
         <details className="warnings">
           <summary>How to read this page ({data.notes.length} notes)</summary>

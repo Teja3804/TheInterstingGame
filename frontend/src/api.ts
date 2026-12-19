@@ -569,6 +569,8 @@ export interface PaperHolding {
   strategy: string;
   strategy_name: string;
   filler: boolean;
+  /** The index fund holding idle cash: no stop, target or time limit. */
+  park?: boolean;
 }
 
 export interface PaperWeek {
@@ -690,6 +692,7 @@ export interface PaperResponse {
     defensive_when: string;
     costs_bps_per_side: number;
     slippage_bps: number;
+    idle_cash?: string | null;
   };
   backtest_preview: PaperPreview | null;
   unavailable_reason?: string;

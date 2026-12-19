@@ -21,7 +21,7 @@ from app.services.analysis import AnalysisService
 from app.services.ingestion import IngestionService
 from app.services.paper import PaperService
 from app.services.quotes import QuoteService
-from app.services.research import ResearchService
+from app.services.research import ResearchService, feature_frames
 from app.services.riskdesk import RiskDeskService
 from tests.helpers import FakeProvider, bars_on_sessions, calendar_for, utc
 
@@ -332,3 +332,57 @@ def test_risk_desk_overrules_the_allocation_rules(client: TestClient) -> None:
     assert sum(1 for s in desk["strategies"] if s["in_use"]) == 1
     for year in desk["years"]:
         assert year["label"] == "BACKTEST" and year["start"] < year["end"]
+
+
+def test_idle_cash_is_held_in_the_index_fund(client: TestClient, settings: Settings) -> None:
+    # Risk desk on (nothing has an edge on synthetic data), index fund on: the idle cash goes
+    # into NIFTYBEES.NS instead of sitting in cash, and the page shows it as such.
+    research = app.dependency_overrides[deps.get_research]()
+    paper_cfg = settings.paper.model_copy(
+        update={
+            "inception": "2024-01-02",
+            "idle_cash": settings.paper.idle_cash.model_copy(update={"enabled": True}),
+        }
+    )
+    parked = PaperService(
+        settings.model_copy(update={"paper": paper_cfg}), research, reviewer=_fake_reviewer
+    )
+    app.dependency_overrides[deps.get_paper] = lambda: parked
+    client.post("/api/paper/update")
+    body = client.get("/api/paper").json()
+
+    fills = body["fills"]
+    assert fills and {f["symbol"] for f in fills} == {"NIFTYBEES.NS"}
+    assert fills[0]["side"] == "buy" and fills[0]["date"] == "2024-01-03"  # next open
+    rows = {r["symbol"]: r for r in body["holdings"]}
+    fund = rows["NIFTYBEES.NS"]
+    assert fund["park"] is True and fund["stop"] is None and fund["target"] is None
+    assert fund["time_exit_date"] is None and fund["strategy"] == "index_park"
+    assert fund["strategy_name"] == "Idle cash in the index fund"
+    assert 95.0 <= fund["weight_pct"] <= 99.0
+    # About 2% stays in cash; the fund is outside the holdings count and size rules.
+    assert 1.0 <= body["account"]["cash_pct"] <= 5.0
+    count_rule, entry_rule, cap_rule, cash_rule = body["compliance"]
+    assert count_rule["value"].startswith("0 held") and "not counted" in count_rule["value"]
+    assert cap_rule["value"] == "no holdings"
+    assert "in the index fund" in cash_rule["value"]
+    by_key = {r["key"]: r for r in body["by_strategy"]["rows"]}
+    assert by_key["index_park"]["open_positions"] == 1
+    assert body["rules"]["idle_cash"].startswith("Idle cash is held in NIFTYBEES.NS")
+
+
+def test_research_only_stocks_load_on_demand(client: TestClient, settings: Settings) -> None:
+    # SPY is stored (an extra symbol) but not on the US watchlist: as a research-only stock it
+    # is loaded only when asked, and only the lab's wide frames include it.
+    research = app.dependency_overrides[deps.get_research]()
+    us = settings.markets["US"].model_copy(update={"research_symbols": ["SPY", "AAPL"]})
+    wide_settings = settings.model_copy(update={"markets": {**settings.markets, "US": us}})
+    service = ResearchService(wide_settings, research._analysis)
+    db = next(app.dependency_overrides[get_db]())
+    market = service.build(db, SATURDAY)["US"]
+    assert "SPY" not in market.symbols and not market.wide
+    service.add_research_symbols(db, market)
+    assert set(market.wide) == {"SPY"}  # AAPL is already a watchlist stock
+    assert "SPY" in feature_frames(market, wide=True)
+    assert "SPY" not in feature_frames(market)
+    assert set(feature_frames(market, wide=True, keep=market.symbols)) == set(market.symbols)

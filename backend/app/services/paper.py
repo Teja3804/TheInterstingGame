@@ -85,6 +85,7 @@ class PaperService:
         self._settings = settings
         self._research = research
         self._reviewer = reviewer
+        self._park_frame: pd.DataFrame | None = None  # the index fund's bars (idle cash)
         self._preview_key: Any = None
         self._preview: dict[str, Any] | None = None
 
@@ -121,6 +122,9 @@ class PaperService:
             cost_bps_per_side=cost.cost_bps_per_side,
             filler_mode=p.strategy.filler_mode,
             probation_trades=p.strategy.probation_trades,
+            park_symbol=p.idle_cash.symbol if p.idle_cash.enabled else None,
+            park_keep_cash_pct=p.idle_cash.keep_cash_pct,
+            park_min_trade_pct=p.idle_cash.min_trade_pct,
         )
 
     def _params(self) -> engine_mod.EngineParams:
@@ -190,6 +194,7 @@ class PaperService:
 
     def _names(self) -> dict[str, str]:
         names = {spec.key: spec.name for spec in self._catalogue()}
+        names[engine_mod.PARK_KEY] = engine_mod.PARK_NAME
         for idea in self._lab_ideas():
             names[_lab_key(idea)] = f"Lab idea {idea['id']}"
         return names
@@ -261,7 +266,7 @@ class PaperService:
 
         base = self._research._execution(self.cfg.market)
         ideas = {spec.key: idea for spec, _, idea in self._lab_entries(market)}
-        frames = feature_frames(market)
+        frames = self._frames(market)
         out: dict[str, list[Trade]] = {}
         for spec in specs:
             execution = execution_for(ideas[spec.key], base) if spec.key in ideas else base
@@ -317,7 +322,48 @@ class PaperService:
         return fills, points, switches
 
     def _market(self, db: Session, now: dt.datetime) -> MarketResearch | None:
-        return self._research.build(db, now).get(self.cfg.market)
+        market = self._research.build(db, now).get(self.cfg.market)
+        self._park_frame = self._load_park(db)
+        if market is not None and self._lab_ideas() and self._lab_uses_research_symbols():
+            # An approved lab strategy was tested with ranks across the research list, so its
+            # signals here use the same ranks; the account still buys only its own stocks.
+            self._research.add_research_symbols(db, market)
+        return market
+
+    def _load_park(self, db: Session) -> pd.DataFrame | None:
+        """The index fund's daily bars (unadjusted OHLC as stored) when idle cash is parked."""
+        idle = self.cfg.idle_cash
+        if not idle.enabled:
+            return None
+        data = self._research._analysis.load(db, idle.symbol, self.cfg.market)
+        return None if data.empty else data.frame
+
+    def _park_day(self, day: dt.date) -> engine_mod.SymbolDay | None:
+        frame = self._park_frame
+        if frame is None or day not in frame.index:
+            return None
+        raw = frame.loc[day]
+        bar = engine_mod.Bar(_f(raw["open"]), _f(raw["high"]), _f(raw["low"]), _f(raw["close"]))
+        if not all(math.isfinite(v) and v > 0 for v in asdict(bar).values()):
+            return None
+        return engine_mod.SymbolDay(
+            bar=bar, atr=None, score=None, rejected=False, entries={}, exits={}
+        )
+
+    @staticmethod
+    def _lab_uses_research_symbols() -> bool:
+        from app.lab.config import load_lab_config
+
+        try:
+            return load_lab_config().use_research_symbols
+        except FileNotFoundError:
+            return False
+
+    @staticmethod
+    def _frames(market: MarketResearch) -> dict[str, pd.DataFrame]:
+        """Feature frames for the account's own stocks (ranks across the research list when
+        it is loaded)."""
+        return feature_frames(market, wide=bool(market.wide), keep=market.symbols)
 
     # -- inputs for the engine -------------------------------------------------------------
 
@@ -330,7 +376,7 @@ class PaperService:
         lab_specs = [spec for spec, _, _ in lab_entries]
         specs = self._catalogue() + lab_specs
         names = self._names()
-        frames = feature_frames(market)
+        frames = self._frames(market)
         signals: dict[str, dict[str, tuple[pd.Series, pd.Series]]] = {}
         for symbol in market.symbols:
             signals[symbol] = {}
@@ -419,6 +465,7 @@ class PaperService:
                 est,
                 directive=rule,
                 approved=approved_for(day) if approved_for is not None else None,
+                park=self._park_day(day),
             )
 
         _ = current
@@ -603,13 +650,16 @@ class PaperService:
         self, market: MarketResearch, day: dt.date, state: engine_mod.State
     ) -> tuple[bool, str]:
         have = {s for s, item in market.symbols.items() if day in item.data.frame.index}
+        if self.cfg.idle_cash.enabled and self._park_day(day) is not None:
+            have.add(self.cfg.idle_cash.symbol)
         needed = set(state.holdings) | {o.symbol for o in state.pending}
         missing = sorted(needed - have)
         if missing:
             return False, f"waiting for {day.isoformat()} candles of {', '.join(missing)}"
-        if market.symbols and len(have) / len(market.symbols) < MIN_COVERAGE:
+        stocks = have & set(market.symbols)
+        if market.symbols and len(stocks) / len(market.symbols) < MIN_COVERAGE:
             return False, (
-                f"waiting for {day.isoformat()} candles: {len(have)} of "
+                f"waiting for {day.isoformat()} candles: {len(stocks)} of "
                 f"{len(market.symbols)} stocks have one"
             )
         return True, ""
@@ -874,7 +924,13 @@ class PaperService:
         close_value = 0.0
         for symbol, h in sorted(state.holdings.items()):
             item = market.symbols.get(symbol)
-            frame = item.data.frame if item else pd.DataFrame()
+            frame = (
+                item.data.frame
+                if item
+                else (
+                    self._park_frame if h.park and self._park_frame is not None else pd.DataFrame()
+                )
+            )
             close = (
                 _f(frame.loc[last]["close"]) if last is not None and last in frame.index else None
             )
@@ -893,8 +949,12 @@ class PaperService:
             est_date, est_approx = (
                 self._sessions_after(calendar, entry, est - 1) if est else (None, False)
             )
-            time_exit, time_approx = self._sessions_after(
-                calendar, entry, params.max_holding_sessions
+            time_exit, time_approx = (
+                (None, False)
+                if h.park
+                else self._sessions_after(
+                    calendar, entry, h.max_holding_sessions or params.max_holding_sessions
+                )
             )
             unreal = value - h.entry_cost
             holdings.append(
@@ -913,10 +973,11 @@ class PaperService:
                     "value": _r(value),
                     "unrealized_pnl": _r(unreal),
                     "unrealized_pct": _r(unreal / h.entry_cost * 100.0 if h.entry_cost else None),
-                    "stop": _r(h.stop),
-                    "target": _r(h.target),
-                    "target_pct": _r((h.target / h.entry_price - 1) * 100.0),
-                    "stop_pct": _r((h.stop / h.entry_price - 1) * 100.0),
+                    # The index fund holding idle cash has no stop, target or time limit.
+                    "stop": None if h.park else _r(h.stop),
+                    "target": None if h.park else _r(h.target),
+                    "target_pct": None if h.park else _r((h.target / h.entry_price - 1) * 100.0),
+                    "stop_pct": None if h.park else _r((h.stop / h.entry_price - 1) * 100.0),
                     "sessions_held": h.sessions_held,
                     "est_sessions_to_target": est,
                     "est_target_date": est_date.isoformat() if est_date else None,
@@ -932,6 +993,7 @@ class PaperService:
                     "strategy": h.strategy,
                     "strategy_name": names.get(h.strategy, h.strategy),
                     "filler": h.filler,
+                    "park": h.park,
                 }
             )
         equity = state.cash + held_value
@@ -1018,7 +1080,10 @@ class PaperService:
         invested_pct = held_value / equity * 100.0 if equity else 0.0
         cash_pct = state.cash / equity * 100.0 if equity else 0.0
         a = cfg.allocation
-        weights = [row["weight_pct"] or 0.0 for row in holdings]
+        # The index fund holding idle cash is outside the holdings and size rules.
+        positions = [row for row in holdings if not row["park"]]
+        parked = sum(row["value"] or 0.0 for row in holdings if row["park"])
+        weights = [row["weight_pct"] or 0.0 for row in positions]
         started = account.last_session is not None and bool(days)
         deployed = bool(days) and days[-1].date > inception
         base["account"] = {
@@ -1083,21 +1148,22 @@ class PaperService:
         base["compliance"] = [
             {
                 "rule": f"{a.min_positions} to {a.max_positions} holdings",
-                "value": f"{len(holdings)} held"
-                + (f", {len(pending)} orders for the next open" if pending else ""),
-                "ok": a.min_positions <= len(holdings) <= a.max_positions,
+                "value": f"{len(positions)} held"
+                + (f", {len(pending)} orders for the next open" if pending else "")
+                + (" (the index fund holding idle cash is not counted)" if parked else ""),
+                "ok": a.min_positions <= len(positions) <= a.max_positions,
             },
             {
                 "rule": f"Each new position {a.min_weight_pct:g}% to {a.max_weight_pct:g}% "
                 "of the account when bought",
                 "value": (
-                    "entry weights " + ", ".join(f"{h['entry_weight_pct']:.1f}%" for h in holdings)
-                    if holdings
+                    "entry weights " + ", ".join(f"{h['entry_weight_pct']:.1f}%" for h in positions)
+                    if positions
                     else "no holdings"
                 ),
                 "ok": all(
                     a.min_weight_pct - 0.5 <= (h["entry_weight_pct"] or 0) <= a.max_weight_pct + 0.5
-                    for h in holdings
+                    for h in positions
                 ),
             },
             {
@@ -1107,7 +1173,12 @@ class PaperService:
             },
             {
                 "rule": f"Free cash at most {a.max_cash_pct:g}%",
-                "value": f"{cash_pct:.1f}% cash",
+                "value": f"{cash_pct:.1f}% cash"
+                + (
+                    f", {parked / equity * 100.0:.1f}% in the index fund"
+                    if parked and equity
+                    else ""
+                ),
                 "ok": cash_pct <= a.max_cash_pct + 0.5,
             },
         ]
@@ -1199,6 +1270,14 @@ class PaperService:
             ),
             "costs_bps_per_side": p.cost_bps_per_side,
             "slippage_bps": p.slippage_bps,
+            "idle_cash": (
+                f"Idle cash is held in {p.park_symbol} (Nifty 50 index fund), keeping "
+                f"{p.park_keep_cash_pct:g}% in cash; sold only as far as strategy buys need "
+                f"the cash; rebalanced when the gap reaches {p.park_min_trade_pct:g}% of the "
+                "account. No stop, target or time limit."
+                if p.park_symbol
+                else None
+            ),
         }
 
     # -- BACKTEST preview ----------------------------------------------------------------
