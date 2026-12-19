@@ -11,13 +11,14 @@ decisions already stored stay as they were, even if the rules change later.
 
 from __future__ import annotations
 
+import copy
 import datetime as dt
 import json
 import logging
 import math
 import statistics
 from collections.abc import Callable
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Any
 
 import pandas as pd
@@ -86,6 +87,8 @@ class PaperService:
         self._research = research
         self._reviewer = reviewer
         self._park_frame: pd.DataFrame | None = None  # the index fund's bars (idle cash)
+        # Lab approvals count from this date instead of each session's date (enter_at_close).
+        self._approvals_as_of: dt.date | None = None
         self._preview_key: Any = None
         self._preview: dict[str, Any] | None = None
 
@@ -572,7 +575,10 @@ class PaperService:
 
         def approved_at(day: dt.date) -> tuple[engine_mod.ApprovedStrategy, ...]:
             start = day - dt.timedelta(days=s_cfg.lookback_days)
-            found: list[engine_mod.ApprovedStrategy] = [a for since, a in lab_items if since <= day]
+            as_of = self._approvals_as_of or day
+            found: list[engine_mod.ApprovedStrategy] = [
+                a for since, a in lab_items if since <= as_of
+            ]
             for key in catalogue:
                 rs = [
                     r for entry, exit_, r in trades.get(key, []) if entry >= start and exit_ <= day
@@ -765,6 +771,88 @@ class PaperService:
             "last_session": account.last_session.isoformat() if account.last_session else None,
             "ai_reviews": reviewed,
         }
+
+    def enter_at_close(self, db: Session, now: dt.datetime) -> dict[str, Any]:
+        """At the owner's request (18 Dec 2026): strategies the risk desk approved after the
+        last processed close have their buy signals at that close entered at the closing price
+        (NSE's closing-price session trades at it), with their own size, stop, target and time
+        limit, costs and no slippage. Logged as a decision. Only the latest processed close,
+        only newly approved strategies, multi mode only; nothing else changes. PAPER."""
+        if self.cfg.strategy.mode != "multi":
+            return {"entered": [], "note": "only in multi mode"}
+        market = self._market(db, now)
+        account = self._account(db)
+        if market is None or account is None or account.last_session is None:
+            return {"entered": [], "note": "no paper account or no processed session yet"}
+        day = account.last_session
+        state = engine_mod.State.from_json(json.loads(account.state_json))
+        params = self._params()
+        all_dates = sorted({d for item in market.symbols.values() for d in item.data.frame.index})
+        self._approvals_as_of = dt.date.max
+        try:
+            session = self._session_inputs(db, market, all_dates, state.strategy)(day, None)
+        finally:
+            self._approvals_as_of = None
+        already = set(state.approved_keys or [])
+        new = tuple(a for a in session.approved or () if a.key not in already)
+        if not new:
+            return {"entered": [], "note": f"no strategy approved after the {day} close"}
+        # What the engine would have ordered at this close with only these strategies approved:
+        # replayed on a copy of the account, then filled at the close on the real one.
+        trial = copy.deepcopy(state)
+        trial.pending = []
+        engine_mod.Engine(params).step(trial, replace(session, approved=new, park=None))
+        orders = [o for o in trial.pending if o.side == "buy" and not o.park]
+        at_close = engine_mod.Engine(replace(params, slippage_bps=0.0))
+        equity = state.cash + engine_mod.holdings_value(
+            state, {s: i.bar.close for s, i in session.symbols.items()}
+        )
+        label = day.strftime("%d %b %Y").lstrip("0")
+        entered: list[dict[str, Any]] = []
+        for order in orders:
+            info = session.symbols.get(order.symbol)
+            if info is None or order.symbol in state.holdings:
+                continue
+            order.reason = (
+                f"{order.reason}; entered at the {label} closing price at the owner's request"
+            )
+            fill = at_close._buy(state, day.isoformat(), order, info.bar.close, equity)
+            if fill is None:
+                continue
+            db.add(PaperFill(account=self.cfg.account_key, **{**asdict(fill), "date": day}))
+            entered.append(
+                {
+                    "symbol": fill.symbol,
+                    "shares": fill.shares,
+                    "price": _r(fill.price),
+                    "strategy": fill.strategy,
+                }
+            )
+        # They are now in the approved list (also stops a second run entering them again).
+        state.approved_keys = [*(state.approved_keys or []), *(a.key for a in new)]
+        for item in new:
+            state.strategy_stage.setdefault(item.key, item.stage)
+        names = ", ".join(a.name for a in new)
+        db.add(
+            PaperDecision(
+                account=self.cfg.account_key,
+                date=day,
+                kind="strategy",
+                title=f"Entered at the {label} close: {names}",
+                detail=(
+                    f"Approved by the risk desk's gate after the {label} close. At the owner's "
+                    f"request, their buy signals at that close were entered at the closing price "
+                    "(NSE's closing-price session trades at it; costs charged, no slippage), at "
+                    "their own minimum (probation) size, stop, target and time limit: "
+                    + (", ".join(f"{e['symbol']} {e['shares']}" for e in entered) or "none")
+                    + ". PAPER."
+                ),
+            )
+        )
+        account.state_json = json.dumps(state.to_json())
+        account.updated_at = now.replace(tzinfo=None) if now.tzinfo else now
+        db.commit()
+        return {"entered": entered, "day": day.isoformat(), "strategies": [a.key for a in new]}
 
     def _review(self, db: Session, state: engine_mod.State, decisions: list[PaperDecision]) -> int:
         """A short second opinion on the newest strategy or risk change (OPINION only)."""
