@@ -1,9 +1,63 @@
 # Status
 
-Last updated: 2026-12-18 (US time). PR #12 merged (outage safety, 19 years of history, re-test
-of earlier ideas). Earlier work is merged (PRs #5 to #11).
+Last updated: 2026-12-18 night (US time). PRs #14 to #16 merged (Nifty 100 research list, idle
+cash in the index fund, compressed database); this branch: the gate groups trades by week.
+Earlier work is merged (PRs #5 to #13).
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-18 night: Nifty 100 for testing, idle cash in the index fund, honest errors
+
+Asked for (you said yes to both): test strategies on the Nifty 100; hold idle PAPER cash in a
+Nifty 50 index fund. Paper only.
+
+Built:
+
+- **Research list** (PR #14): the 80 other Nifty 100 stocks (NSE list after the 30 Sep 2026
+  rebalance) in `watchlists.yaml` `research_symbols`. Fetched after the screens' symbols with a
+  6-hour cache, never shown on the screens, never traded. The lab tests ideas on all 100; ranks
+  are taken across all 100, and the paper account uses the same wide ranks for an approved lab
+  strategy but buys only its 20. 80 of 80 fetched with 19 years where Yahoo has them (6 recent
+  listings have under 4 years).
+- **Stricter counting**: ideas are re-tested when the data changes (history or stock list) and
+  every re-test now counts toward the bar (`tests_counted`: 32 ideas + 52 re-tests = 84,
+  z = 3.24).
+- **Idle cash in NIFTYBEES** (PR #14, `config/paper.yaml` `idle_cash`): cash above a 2% reserve
+  that no strategy position uses is held in the fund; no stop, target or time limit; outside
+  the holdings count, sizes, trims and cuts; sold only as far as strategy buys need the cash;
+  rebalanced when the gap reaches 3%; its own P/L row. Replay of the last year on the real
+  database, nothing approved (BACKTEST): one fund buy, held; −0.24% vs Nifty 50 −0.90%. The
+  live account's first fund order is decided at the next processed close (Mon 21 Dec) and fills
+  at the open after it (sessions are never re-run).
+- **Database compressed** (PR #15, #16): with 112 symbols over 19 years the file reached 94.5 MB
+  of GitHub's 100 MB limit. The publish job saves `market.db.gz` (24 MB);
+  `.github/scripts/restore-db.sh` reads either format. The plain `market.db` is also kept while
+  under 103 MB, because the "Risk desk daily alerts" scheduled task still reads it: updating its
+  prompt to the script was blocked by auto mode and needs your approval. At about 6 MB a year
+  the plain file passes 103 MB in roughly 8 months; then only the compressed one is saved.
+  The judge and phone-message tasks now use the script.
+- **Grouped errors in the gate** (this branch): the edge bar treated every trade as independent.
+  On 100 stocks, families that buy many stocks in the same week (turn of month, sector rotation)
+  have thousands of trades that move together. The standard error is now cluster-robust by
+  entry week (the larger of that and the plain one), so grouping never loosens the bar.
+
+Result, re-test on 100 stocks (GitHub run 50431745084, BACKTEST, development + validation):
+26 eligible ideas, all screened out. With the plain error four cleared the edge bar (turn of
+month +0.044R over 7,928 trades; RSI reversion +0.088R over 1,541; sector rotation +0.052R over
+6,869 and +0.051R over 6,023) but each failed "beats the current model" in one period. Grouped
+by week (computed in this session, same data): their lower bounds are −0.084R, −0.035R,
+−0.026R and −0.035R; turn of month's 7,928 trades fall in 130 weeks (error 4.5 times larger).
+None passes. The current model on 100 stocks: +0.059R over 6,945 development trades, −0.202R in
+validation.
+
+Verified by running: backend 315 tests (new: research-only fetch order and cache, wide ranks,
+on-demand load, re-test on a wider list, re-tests counted, 5 engine tests for the fund, fund on
+the paper page end to end, grouped error by hand, screen using the larger error); ruff, ruff
+format, mypy clean; frontend 20 tests, eslint, tsc, build. On GitHub: the backfill (112 ok,
+0 failed), the compressed save, the re-test run; `restore-db.sh` against both formats.
+
+Not yet run: the gate with grouped errors on GitHub (next lab day); the fund's first live order
+(Mon 21 Dec close); the Paper page's fund row in a browser.
 
 ## 2026-12-18: the paper account was wiped by an outage; 19 years of history (PR #12)
 
