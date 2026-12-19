@@ -136,11 +136,19 @@ jobs:
           # Compressed: the plain file is close to GitHub's 100 MB limit. restore-db.sh reads it.
           gzip -6 -c data/market.db > snapshot/market.db.gz
           cp backend/fetch-report.txt site-data/quotes.json snapshot/
+          # Also the plain file while it is safely under GitHub's 100 MiB limit: the "Risk desk
+          # daily alerts" scheduled task still reads market.db until its prompt is updated.
+          if [ "$(stat -c %s data/market.db)" -lt 103000000 ]; then
+            cp data/market.db snapshot/
+          else
+            echo "::warning::market.db is too large to store uncompressed; only market.db.gz is saved"
+          fi
           cd snapshot
           git init -q -b market-data
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f market.db.gz fetch-report.txt quotes.json
+          if [ -f market.db ]; then git add -f market.db; fi
           git commit -q -m "Market data and paper account $(date -u +%FT%TZ) from ${GITHUB_REF_NAME}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" market-data
 
