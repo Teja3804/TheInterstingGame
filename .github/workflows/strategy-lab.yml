@@ -13,9 +13,9 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "daily = today's lab day; retest = earlier ideas through the gate again on the history stored now (no model)"
+        description: "daily = today's lab day; retest = earlier ideas through the gate again on the data stored now; sweep = code-generated ideas from every family (no model)"
         type: choice
-        options: [daily, retest]
+        options: [daily, retest, sweep]
         default: daily
 
 permissions:
@@ -24,7 +24,7 @@ permissions:
 jobs:
   lab:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     concurrency:
       group: strategy-lab
       cancel-in-progress: false

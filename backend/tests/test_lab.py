@@ -449,3 +449,31 @@ def test_more_stocks_with_the_same_history_triggers_a_retest(
     assert retest_on_new_history(ledger, universe, lab, baseline, baseline_v) == ["T0001", "T0002"]
     assert ledger.trials[0]["data"] == universe.signature()
     assert ledger.trials[0]["earlier_history"][0]["data"].endswith("2 stocks")
+
+
+def test_sweep_ideas_are_valid_and_cover_every_family(lab: LabConfig) -> None:
+    from app.lab.specs import validate as check
+    from app.lab.sweep import sweep_ideas
+
+    raws = list(sweep_ideas(lab))
+    assert {r["family"] for r in raws} == set(lab.families)
+    keys = [check(r, lab).key for r in raws]
+    assert len(keys) == len(set(keys))  # no idea twice
+    assert {r["filters"]["regime"] for r in raws} == {"any", "not_bearish"}
+
+
+def test_sweep_counts_every_idea_and_runs_the_gate(
+    tmp_path: Path, lab: LabConfig, universe: Universe
+) -> None:
+    from app.lab.sweep import PROPOSER, run_sweep
+
+    ledger = Ledger.load(tmp_path)
+    record = run_sweep(ledger, lab, universe, "2026-12-19", limit=4)
+    assert len(record["tested"]) == 4 and record["tests_counted"] == 4
+    assert {g["id"] for g in record["gate"]} == set(record["tested"])
+    assert all(
+        t["proposed_by"] == PROPOSER and t["data"] == universe.signature() for t in ledger.trials
+    )
+    again = run_sweep(ledger, lab, universe, "2026-12-19", limit=4)
+    assert not set(again["tested"]) & set(record["tested"])  # never the same idea twice
+    assert ledger.tests_counted == 8
