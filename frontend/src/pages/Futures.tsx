@@ -1,6 +1,6 @@
 // The long/short futures plan (PAPER): account, risk limits and strategies. Display only: every
 // figure comes from the backend (paper.json while config/futures.yaml is enabled).
-import type { FuturesResponse, FuturesTest } from "../api";
+import type { FuturesOutlook, FuturesResponse, FuturesTest, OutlookRow, SeasonRow } from "../api";
 import { BacktestTag, pct, Section, signed, Stat, Warnings } from "../components/bits";
 import { formatDate, formatInstant, formatNumber, signClass } from "../format";
 
@@ -342,6 +342,18 @@ export function FuturesRisk({ data }: { data: FuturesResponse }) {
           aside={<BacktestTag />}
         >
           <TestStats test={test.book} capital={data.capital} />
+          <p>
+            For comparison, over the same months the Nifty itself averaged{" "}
+            {signed(test.compare.index_month_pct, 2)} a month
+            {test.compare.random_month_pct !== undefined && (
+              <>
+                , and the same rules with randomly picked stocks averaged{" "}
+                {signed(test.compare.random_month_pct, 2)} (best of {test.compare.random_runs} tries{" "}
+                {signed(test.compare.random_best_pct, 2)})
+              </>
+            )}
+            .
+          </p>
           <h3>Last 24 months</h3>
           <MonthTable rows={test.months} target={data.target_per_month} />
           <h3>Every year</h3>
@@ -370,7 +382,7 @@ export function FuturesRisk({ data }: { data: FuturesResponse }) {
               "Contract sizes are today's at every past date, and profits are not reinvested.",
               "The total loss limit is switched off in this test so the whole history is measured; the monthly one is on.",
               "The stocks are today's large companies, which flatters longs and hurts shorts.",
-              "The strategies were chosen after seeing these results, so expect less in future.",
+              "The learned strategy is scored each year by a model trained only on earlier years, but its set-up was chosen after seeing these results, so expect less in future.",
             ]}
           />
         </Section>
@@ -379,9 +391,99 @@ export function FuturesRisk({ data }: { data: FuturesResponse }) {
   );
 }
 
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June", "July", "August", "September",
+  "October", "November", "December",
+];
+
+function Ranking({ title, rows, of }: { title: string; rows: OutlookRow[]; of: number }) {
+  return (
+    <>
+      <h3>{title}</h3>
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th className="num">Rank of {of}</th>
+              <th>Stock</th>
+              <th>What stands out</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.symbol}>
+                <td className="num">{r.place}</td>
+                <td className="strong">{name(r.symbol)}</td>
+                <td>{r.stands_out || "nothing single; a mix of small things"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+function Season({ title, rows }: { title: string; rows: SeasonRow[] }) {
+  return (
+    <>
+      <h3>{title}</h3>
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Stock</th>
+              <th className="num">Average against the market</th>
+              <th className="num">Years it beat the market</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.symbol}>
+                <td className="strong">{name(r.symbol)}</td>
+                <td className={`num ${signClass(r.avg_pct)}`}>{signed(r.avg_pct)}</td>
+                <td className="num">
+                  {r.beat} of {r.years}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+function Outlook({ view }: { view: FuturesOutlook }) {
+  const month = MONTHS[view.season.month - 1];
+  return (
+    <>
+      <Section title={`Today's ranking, ${formatDate(view.day)} close`}>
+        <p>
+          The market is {view.market.swings === "normal" ? "neither calm nor jumpy" : view.market.swings}{" "}
+          and {view.market.rising ? "above" : "below"} its 100-day average, so the model{" "}
+          {view.market.rising ? "only buys" : "buys the best and shorts the worst"}. A rank is not a
+          chance of profit.
+        </p>
+        <Ranking title="Best ranked" rows={view.best} of={view.stocks} />
+        <Ranking title="Worst ranked" rows={view.worst} of={view.stocks} />
+      </Section>
+      <Section title={`${month} in past years`}>
+        <p className="footnote">
+          Each stock against the average stock. With {view.stocks} stocks some look seasonal by luck,
+          so this is one input to the ranking and never a reason to trade by itself.
+        </p>
+        <Season title={`Usually strong in ${month}`} rows={view.season.best} />
+        <Season title={`Usually weak in ${month}`} rows={view.season.worst} />
+      </Section>
+    </>
+  );
+}
+
 export function FuturesStrategies({ data }: { data: FuturesResponse }) {
   return (
     <>
+      {data.outlook?.day && <Outlook view={data.outlook} />}
       {(data.plays ?? []).map((play) => (
         <Section key={play.key} title={play.name} aside={<BacktestTag />}>
           <p>

@@ -62,11 +62,155 @@ contracts:
     ULTRACEMCO.NS: {lot_old: 50,   lot: 50,   margin_pct: 17.84}
     NTPC.NS:       {lot_old: 1500, lot: 1600, margin_pct: 17.82}
     TITAN.NS:      {lot_old: 175,  lot: 175,  margin_pct: 17.63}
+    # Added 21 Dec 2026 (same sources): the other large companies in the data that have futures.
+    ABB.NS:         {lot_old: 125, lot: 125, margin_pct: 19.95}
+    ADANIENSOL.NS:  {lot_old: 675, lot: 675, margin_pct: 40.41}
+    ADANIENT.NS:    {lot_old: 309, lot: 309, margin_pct: 22.67}
+    ADANIGREEN.NS:  {lot_old: 600, lot: 600, margin_pct: 26.24}
+    ADANIPORTS.NS:  {lot_old: 475, lot: 475, margin_pct: 19.25}
+    ADANIPOWER.NS:  {lot_old: 3550, lot: 3550, margin_pct: 23.52}
+    ALKEM.NS:       {lot_old: 125, lot: 125, margin_pct: 17.64}
+    AMBER.NS:       {lot_old: 100, lot: 100, margin_pct: 26.83}
+    AMBUJACEM.NS:   {lot_old: 1200, lot: 1350, margin_pct: 34.01}
+    APOLLOHOSP.NS:  {lot_old: 125, lot: 75, margin_pct: 17.65}
+    ASHOKLEY.NS:    {lot_old: 5000, lot: 5000, margin_pct: 22.07}
+    ASIANPAINT.NS:  {lot_old: 250, lot: 250, margin_pct: 17.65}
+    ASTRAL.NS:      {lot_old: 425, lot: 425, margin_pct: 19.59}
+    AUBANK.NS:      {lot_old: 500, lot: 500, margin_pct: 20.1}
+    AUROPHARMA.NS:  {lot_old: 550, lot: 550, margin_pct: 17.64}
+    BAJAJ-AUTO.NS:  {lot_old: 75, lot: 75, margin_pct: 17.71}
+    BAJAJFINSV.NS:  {lot_old: 300, lot: 300, margin_pct: 17.68}
+    BANDHANBNK.NS:  {lot_old: 3600, lot: 3600, margin_pct: 40.24}
+    BANKBARODA.NS:  {lot_old: 2925, lot: 2925, margin_pct: 19.26}
+    BEL.NS:         {lot_old: 1425, lot: 1425, margin_pct: 17.64}
+    BHARATFORG.NS:  {lot_old: 500, lot: 500, margin_pct: 20.13}
+    BHEL.NS:        {lot_old: 2625, lot: 1250, margin_pct: 23.3}
+    BIOCON.NS:      {lot_old: 2500, lot: 2500, margin_pct: 18.49}
+    BLUESTARCO.NS:  {lot_old: 325, lot: 350, margin_pct: 22.5}
+    BOSCHLTD.NS:    {lot_old: 25, lot: 15, margin_pct: 19.12}
+    BPCL.NS:        {lot_old: 1975, lot: 1975, margin_pct: 18.84}
+    BRITANNIA.NS:   {lot_old: 125, lot: 125, margin_pct: 17.82}
+    BSE.NS:         {lot_old: 200, lot: 200, margin_pct: 25.83}
+    CANBK.NS:       {lot_old: 6750, lot: 6750, margin_pct: 34.8}
+    CGPOWER.NS:     {lot_old: 850, lot: 850, margin_pct: 21.83}
+    CHOLAFIN.NS:    {lot_old: 625, lot: 300, margin_pct: 20.82}
+    CIPLA.NS:       {lot_old: 425, lot: 425, margin_pct: 17.78}
+    COALINDIA.NS:   {lot_old: 1350, lot: 1350, margin_pct: 17.69}
+    COFORGE.NS:     {lot_old: 475, lot: 475, margin_pct: 23.94}
+    COLPAL.NS:      {lot_old: 275, lot: 275, margin_pct: 17.8}
+    CONCOR.NS:      {lot_old: 1250, lot: 1250, margin_pct: 18.43}
+    CROMPTON.NS:    {lot_old: 2150, lot: 2325, margin_pct: 36.27}
+    CUMMINSIND.NS:  {lot_old: 100, lot: 100, margin_pct: 20.85}
+    DABUR.NS:       {lot_old: 1250, lot: 1375, margin_pct: 17.87}
+    DIVISLAB.NS:    {lot_old: 100, lot: 100, margin_pct: 17.89}
+    DIXON.NS:       {lot_old: 50, lot: 50, margin_pct: 25.69}
+    DLF.NS:         {lot_old: 950, lot: 950, margin_pct: 19.4}
+    DMART.NS:       {lot_old: 150, lot: 150, margin_pct: 17.84}
+    DRREDDY.NS:     {lot_old: 625, lot: 625, margin_pct: 17.75}
+    EICHERMOT.NS:   {lot_old: 100, lot: 100, margin_pct: 17.65}
+    ETERNAL.NS:     {lot_old: 2425, lot: 2425, margin_pct: 21.43}
+    FEDERALBNK.NS:  {lot_old: 2500, lot: 2500, margin_pct: 17.74}
+    GAIL.NS:        {lot_old: 3550, lot: 3550, margin_pct: 18.21}
+    GLENMARK.NS:    {lot_old: 375, lot: 375, margin_pct: 34.8}
+    GODREJCP.NS:    {lot_old: 500, lot: 600, margin_pct: 18.25}
+    GODREJPROP.NS:  {lot_old: 325, lot: 325, margin_pct: 22.93}
+    GRASIM.NS:      {lot_old: 250, lot: 250, margin_pct: 17.69}
+    HAL.NS:         {lot_old: 150, lot: 150, margin_pct: 18.87}
+    HAVELLS.NS:     {lot_old: 500, lot: 500, margin_pct: 17.76}
+    HDFCAMC.NS:     {lot_old: 300, lot: 300, margin_pct: 20.06}
+    HDFCLIFE.NS:    {lot_old: 1100, lot: 1100, margin_pct: 17.63}
+    HEROMOTOCO.NS:  {lot_old: 150, lot: 150, margin_pct: 18.39}
+    HINDALCO.NS:    {lot_old: 700, lot: 700, margin_pct: 18.27}
+    HINDZINC.NS:    {lot_old: 1225, lot: 1225, margin_pct: 23.31}
+    HYUNDAI.NS:     {lot_old: 275, lot: 275, margin_pct: 18.75}
+    IDFCFIRSTB.NS:  {lot_old: 9275, lot: 9275, margin_pct: 34.74}
+    INDHOTEL.NS:    {lot_old: 1000, lot: 1000, margin_pct: 17.78}
+    INDIGO.NS:      {lot_old: 150, lot: 150, margin_pct: 20.28}
+    INDUSINDBK.NS:  {lot_old: 700, lot: 700, margin_pct: 21.56}
+    IOC.NS:         {lot_old: 4875, lot: 4875, margin_pct: 17.73}
+    IRFC.NS:        {lot_old: 5425, lot: 6450, margin_pct: 20.82}
+    JINDALSTEL.NS:  {lot_old: 625, lot: 625, margin_pct: 18.4}
+    JIOFIN.NS:      {lot_old: 2350, lot: 2350, margin_pct: 18.76}
+    JSWSTEEL.NS:    {lot_old: 675, lot: 675, margin_pct: 17.77}
+    JUBLFOOD.NS:    {lot_old: 1250, lot: 1250, margin_pct: 20.75}
+    KALYANKJIL.NS:  {lot_old: 1350, lot: 1350, margin_pct: 28.98}
+    KEI.NS:         {lot_old: 175, lot: 175, margin_pct: 23.62}
+    LAURUSLABS.NS:  {lot_old: 425, lot: 425, margin_pct: 21.92}
+    LICHSGFIN.NS:   {lot_old: 1000, lot: 1000, margin_pct: 33.91}
+    LODHA.NS:       {lot_old: 625, lot: 625, margin_pct: 25.02}
+    LTM.NS:         {lot_old: 150, lot: 150, margin_pct: 20.65}
+    LUPIN.NS:       {lot_old: 425, lot: 425, margin_pct: 17.82}
+    MANAPPURAM.NS:  {lot_old: 3000, lot: 3000, margin_pct: 37.98}
+    MARICO.NS:      {lot_old: 1200, lot: 1200, margin_pct: 17.85}
+    MAXHEALTH.NS:   {lot_old: 525, lot: 525, margin_pct: 19.54}
+    MAZDOCK.NS:     {lot_old: 225, lot: 225, margin_pct: 23.89}
+    MOTHERSON.NS:   {lot_old: 6150, lot: 6150, margin_pct: 22.25}
+    MPHASIS.NS:     {lot_old: 275, lot: 275, margin_pct: 20.14}
+    MUTHOOTFIN.NS:  {lot_old: 275, lot: 275, margin_pct: 22.67}
+    NATIONALUM.NS:  {lot_old: 1875, lot: 1875, margin_pct: 25.04}
+    NAUKRI.NS:      {lot_old: 550, lot: 550, margin_pct: 20.56}
+    NESTLEIND.NS:   {lot_old: 500, lot: 500, margin_pct: 17.64}
+    NMDC.NS:        {lot_old: 6750, lot: 6750, margin_pct: 33.51}
+    OBEROIRLTY.NS:  {lot_old: 350, lot: 350, margin_pct: 19.03}
+    OFSS.NS:        {lot_old: 50, lot: 50, margin_pct: 20.89}
+    ONGC.NS:        {lot_old: 2250, lot: 2250, margin_pct: 17.65}
+    PAGEIND.NS:     {lot_old: 20, lot: 20, margin_pct: 18.65}
+    PERSISTENT.NS:  {lot_old: 125, lot: 125, margin_pct: 22.02}
+    PETRONET.NS:    {lot_old: 1900, lot: 1900, margin_pct: 19.27}
+    PFC.NS:         {lot_old: 1300, lot: 1525, margin_pct: 34.53}
+    PHOENIXLTD.NS:  {lot_old: 350, lot: 350, margin_pct: 19.86}
+    PIDILITIND.NS:  {lot_old: 500, lot: 500, margin_pct: 17.72}
+    PIIND.NS:       {lot_old: 175, lot: 225, margin_pct: 28.81}
+    PNB.NS:         {lot_old: 8000, lot: 8000, margin_pct: 34.37}
+    POLYCAB.NS:     {lot_old: 125, lot: 75, margin_pct: 20.13}
+    POWERGRID.NS:   {lot_old: 1900, lot: 1900, margin_pct: 17.66}
+    POWERINDIA.NS:  {lot_old: 25, lot: 25, margin_pct: 27.51}
+    PRESTIGE.NS:    {lot_old: 450, lot: 450, margin_pct: 23.25}
+    SAIL.NS:        {lot_old: 4700, lot: 4700, margin_pct: 37.61}
+    SBILIFE.NS:     {lot_old: 375, lot: 375, margin_pct: 17.69}
+    SHREECEM.NS:    {lot_old: 25, lot: 25, margin_pct: 17.89}
+    SHRIRAMFIN.NS:  {lot_old: 825, lot: 825, margin_pct: 22.67}
+    SIEMENS.NS:     {lot_old: 175, lot: 175, margin_pct: 20.35}
+    SOLARINDS.NS:   {lot_old: 25, lot: 25, margin_pct: 22.89}
+    SRF.NS:         {lot_old: 200, lot: 200, margin_pct: 18.33}
+    SUPREMEIND.NS:  {lot_old: 175, lot: 175, margin_pct: 19.75}
+    TATACONSUM.NS:  {lot_old: 550, lot: 550, margin_pct: 17.7}
+    TATAELXSI.NS:   {lot_old: 125, lot: 175, margin_pct: 22.33}
+    TATAPOWER.NS:   {lot_old: 1450, lot: 1450, margin_pct: 17.62}
+    TATASTEEL.NS:   {lot_old: 2750, lot: 2750, margin_pct: 18.61}
+    TECHM.NS:       {lot_old: 1200, lot: 1200, margin_pct: 19.24}
+    TIINDIA.NS:     {lot_old: 200, lot: 200, margin_pct: 21.81}
+    TMPV.NS:        {lot_old: 1600, lot: 1750, margin_pct: 21.15}
+    TORNTPHARM.NS:  {lot_old: 125, lot: 125, margin_pct: 17.64}
+    TRENT.NS:       {lot_old: 225, lot: 225, margin_pct: 22.1}
+    TVSMOTOR.NS:    {lot_old: 175, lot: 175, margin_pct: 18.41}
+    UNIONBANK.NS:   {lot_old: 4425, lot: 4425, margin_pct: 21.66}
+    UNOMINDA.NS:    {lot_old: 550, lot: 550, margin_pct: 22.14}
+    UPL.NS:         {lot_old: 1355, lot: 1355, margin_pct: 20.5}
+    VBL.NS:         {lot_old: 1275, lot: 1275, margin_pct: 19.95}
+    VEDL.NS:        {lot_old: 1150, lot: 1975, margin_pct: 22.23}
+    VOLTAS.NS:      {lot_old: 375, lot: 475, margin_pct: 21.22}
+    WIPRO.NS:       {lot_old: 3000, lot: 3000, margin_pct: 17.71}
+    ZYDUSLIFE.NS:   {lot_old: 450, lot: 450, margin_pct: 17.7}
 
-# What the account trades now, on trial. NOT proven: chosen on 21 Dec 2026 from 125 setups after
-# seeing every past period, so only new trading days can test them. A strategy the lab approves
-# is served before these.
+# What the account trades now, on trial. NOT proven: chosen on 21 Dec 2026 after seeing every
+# past period, so only new trading days can test them. A strategy the lab approves is served
+# before these. (The sector-gap strategy was dropped the same day: it lost on the wider list.)
 plays:
+  - key: learned
+    name: Season, volatility and averages together
+    description: >-
+      A model reads about 35 conditions for every stock each evening (time of year, how jumpy the
+      stock and the market are, distance from its 5-day average, 5-day against 10-day average,
+      dividends, sector, trend, volume) and ranks all of them. What counts changes with the
+      market. It buys the best-ranked stocks, and shorts the worst-ranked only while the Nifty is
+      below its 100-day average. For every past year it was trained only on the years before.
+    family: learned            # app/core/learned.py
+    params: {top: 5}
+    stop_atr: 3.0
+    target_r: null
+    max_hold: 10
+    priority: 3
   - key: big_move
     name: Big move on heavy volume
     description: When a stock moves at least twice its usual daily range on at least twice its usual volume (often company news), trade in the direction of the move.
@@ -76,22 +220,13 @@ plays:
     target_r: null
     max_hold: 5
     priority: 2
-  - key: sector_gap
-    name: Gap to sector peers closes
-    description: When a stock has fallen 6 or more points behind similar companies over two weeks, buy it; when it has run 6 or more points ahead, short it.
-    family: sector_spread
-    params: {lookback: 10, gap_pct: 6.0}
-    stop_atr: 3.0
-    target_r: null
-    max_hold: 10
-    priority: 1
 
 # The daily AI lab under this plan: free models propose long/short ideas from these families.
 lab:
   development_end: 2025-12-09
   final_test_start: 2026-06-16
   alpha: 0.05
-  prior_tests: 125             # setups tried by hand on 21 Dec 2026; they count toward the bar
+  prior_tests: 225             # setups tried by hand on 21 Dec 2026; they count toward the bar
   min_trades: 100
   final_min_trades: 10
   max_approved: 4
@@ -149,3 +284,32 @@ lab:
       description: Average rank of 63- and 126-session momentum and one-week reversal; long the top, short the bottom `share`.
       params:
         share: {type: float, min: 0.05, max: 0.35}
+    # The owner's ideas of 21 Dec 2026. `market` limits a family to one kind of market:
+    # 0 any, 1 calm, 2 jumpy, 3 Nifty above its 100-session average, 4 below it.
+    average_gap:
+      description: A stock at least `gap_pct` % away from its `window`-session average. follow=0 expects it to come back (long below, short above); follow=1 expects it to keep going. `market` 0 any, 1 calm, 2 jumpy, 3 rising, 4 falling.
+      params:
+        window: {type: int, min: 3, max: 30}
+        gap_pct: {type: float, min: 2, max: 15}
+        follow: {type: int, min: 0, max: 1}
+        market: {type: int, min: 0, max: 4}
+    average_cross:
+      description: The `fast`-session average has just crossed the `slow` one after at least 10 sessions on the other side. follow=1 trades in the direction of the cross, follow=0 against it. `market` as in average_gap.
+      params:
+        fast: {type: int, min: 3, max: 20}
+        slow: {type: int, min: 21, max: 120}
+        follow: {type: int, min: 0, max: 1}
+        market: {type: int, min: 0, max: 4}
+    season:
+      description: Long the stocks that did best against the market over the next `days` sessions at this time of year in earlier years, short the worst; `share` at each end. `market` as in average_gap.
+      params:
+        days: {type: int, min: 5, max: 20}
+        share: {type: float, min: 0.02, max: 0.35}
+        market: {type: int, min: 0, max: 4}
+    unpredictable:
+      description: Only the `share` of stocks that swing the most, when at least `gap_pct` % from their 5-session average. follow=0 expects them to come back, follow=1 to keep going. `market` as in average_gap.
+      params:
+        share: {type: float, min: 0.05, max: 0.5}
+        gap_pct: {type: float, min: 2, max: 15}
+        follow: {type: int, min: 0, max: 1}
+        market: {type: int, min: 0, max: 4}

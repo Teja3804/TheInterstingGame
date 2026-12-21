@@ -887,8 +887,31 @@ export interface FuturesTest {
   profit_by_side: Record<Side, number>;
 }
 
+export interface OutlookRow {
+  symbol: string;
+  place: number;
+  stands_out: string;
+}
+
+export interface SeasonRow {
+  symbol: string;
+  avg_pct: number;
+  beat: number;
+  years: number;
+}
+
+export interface FuturesOutlook {
+  day: string;
+  stocks: number;
+  market: { swings: "calm" | "normal" | "jumpy"; rising: boolean };
+  best: OutlookRow[];
+  worst: OutlookRow[];
+  season: { month: number; best: SeasonRow[]; worst: SeasonRow[] };
+}
+
 export interface FuturesResponse {
   plan: "futures";
+  outlook?: FuturesOutlook | null;
   label: "PAPER";
   capital: number;
   margin_cap: number;
@@ -976,6 +999,13 @@ export interface FuturesResponse {
     from: string;
     to: string;
     book: FuturesTest;
+    stocks: number;
+    compare: {
+      index_month_pct: number | null;
+      random_month_pct?: number;
+      random_best_pct?: number;
+      random_runs?: number;
+    };
     years: { year: string; profit: number; pct: number }[];
     months: { month: string; profit: number; pct: number }[];
   };

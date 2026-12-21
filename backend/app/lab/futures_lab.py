@@ -33,8 +33,8 @@ FOLDER = "futures"  # its own ledger and day folders inside the research branch
 
 BRIEF = """\
 You are one member of the review council of a PAPER trading project (simulated money, no
-broker). Plan: long and short stock futures on 20 large Indian companies, 2 to 4 positions at a
-time, at most 2 long and 2 short. Account 50 lakh INR, at most 10 lakh used as margin, total
+broker). Plan: long and short stock futures on about 150 large Indian companies, 2 to 4 positions
+at a time, at most 2 long and 2 short. Account 50 lakh INR, at most 10 lakh used as margin, total
 contract value at most 50 lakh. Goal: 2 lakh INR (4%) a month after charges. Decisions use the
 daily close, orders fill at the next open. Trades last 3 to 21 sessions."""
 
@@ -59,16 +59,25 @@ class Universe:
     panels: Panels
     values: dict[str, float]
     margins: dict[str, float]
+    core: list[str] = dataclasses.field(default_factory=list)  # the watchlist stocks
 
     @property
     def last(self) -> dt.date:
         last: dt.date = self.panels.close.index[-1]
         return last
 
+    def only(self, stocks: Sequence[str]) -> Universe:
+        """The same data for these stocks alone, so an old day is re-tested on its own list."""
+        keep = [s for s in self.panels.close.columns if s in set(stocks)]
+        if len(keep) == len(self.panels.close.columns):
+            return self
+        values = {s: v for s, v in self.values.items() if s in keep}
+        return Universe(self.panels.only(keep), values, self.margins, self.core)
 
-def universe_from(cfg: FuturesConfig, panels: Panels) -> Universe:
+
+def universe_from(cfg: FuturesConfig, panels: Panels, core: Sequence[str] = ()) -> Universe:
     margins = {s: c.margin_pct for s, c in cfg.contracts.stocks.items()}
-    return Universe(panels, contract_values(cfg, panels), margins)
+    return Universe(panels, contract_values(cfg, panels), margins, list(core))
 
 
 # -- ideas ------------------------------------------------------------------------------------
@@ -388,6 +397,7 @@ def run_day(
         "plan": "futures",
         "day": day,
         "data_last_candle": uni.last.isoformat(),
+        "stocks": sorted(str(s) for s in uni.panels.close.columns),
         "current": dict(current),
         "new_ideas": new,
         "rejected_proposals": rejected,
@@ -420,8 +430,8 @@ def report(record: Mapping[str, Any], cfg: FuturesConfig) -> str:
     lines = [
         f"# Futures lab, {record['day']} (India)",
         "",
-        "Long and short stock futures, PAPER plan. Every number is a **BACKTEST** on the 20 stocks "
-        f"after charges. Goal: {100 * cfg.target_per_month / cfg.capital:g}% a month. Nothing is traded.",
+        "Long and short stock futures, PAPER plan. Every number is a **BACKTEST** on "
+        f"{len(record['stocks'])} stocks after charges. Goal: {100 * cfg.target_per_month / cfg.capital:g}% a month. Nothing is traded.",
         "",
         f"**On trial in the account now** (development period): {_line(record['current'])}.",
         "",
@@ -471,6 +481,8 @@ def verify_day(state: Path, day: str, cfg: FuturesConfig, uni: Universe) -> list
     """Re-run the day's tests on the current data; list any that moved too much."""
     record = json.loads((state / DAYS_DIR / day / "day.json").read_text(encoding="utf-8"))
     ledger = Ledger.load(state)
+    # Days before the list was stored were tested on the watchlist stocks only.
+    uni = uni.only(record.get("stocks") or uni.core)
     problems = []
     for idea in record["new_ideas"]:
         fresh = evaluate(ledger.get(idea["id"])["idea"], cfg, uni)["dev"]

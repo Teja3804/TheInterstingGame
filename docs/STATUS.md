@@ -1,9 +1,28 @@
 # Status
 
-Last updated: 2026-12-21 (US time). Futures plan (PAPER) replaces the share account; PRs #5 to
-#22 merged before it.
+Last updated: 2026-12-21 night (US time). Futures plan (PAPER) with a strategy that switches with
+season and volatility; PRs #5 to #24 merged before it.
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-21 night: strategies that change with season and volatility
+
+Asked for: stop using one fixed strategy; use season, volatility, moving-average gaps, unpredictable
+stocks and dividends. Results and limits: `docs/FUTURES_PLAN.md`.
+
+- **149 stocks** (was 20), including Havells, Voltas, Blue Star and Crompton (PR #24 added the data).
+- **New learned strategy** (`core/learned.py`, `services/futures_model.py`, new dependency
+  scikit-learn): one model over about 35 conditions, trained for each year only on earlier years.
+  BACKTEST 2012 to 2026 with the account's rules: +0.96% a month with big move, against +0.14% for
+  the earlier book, −0.15% for random picks and +1.06% for the Nifty itself. The 4% goal was
+  reached in 22% of months. On trial, not proven.
+- The sector-gap strategy was dropped. When strategies change before the next open, unfilled orders
+  of a dropped one are cancelled and the new ones fill the places; open positions are not touched.
+- Site: today's ranking with what stands out, next month's seasonal record, and the comparison
+  with the Nifty and random picks. Live delayed prices are also fetched for whatever is held.
+- AI lab: tests on the 149 stocks, four new families from the owner's ideas, 225 prior tests counted.
+
+Not yet run: the first fills (22 Dec open) and the first judge run under this plan.
 
 ## 2026-12-21: the long/short futures plan (PAPER)
 

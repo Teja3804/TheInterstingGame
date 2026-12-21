@@ -212,6 +212,91 @@ def lots_for(params: Params, price: float, lot: float, margin_pct: float) -> int
     return lots
 
 
+def enter(
+    params: Params,
+    state: State,
+    day: dt.date,
+    quotes: Mapping[str, Quote],
+    signals: Sequence[Signal],
+    contract_for: Callable[[dt.date, int], str] | None = None,
+) -> None:
+    """Fill the free places with orders for the next open: highest-priority strategy first, then
+    the strongest signal, inside every limit."""
+    leaving = {o.symbol for o in state.pending if o.action == "close"}
+    staying = [p for p in state.positions.values() if p.symbol not in leaving]
+    margin = sum(p.margin for p in staying)
+    notional = sum(p.mark * p.shares for p in staying)
+    sides = {
+        LONG: sum(p.side == LONG for p in staying),
+        SHORT: sum(p.side == SHORT for p in staying),
+    }
+    count = len(staying)
+    sectors: dict[str, int] = {}
+    for p in staying:
+        q = quotes.get(p.symbol)
+        if q is not None and q.sector:
+            sectors[q.sector] = sectors.get(q.sector, 0) + 1
+    # Orders already waiting for the next open count as if they were open.
+    waiting = [o for o in state.pending if o.action == "open"]
+    taken = {o.symbol for o in waiting}
+    for o in waiting:
+        q = quotes.get(o.symbol)
+        value = o.lots * o.lot * q.close if q else 0.0
+        margin += value * q.margin_pct / 100.0 if q else 0.0
+        notional += value
+        sides[o.side] += 1
+        count += 1
+        if q is not None and q.sector:
+            sectors[q.sector] = sectors.get(q.sector, 0) + 1
+    for signal in sorted(signals, key=lambda x: (-x.play.priority, -x.strength, x.symbol)):
+        symbol, play = signal.symbol, signal.play
+        if count >= params.max_positions:
+            break
+        quote = quotes.get(symbol)
+        if (
+            quote is None
+            or symbol in state.positions
+            or symbol in taken
+            or sides[signal.side] >= params.max_per_side
+            or not (math.isfinite(quote.atr) and quote.atr > 0)
+            or (quote.sector and sectors.get(quote.sector, 0) >= params.max_per_sector)
+        ):
+            continue
+        lots = lots_for(params, quote.close, quote.lot, quote.margin_pct)
+        value = lots * quote.lot * quote.close
+        need = value * quote.margin_pct / 100.0
+        while lots > 0 and (
+            margin + need > 0.98 * params.margin_cap or notional + value > params.notional_cap
+        ):
+            lots -= 1
+            value = lots * quote.lot * quote.close
+            need = value * quote.margin_pct / 100.0
+        if lots <= 0:
+            continue
+        state.pending.append(
+            Order(
+                symbol,
+                "open",
+                signal.side,
+                lots,
+                quote.lot,
+                play.stop_atr * quote.atr,
+                play.target_r,
+                play.max_hold,
+                play.key,
+                signal.reason,
+                contract_for(day, play.max_hold) if contract_for else "",
+            )
+        )
+        taken.add(symbol)
+        count += 1
+        sides[signal.side] += 1
+        margin += need
+        notional += value
+        if quote.sector:
+            sectors[quote.sector] = sectors.get(quote.sector, 0) + 1
+
+
 def step(
     params: Params,
     state: State,
@@ -388,67 +473,7 @@ def step(
                 )
             )
     if not blocked:
-        staying = [p for p in state.positions.values() if p.symbol not in leaving]
-        margin = sum(p.margin for p in staying)
-        notional = sum(p.mark * p.shares for p in staying)
-        sides = {
-            LONG: sum(p.side == LONG for p in staying),
-            SHORT: sum(p.side == SHORT for p in staying),
-        }
-        count = len(staying)
-        sectors: dict[str, int] = {}
-        for p in staying:
-            q = quotes.get(p.symbol)
-            if q is not None and q.sector:
-                sectors[q.sector] = sectors.get(q.sector, 0) + 1
-        taken: set[str] = set()
-        for signal in sorted(signals, key=lambda x: (-x.play.priority, -x.strength, x.symbol)):
-            symbol, play = signal.symbol, signal.play
-            if count >= params.max_positions:
-                break
-            quote = quotes.get(symbol)
-            if (
-                quote is None
-                or symbol in state.positions
-                or symbol in taken
-                or sides[signal.side] >= params.max_per_side
-                or not (math.isfinite(quote.atr) and quote.atr > 0)
-                or (quote.sector and sectors.get(quote.sector, 0) >= params.max_per_sector)
-            ):
-                continue
-            lots = lots_for(params, quote.close, quote.lot, quote.margin_pct)
-            value = lots * quote.lot * quote.close
-            need = value * quote.margin_pct / 100.0
-            while lots > 0 and (
-                margin + need > 0.98 * params.margin_cap or notional + value > params.notional_cap
-            ):
-                lots -= 1
-                value = lots * quote.lot * quote.close
-                need = value * quote.margin_pct / 100.0
-            if lots <= 0:
-                continue
-            state.pending.append(
-                Order(
-                    symbol,
-                    "open",
-                    signal.side,
-                    lots,
-                    quote.lot,
-                    play.stop_atr * quote.atr,
-                    play.target_r,
-                    play.max_hold,
-                    play.key,
-                    signal.reason,
-                    contract_for(day, play.max_hold) if contract_for else "",
-                )
-            )
-            taken.add(symbol)
-            count += 1
-            sides[signal.side] += 1
-            margin += need
-            notional += value
-            if quote.sector:
-                sectors[quote.sector] = sectors.get(quote.sector, 0) + 1
+        enter(params, state, day, quotes, signals, contract_for)
 
     held_now = list(state.positions.values())
     out.point = DayPoint(
