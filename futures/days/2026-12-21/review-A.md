@@ -1,0 +1,19 @@
+**T0001 (Member A)**  
+I do not believe this works. The development/validation monthly edge flips sign (+0.731% → -1.273%), a classic overfitting red flag. Profit is heavily long-biased (8.5M vs -0.6M shorts in dev; both negative in val). The 1852→54 trade drop in validation signals data snooping. The "sector-relative mean reversion" economic reason is plausible, but the backtest is fragile: validation shows -1.273% monthly, 0% months reaching goal, and a worst fall of 12.71% on a strategy that loses money out‑of‑sample. It’s not really new—just a spread with different lookback. I disagree with treating this as a viable forward edge.
+
+**T0002 (Member A)**  
+I believe this has genuine merit. Both development (0.278%) and validation (1.245%) show positive monthly edges, with the validation edge being solid and consistent. Win rate (0.458) is identical in both phases, suggesting no overfitting. Shorts profit in both phases, aligning with the "directional profit on both sides" rationale. The worst fall in validation is only 5.38%, easily bearable within the 10L margin constraint. The idea of ATR‑volume shocks signalling institutional flow persistence is an economic reason, not a small parameter tweak. The trade count falls from 487 to 24 in validation, which is a concern for robustness, but the monthly % persists. I plainly agree this one holds up better than most.
+
+**T0003 (Member A)**  
+I plainly disagree this is viable. Both development (-0.192%) and validation (-0.614%) are negative monthly. The development worst fall of 105.26% is a ruin signal; validation’s 7.79% is small but the strategy still erodes capital. Shorts are massively negative in both phases (dev: -4.08M; val: -263k). The "market‑trend‑filtered side selection" economic reason sounds reasonable, but the data shows the filter doesn’t protect shorts—if anything, it concentrates loss on them. It’s not really new, just a regime filter overfit to this universe. I disagree with believing this has any forward edge.
+
+**T0004 (Member B)**  
+I am skeptical. Development is slightly negative (-0.061%), validation marginally positive (0.339%), but 0% of months reach the goal. The profit sides flip between dev and val (longs lose in val, shorts win), which flags instability/overfitting. The economic rationale (sector‑spread mean reversion with near‑zero net exposure) is sound, but this is essentially T0001 with a different lookback (20 vs 15), so per the rules it’s a small change to an old idea, not genuinely new. Validation worst fall (6.93%) is bearable, but the tiny edge and goal‑miss rate make it hard to promote over fresher concepts.
+
+**T0005 (Member B)**  
+I disagree this works. Both dev (-0.085%) and val (-0.526%) are negative monthly. Development’s worst fall of 79.97% is severe; validation’s 11.46% is bearable but the strategy still loses. The "strong dip" rationale claims momentum for both legs, yet results show inconsistent profit and negative edge. Shorts are negative in dev, positive in val—a flip that signals curve‑fitting. The parameters (lookback=126, share=0.15) look like typical overfitting levers. I plainly disagree this has a sustainable edge.
+
+**T0006 (Member B)**  
+I disagree this works. Both dev (-0.14%) and val (-0.794%) are negative monthly. Shorts are crushed in both phases (dev: -2.3M; val: -217k). The "aligning with Nifty’s medium‑term trend" rationale should avoid shorting into bull markets, but the data shows the opposite—trend filtering appears to favour longs only, or the universe’s shorts are inherently weak in this regime. It’s not really new, just a trend filter with worse short performance. I plainly disagree this strategy has any forward validity.
+
+**PROMOTE: T0002**
