@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import (
     get_analysis,
+    get_futures,
     get_ingestion,
     get_paper,
     get_quotes,
@@ -23,6 +24,7 @@ from app.core import freshness
 from app.db import get_db
 from app.services.analysis import AnalysisService, iso_utc, series_to_json
 from app.services.calendars import MarketClock, utc_now
+from app.services.futures import FuturesService
 from app.services.ingestion import IngestionService
 from app.services.paper import PaperService
 from app.services.quotes import QuoteService
@@ -398,9 +400,13 @@ def ingest(
 
 @router.get("/paper")
 def paper_account(
-    db: Session = Depends(get_db), paper: PaperService = Depends(get_paper)
+    db: Session = Depends(get_db),
+    paper: PaperService = Depends(get_paper),
+    futures: FuturesService | None = Depends(get_futures),
 ) -> dict[str, Any]:
-    """The PAPER account: value, holdings, history, strategy and the BACKTEST preview."""
+    """The PAPER account: the futures plan when it is on, otherwise the share account."""
+    if futures is not None:
+        return futures.payload(db, utc_now())
     return paper.payload(db, utc_now())
 
 
@@ -409,9 +415,14 @@ def paper_update(
     db: Session = Depends(get_db),
     paper: PaperService = Depends(get_paper),
     desk: RiskDeskService = Depends(get_riskdesk),
+    futures: FuturesService | None = Depends(get_futures),
 ) -> dict[str, Any]:
     """Move the paper account forward through every completed session not yet processed,
     then record the risk desk's alerts."""
+    if futures is not None:
+        report = futures.update(db, utc_now())
+        report["risk_desk"] = futures.risk_update(db, utc_now())
+        return report
     report = paper.update(db, utc_now())
     report["risk_desk"] = desk.update(db, utc_now())
     return report
@@ -419,8 +430,11 @@ def paper_update(
 
 @router.get("/riskdesk")
 def risk_desk(
-    db: Session = Depends(get_db), desk: RiskDeskService = Depends(get_riskdesk)
+    db: Session = Depends(get_db),
+    desk: RiskDeskService = Depends(get_riskdesk),
+    futures: FuturesService | None = Depends(get_futures),
 ) -> dict[str, Any]:
-    """The risk desk: alerts, directives for the paper account, strategy edges, and the
-    account's rules against the index year by year (BACKTEST)."""
+    """The risk desk: alerts and the account's state against its limits."""
+    if futures is not None:
+        return futures.risk_payload(db, utc_now())
     return desk.payload(db, utc_now())

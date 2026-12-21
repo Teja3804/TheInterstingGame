@@ -831,6 +831,7 @@ export interface RiskDeskYear {
 }
 
 export interface RiskDeskResponse {
+  plan?: "futures";
   generated_at_utc: string;
   enabled: boolean;
   push_min_severity: Severity;
@@ -870,6 +871,127 @@ export interface RiskDeskResponse {
   years_note?: string;
 }
 
+// -- Long/short futures plan (PAPER) -----------------------------------------------------
+
+export type Side = "long" | "short";
+
+export interface FuturesTest {
+  avg_month_pct: number | null;
+  months_positive: number | null;
+  months_at_target: number | null;
+  best_month_pct: number | null;
+  worst_month_pct: number | null;
+  worst_fall_pct: number;
+  trades: number;
+  win_rate: number | null;
+  profit_by_side: Record<Side, number>;
+}
+
+export interface FuturesResponse {
+  plan: "futures";
+  label: "PAPER";
+  capital: number;
+  margin_cap: number;
+  target_per_month: number;
+  rules: string[];
+  unavailable_reason?: string;
+  account?: {
+    value: number;
+    total_pnl: number;
+    total_pnl_pct: number | null;
+    month_pnl: number;
+    month_left_to_target: number;
+    margin_used: number;
+    contract_value: number;
+    backup: number;
+    opened: string;
+    as_of: string;
+    live: boolean;
+    paused_this_month: boolean;
+    stopped: boolean;
+  };
+  positions?: {
+    symbol: string;
+    side: Side;
+    lots: number;
+    shares: number;
+    contract: string;
+    entry_date: string;
+    entry_price: number;
+    price: number;
+    price_as_of_utc: string | null;
+    stop: number;
+    target: number | null;
+    margin: number;
+    pnl: number;
+    loss_at_stop: number;
+    sessions: number;
+    max_hold: number;
+    strategy_name: string;
+  }[];
+  orders?: {
+    symbol: string;
+    action: "open" | "close";
+    side: Side;
+    lots: number;
+    shares: number;
+    contract: string;
+    reason: string;
+    strategy_name: string;
+  }[];
+  by_strategy?: {
+    rows: {
+      key: string;
+      name: string;
+      status: "trial" | "approved" | "stopped";
+      closed: number;
+      wins: number;
+      realised: number;
+      open: number;
+      total: number;
+    }[];
+  };
+  months?: { month: string; profit: number; pct: number | null }[];
+  fills?: {
+    date: string;
+    symbol: string;
+    action: "open" | "close";
+    side: Side;
+    shares: number;
+    price: number;
+    pnl: number | null;
+    reason: string;
+  }[];
+  plays?: {
+    key: string;
+    name: string;
+    status: "trial" | "approved";
+    stop_atr: number;
+    target_r: number | null;
+    max_hold: number;
+    description: string;
+    backtest: FuturesTest | null;
+  }[];
+  backtest?: {
+    from: string;
+    to: string;
+    book: FuturesTest;
+    years: { year: string; profit: number; pct: number }[];
+    months: { month: string; profit: number; pct: number }[];
+  };
+  lab?: {
+    latest_day: string | null;
+    ideas_tried: number;
+    approved: number;
+    message: string | null;
+    report_url: string | null;
+  } | null;
+}
+
+/** paper.json holds the futures plan while it is on, otherwise the share account. */
+export const asFutures = (data: PaperResponse | FuturesResponse | null): FuturesResponse | null =>
+  data && "plan" in data && data.plan === "futures" ? data : null;
+
 /** A hosted snapshot build reads exported JSON files instead of calling the backend. */
 export const SNAPSHOT = import.meta.env.VITE_STATIC === "1";
 
@@ -899,6 +1021,10 @@ export const screens = {
   strategies: () =>
     request<StrategiesResponse>(
       SNAPSHOT ? "./data/strategies.json" : "/api/strategies",
+    ),
+  account: () =>
+    request<PaperResponse | FuturesResponse>(
+      SNAPSHOT ? "./data/paper.json" : "/api/paper",
     ),
   paper: () =>
     request<PaperResponse>(SNAPSHOT ? "./data/paper.json" : "/api/paper"),

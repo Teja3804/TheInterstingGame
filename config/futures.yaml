@@ -1,0 +1,151 @@
+# The futures plan (PAPER only; asked for by the owner on 21 Dec 2026). While `enabled`, this
+# account replaces the share account in paper.yaml: that one stops moving and is kept.
+# Long and short stock futures, 2 to 4 stocks at a time, with at most 10 lakh used as margin out
+# of 50 lakh. Nothing here places a real order.
+enabled: true
+market: IN
+account_key: IN-futures-50L
+capital: 5000000
+margin_cap: 1000000            # the money put at work as margin
+notional_cap: 5000000          # total contract value: never more than the whole account
+target_per_month: 200000       # 4% of 50 lakh. A goal to measure against; sizes never chase it
+max_positions: 4
+max_per_side: 2                # at most 2 longs and 2 shorts, so a market fall hits only one side
+max_per_sector: 2
+
+risk:
+  month_loss_limit: 200000     # lose this in a calendar month: close all, wait for the next month
+  total_loss_limit: 500000     # lose this in total: stop trading until the owner decides
+
+# Charges on stock futures at a discount broker (Zerodha charge list, read 21 Dec 2026).
+# STT 0.05% on the sell side applies since 1 Apr 2026. Slippage is an ESTIMATE.
+costs:
+  brokerage_pct: 0.03
+  brokerage_max: 20
+  stt_sell_pct: 0.05
+  exchange_pct: 0.00183
+  sebi_pct: 0.0001
+  stamp_buy_pct: 0.002
+  gst_pct: 18
+  slippage_bps: 5
+  # Futures premium over the share price, a year. Measured on 21 Dec 2026 as the average gap
+  # between the January and December contracts of the 20 stocks (0.63% over 27 days).
+  carry_pct_per_year: 8.5
+
+# Monthly expiry days. Later months are worked out as the last Tuesday (or the session before).
+expiries: [2026-12-29, 2027-01-25, 2027-02-23]
+
+# Shares per contract: NSE fo_mktlots.csv, read 21 Dec 2026 (December 2026, then January 2027
+# onwards). margin_pct: overnight (NRML) rate for the January contract, Zerodha margin
+# calculator, 21 Dec 2026. Margins change daily and lots every few months: refresh them.
+contracts:
+  as_of: 2026-12-21
+  first_new_lot_month: 2027-01
+  stocks:
+    RELIANCE.NS:   {lot_old: 500,  lot: 500,  margin_pct: 17.67}
+    TCS.NS:        {lot_old: 225,  lot: 250,  margin_pct: 19.22}
+    HDFCBANK.NS:   {lot_old: 650,  lot: 750,  margin_pct: 17.67}
+    ICICIBANK.NS:  {lot_old: 700,  lot: 700,  margin_pct: 17.64}
+    INFY.NS:       {lot_old: 400,  lot: 500,  margin_pct: 19.89}
+    BHARTIARTL.NS: {lot_old: 475,  lot: 475,  margin_pct: 17.71}
+    SBIN.NS:       {lot_old: 750,  lot: 750,  margin_pct: 17.78}
+    ITC.NS:        {lot_old: 1725, lot: 1975, margin_pct: 17.76}
+    HINDUNILVR.NS: {lot_old: 300,  lot: 300,  margin_pct: 17.78}
+    LT.NS:         {lot_old: 175,  lot: 175,  margin_pct: 17.68}
+    BAJFINANCE.NS: {lot_old: 750,  lot: 750,  margin_pct: 19.72}
+    HCLTECH.NS:    {lot_old: 400,  lot: 400,  margin_pct: 20.25}
+    KOTAKBANK.NS:  {lot_old: 2000, lot: 2000, margin_pct: 17.65}
+    SUNPHARMA.NS:  {lot_old: 350,  lot: 350,  margin_pct: 17.78}
+    MARUTI.NS:     {lot_old: 50,   lot: 50,   margin_pct: 17.76}
+    M&M.NS:        {lot_old: 200,  lot: 200,  margin_pct: 18.39}
+    AXISBANK.NS:   {lot_old: 625,  lot: 625,  margin_pct: 17.65}
+    ULTRACEMCO.NS: {lot_old: 50,   lot: 50,   margin_pct: 17.84}
+    NTPC.NS:       {lot_old: 1500, lot: 1600, margin_pct: 17.82}
+    TITAN.NS:      {lot_old: 175,  lot: 175,  margin_pct: 17.63}
+
+# What the account trades now, on trial. NOT proven: chosen on 21 Dec 2026 from 125 setups after
+# seeing every past period, so only new trading days can test them. A strategy the lab approves
+# is served before these.
+plays:
+  - key: big_move
+    name: Big move on heavy volume
+    description: When a stock moves at least twice its usual daily range on at least twice its usual volume (often company news), trade in the direction of the move.
+    family: shock_follow
+    params: {atrs: 2.0}
+    stop_atr: 2.0
+    target_r: null
+    max_hold: 5
+    priority: 2
+  - key: sector_gap
+    name: Gap to sector peers closes
+    description: When a stock has fallen 6 or more points behind similar companies over two weeks, buy it; when it has run 6 or more points ahead, short it.
+    family: sector_spread
+    params: {lookback: 10, gap_pct: 6.0}
+    stop_atr: 3.0
+    target_r: null
+    max_hold: 10
+    priority: 1
+
+# The daily AI lab under this plan: free models propose long/short ideas from these families.
+lab:
+  development_end: 2025-12-09
+  final_test_start: 2026-06-16
+  alpha: 0.05
+  prior_tests: 125             # setups tried by hand on 21 Dec 2026; they count toward the bar
+  min_trades: 100
+  final_min_trades: 10
+  max_approved: 4
+  exits:
+    stop_atr: {type: float, min: 1, max: 4}
+    target_r: {type: float, min: 1, max: 6}
+    max_hold: {type: int, min: 3, max: 21}
+  families:
+    momentum:
+      description: Long the strongest and short the weakest stocks over `lookback` sessions; `share` is the fraction at each end.
+      params:
+        lookback: {type: int, min: 10, max: 250}
+        share: {type: float, min: 0.05, max: 0.35}
+    momentum_skip:
+      description: Momentum over `lookback` sessions leaving out the latest 21.
+      params:
+        lookback: {type: int, min: 63, max: 250}
+        share: {type: float, min: 0.05, max: 0.35}
+    reversal:
+      description: Long the biggest losers and short the biggest winners of the last `lookback` sessions.
+      params:
+        lookback: {type: int, min: 1, max: 20}
+        share: {type: float, min: 0.05, max: 0.35}
+    sector_spread:
+      description: Long a stock that lags its sector peers and short one that leads them by at least `gap_pct` points over `lookback` sessions.
+      params:
+        lookback: {type: int, min: 3, max: 40}
+        gap_pct: {type: float, min: 2, max: 15}
+    breakout:
+      description: Long a close above the previous `window`-session high, short a close below the low.
+      params:
+        window: {type: int, min: 10, max: 120}
+    trend_pullback:
+      description: Above the `trend`-session average long when the 3-session RSI is below `dip`; below the average short when it is above 100 - `dip`.
+      params:
+        trend: {type: int, min: 20, max: 250}
+        dip: {type: float, min: 5, max: 40}
+    strong_dip:
+      description: Long strong stocks (over `lookback`) that dipped this week, short weak ones that bounced.
+      params:
+        lookback: {type: int, min: 40, max: 250}
+        share: {type: float, min: 0.05, max: 0.35}
+    macd_turn:
+      description: Trade the session the MACD histogram changes sign, in its new direction.
+      params: {}
+    shock_follow:
+      description: After a one-day move of at least `atrs` ATR on twice the usual volume, trade in its direction.
+      params:
+        atrs: {type: float, min: 1, max: 5}
+    market_direction:
+      description: Nifty above its `window`-session average - only longs in the strongest stocks; below - only shorts in the weakest.
+      params:
+        window: {type: int, min: 20, max: 250}
+    blend:
+      description: Average rank of 63- and 126-session momentum and one-week reversal; long the top, short the bottom `share`.
+      params:
+        share: {type: float, min: 0.05, max: 0.35}

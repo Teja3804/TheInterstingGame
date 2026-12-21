@@ -226,7 +226,7 @@ function Account({ desk }: { desk: RiskDeskResponse }) {
     return (
       <p className="notice">
         The paper account has not had its first fills yet, so there is no live result to judge.
-        The table below is the replay of its rules.
+        {desk.plan !== "futures" && "The table below is the replay of its rules."}
       </p>
     );
   }
@@ -276,6 +276,12 @@ export function RiskDeskPanel({ desk, zone }: { desk: RiskDeskResponse; zone: st
         </p>
       </Section>
 
+      {desk.plan === "futures" ? (
+        <Section title="Against simply holding the Nifty 50">
+          <Account desk={desk} />
+        </Section>
+      ) : (
+        <>
       <Section title="What the paper account is allowed to do">
         <Directive desk={desk} />
       </Section>
@@ -294,6 +300,8 @@ export function RiskDeskPanel({ desk, zone }: { desk: RiskDeskResponse; zone: st
         <Account desk={desk} />
         <Years desk={desk} />
       </Section>
+        </>
+      )}
 
       {(desk.resolved?.length ?? 0) > 0 && (
         <Section title="Recently cleared alerts">
@@ -311,6 +319,7 @@ export function RiskDeskPanel({ desk, zone }: { desk: RiskDeskResponse; zone: st
         </Section>
       )}
 
+      {desk.notes.length > 0 && (
       <details className="warnings">
         <summary>How the risk desk works ({desk.notes.length} notes)</summary>
         <ul>
@@ -319,6 +328,7 @@ export function RiskDeskPanel({ desk, zone }: { desk: RiskDeskResponse; zone: st
           ))}
         </ul>
       </details>
+      )}
     </>
   );
 }

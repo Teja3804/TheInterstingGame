@@ -15,7 +15,14 @@ from pathlib import Path
 from typing import Any
 
 from app.api import routes
-from app.api.deps import get_analysis, get_paper, get_quotes, get_research, get_riskdesk
+from app.api.deps import (
+    get_analysis,
+    get_futures,
+    get_paper,
+    get_quotes,
+    get_research,
+    get_riskdesk,
+)
 from app.config import get_settings
 from app.db import get_session_factory, init_db
 from app.services.analysis import iso_utc
@@ -56,8 +63,13 @@ def export(output: Path, sessions: int, scheduled: bool = False) -> int:
         _write(output / "stocks.json", routes.stocks(db, research))
         _write(output / "risk.json", routes.risk_analysis(db, research))
         _write(output / "strategies.json", routes.strategy_comparison(db, research))
-        _write(output / "paper.json", get_paper().payload(db, utc_now()))
-        _write(output / "riskdesk.json", get_riskdesk().payload(db, utc_now()))
+        futures = get_futures()
+        if futures is not None:
+            _write(output / "paper.json", futures.payload(db, utc_now()))
+            _write(output / "riskdesk.json", futures.risk_payload(db, utc_now()))
+        else:
+            _write(output / "paper.json", get_paper().payload(db, utc_now()))
+            _write(output / "riskdesk.json", get_riskdesk().payload(db, utc_now()))
         count = 7
         for market in settings.markets.values():
             for symbol in market.symbols:

@@ -48,6 +48,7 @@ ignore = ["B008"]
 [tool.ruff.lint.per-file-ignores]
 # Long user-facing sentences read better unbroken.
 "app/services/research.py" = ["E501"]
+"app/services/futures.py" = ["E501"]
 "app/core/*.py" = ["E501"]
 "app/lab/*.py" = ["E501"]
 "tests/*.py" = ["E501"]

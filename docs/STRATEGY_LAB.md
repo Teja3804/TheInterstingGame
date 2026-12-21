@@ -1,5 +1,8 @@
 # Strategy lab (India): daily search, honest approval, several strategies in PAPER
 
+> While `config/futures.yaml` is enabled the lab works on the long/short futures plan instead:
+> see [FUTURES_PLAN.md](FUTURES_PLAN.md). This page describes the share plan.
+
 Every weekday after the Indian close the system searches for short-term rules for the 20
 Indian watchlist stocks, tests every idea on real price history, and the **risk desk's
 approval gate** decides, by fixed rules in code, whether an idea may trade in the PAPER

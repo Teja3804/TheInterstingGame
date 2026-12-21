@@ -1,10 +1,30 @@
 # Status
 
-Last updated: 2026-12-18 late night (US time). PRs #14 to #19 merged (Nifty 100 research list,
-idle cash in the index fund, compressed database, grouped errors, systematic sweep, entry at the
-close; PR #21 refinement round). Earlier work is merged (PRs #5 to #13).
+Last updated: 2026-12-21 (US time). Futures plan (PAPER) replaces the share account; PRs #5 to
+#22 merged before it.
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-21: the long/short futures plan (PAPER)
+
+Asked for: 4% a month on ₹50 lakh, using only ₹10 lakh, buy or short stock futures in 2 to 4
+stocks, the rest as backup; change the risk side, the AI debate and the site to match. Details,
+rules and results: `docs/FUTURES_PLAN.md`.
+
+- New engine, 11 long/short families, account service, risk alerts, daily AI lab with its own
+  ledger, and Paper, Risk desk and Strategies pages. `paper.json` and `riskdesk.json` carry the
+  plan, so the phone messages keep working.
+- The share account is frozen, not deleted (₹49,99,004, LT.NS open; its queued index fund order
+  was never filled). The backup stays in cash, not in the index fund.
+- **Deviation, at the owner's request:** futures margin is leverage, which rule A1 forbade.
+- Found on the way, fixed: Indian calendar data ended on 31 Dec 2026, which would have stopped the
+  site and account in January. A tentative 2027 list now covers it.
+
+Verified by running: backend 338 tests, ruff, mypy; frontend 20 tests, eslint, tsc, build; the
+account, export and pages on the real database in headless Chrome (desktop and phone width); one
+live lab day on a scratch copy (6 ideas, none approved, 14 free requests).
+
+Not yet run: the first fills (22 Dec open), the first lab day and judge under this plan on GitHub.
 
 ## 2026-12-18 late night: systematic sweep; entry at Friday's close when something passes
 

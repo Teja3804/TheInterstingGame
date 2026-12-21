@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -13,11 +14,20 @@ from pydantic import BaseModel, Field
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
+class CalendarExtension(BaseModel):
+    """Weekday sessions after the calendar library's last date, minus these holidays."""
+
+    through: dt.date
+    holidays: list[dt.date] = Field(default_factory=list)
+    note: str = ""
+
+
 class MarketConfig(BaseModel):
     name: str
     timezone: str
     currency: str
     calendar: str
+    calendar_extension: CalendarExtension | None = None
     relative_strength_benchmark: str
     symbols: list[str]
     benchmarks: list[str]
@@ -290,6 +300,91 @@ class PaperConfig(BaseModel):
     idle_cash: PaperIdleCashConfig = Field(default_factory=PaperIdleCashConfig)
 
 
+class FuturesRiskConfig(BaseModel):
+    month_loss_limit: float = Field(gt=0)
+    total_loss_limit: float = Field(gt=0)
+
+
+class FuturesCostsConfig(BaseModel):
+    brokerage_pct: float = Field(ge=0)
+    brokerage_max: float = Field(ge=0)
+    stt_sell_pct: float = Field(ge=0)
+    exchange_pct: float = Field(ge=0)
+    sebi_pct: float = Field(ge=0)
+    stamp_buy_pct: float = Field(ge=0)
+    gst_pct: float = Field(ge=0)
+    slippage_bps: float = Field(ge=0)
+    carry_pct_per_year: float
+
+
+class FuturesStockConfig(BaseModel):
+    lot_old: int = Field(gt=0)
+    lot: int = Field(gt=0)
+    margin_pct: float = Field(gt=0, le=100)
+
+
+class FuturesContractsConfig(BaseModel):
+    as_of: dt.date
+    first_new_lot_month: str  # YYYY-MM: contracts expiring from this month use `lot`
+    stocks: dict[str, FuturesStockConfig]
+
+
+class FuturesPlayConfig(BaseModel):
+    key: str
+    name: str
+    description: str = ""
+    family: str
+    params: dict[str, float] = Field(default_factory=dict)
+    stop_atr: float = Field(gt=0)
+    target_r: float | None = Field(default=None, gt=0)
+    max_hold: int = Field(ge=1, le=21)  # so the next monthly contract always outlives the trade
+    priority: float = 0.0
+
+
+class FuturesRange(BaseModel):
+    type: Literal["int", "float"]
+    min: float
+    max: float
+
+
+class FuturesFamilyConfig(BaseModel):
+    description: str
+    params: dict[str, FuturesRange] = Field(default_factory=dict)
+
+
+class FuturesLabConfig(BaseModel):
+    development_end: dt.date
+    final_test_start: dt.date
+    alpha: float = Field(gt=0, lt=1)
+    prior_tests: int = Field(default=0, ge=0)
+    min_trades: int = Field(ge=1)
+    final_min_trades: int = Field(ge=1)
+    max_approved: int = Field(ge=1)
+    exits: dict[str, FuturesRange]
+    families: dict[str, FuturesFamilyConfig]
+
+
+class FuturesConfig(BaseModel):
+    """The long/short futures plan (PAPER). See config/futures.yaml."""
+
+    enabled: bool = False
+    market: str = "IN"
+    account_key: str
+    capital: float = Field(gt=0)
+    margin_cap: float = Field(gt=0)
+    notional_cap: float = Field(gt=0)
+    target_per_month: float = Field(gt=0)
+    max_positions: int = Field(ge=1)
+    max_per_side: int = Field(ge=1)
+    max_per_sector: int = Field(ge=1)
+    risk: FuturesRiskConfig
+    costs: FuturesCostsConfig
+    expiries: list[dt.date]
+    contracts: FuturesContractsConfig
+    plays: list[FuturesPlayConfig]
+    lab: FuturesLabConfig
+
+
 class Settings(BaseModel):
     scoring: ScoringConfig
     risk: RiskConfig
@@ -304,6 +399,7 @@ class Settings(BaseModel):
     markets: dict[str, MarketConfig]
     cors_origins: list[str]
     paper: PaperConfig = Field(default_factory=PaperConfig)
+    futures: FuturesConfig | None = None  # config/futures.yaml, when present
     # Markets that are fetched and shown. None = every market in watchlists.yaml.
     enabled_markets: list[str] | None = None
 
@@ -356,6 +452,8 @@ def load_settings(config_dir: Path | None = None) -> Settings:
     raw["markets"] = markets
     if (directory / "paper.yaml").is_file():
         raw["paper"] = _read_yaml(directory / "paper.yaml")
+    if (directory / "futures.yaml").is_file():
+        raw["futures"] = _read_yaml(directory / "futures.yaml")
     raw["scoring"] = _read_yaml(directory / "scoring.yaml")
     raw["risk"] = _read_yaml(directory / "risk.yaml")
 

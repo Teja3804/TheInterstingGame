@@ -9,6 +9,7 @@ from app.db import get_session_factory
 from app.providers.base import MarketDataProvider
 from app.providers.yfinance_provider import YFinanceProvider
 from app.services.analysis import AnalysisService
+from app.services.futures import FuturesService
 from app.services.ingestion import IngestionService
 from app.services.paper import PaperService, openrouter_reviewer
 from app.services.quotes import QuoteService
@@ -61,3 +62,15 @@ def get_paper() -> PaperService:
 def get_riskdesk() -> RiskDeskService:
     """The risk desk. One instance per process: it caches its yearly replays."""
     return RiskDeskService(get_settings(), get_paper())
+
+
+@lru_cache(maxsize=1)
+def get_futures() -> FuturesService | None:
+    """The futures plan, when config/futures.yaml enables it. It then replaces the share
+    account on the site, in the risk desk and in the daily job."""
+    settings = get_settings()
+    if settings.futures is None or not settings.futures.enabled:
+        return None
+    if settings.futures.market not in settings.markets:
+        return None
+    return FuturesService(settings, get_research())
