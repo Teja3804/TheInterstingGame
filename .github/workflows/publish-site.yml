@@ -146,12 +146,14 @@ jobs:
           # Compressed: the plain file is close to GitHub's 100 MB limit. restore-db.sh reads it.
           gzip -6 -c data/market.db > snapshot/market.db.gz
           cp backend/fetch-report.txt site-data/quotes.json snapshot/
-          # Also the plain file while it is safely under GitHub's 100 MiB limit: the "Risk desk
-          # daily alerts" scheduled task still reads market.db until its prompt is updated.
-          if [ "$(stat -c %s data/market.db)" -lt 103000000 ]; then
-            cp data/market.db snapshot/
-          else
-            echo "::warning::market.db is too large to store uncompressed; only market.db.gz is saved"
+          # Also a small uncompressed copy (prices since 2016, everything else in full) for the
+          # "Risk desk daily alerts" scheduled task, which reads market.db. The full file is over
+          # GitHub's 100 MiB limit.
+          cp data/market.db snapshot/market.db
+          python -c "import sqlite3; c = sqlite3.connect('snapshot/market.db'); c.execute(\"delete from price_bars where date < '2016-01-01'\"); c.commit(); c.execute('vacuum')"
+          if [ "$(stat -c %s snapshot/market.db)" -ge 103000000 ]; then
+            rm snapshot/market.db
+            echo "::warning::the small market.db is too large to store; only market.db.gz is saved"
           fi
           cd snapshot
           git init -q -b market-data
