@@ -61,7 +61,19 @@ markets:
                        SBILIFE.NS, MOTHERSON.NS, SHRIRAMFIN.NS, ENRIN.NS, SIEMENS.NS,
                        SOLARINDS.NS, TVSMOTOR.NS, TATACAP.NS, TATACONSUM.NS, TMCV.NS, TMPV.NS,
                        TATAPOWER.NS, TATASTEEL.NS, TECHM.NS, TORNTPHARM.NS, TRENT.NS,
-                       UNIONBANK.NS, VBL.NS, VAML.NS, VEDL.NS, IDEA.NS, WIPRO.NS, ZYDUSLIFE.NS]
+                       UNIONBANK.NS, VBL.NS, VAML.NS, VEDL.NS, IDEA.NS, WIPRO.NS, ZYDUSLIFE.NS,
+                       # Added 2026-12-21: other liquid stocks with futures, chosen for seasonal
+                       # businesses (fans, coolers, hotels, farm) and for big swings.
+                       HAVELLS.NS, VOLTAS.NS, BLUESTARCO.NS, CROMPTON.NS, DIXON.NS, AMBER.NS,
+                       DABUR.NS, MARICO.NS, COLPAL.NS, PAGEIND.NS, JUBLFOOD.NS, UPL.NS, PIIND.NS,
+                       HEROMOTOCO.NS, ASHOKLEY.NS, BHARATFORG.NS, INDHOTEL.NS, CONCOR.NS,
+                       PETRONET.NS, OBEROIRLTY.NS, GODREJPROP.NS, LODHA.NS, PHOENIXLTD.NS,
+                       PRESTIGE.NS, LUPIN.NS, AUROPHARMA.NS, BIOCON.NS, ALKEM.NS, GLENMARK.NS,
+                       LAURUSLABS.NS, SRF.NS, NMDC.NS, SAIL.NS, NATIONALUM.NS, FEDERALBNK.NS,
+                       IDFCFIRSTB.NS, INDUSINDBK.NS, AUBANK.NS, BANDHANBNK.NS, LICHSGFIN.NS,
+                       MANAPPURAM.NS, PERSISTENT.NS, COFORGE.NS, MPHASIS.NS, OFSS.NS,
+                       TATAELXSI.NS, NAUKRI.NS, ASTRAL.NS, SUPREMEIND.NS, KEI.NS, SHREECEM.NS,
+                       TIINDIA.NS, UNOMINDA.NS, KALYANKJIL.NS, BHEL.NS]
     benchmarks: ["^NSEI", "^NSEBANK"]
     hedge_instrument: NIFTYBEES.NS
     extra_symbols: [NIFTYBEES.NS]
