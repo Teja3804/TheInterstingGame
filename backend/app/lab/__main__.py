@@ -51,6 +51,7 @@ from app.lab.data import load_desk, load_universe
 from app.lab.evaluate import evaluate
 from app.lab.ledger import Ledger, LedgerError
 from app.lab.specs import BASELINE
+from app.services import futures_model
 from app.services.calendars import utc_now
 from app.services.futures import panels_from, params_from
 
@@ -105,20 +106,23 @@ def _seat(router: OpenRouterSettings, key: str, ledger: Ledger, seats: int) -> S
 
 
 def _futures_universe(cfg: FuturesConfig) -> tuple[futures_lab.Universe, dict[str, Any]]:
-    """Price panels for the plan's 20 stocks, and the current trial book's development result."""
+    """Price panels for the plan's stocks, and the current trial book's development result."""
     init_db()
     service = get_futures()
     assert service is not None
     with get_session_factory()() as db:
-        market = get_research().build(db, utc_now())[cfg.market]
+        research = get_research()
+        market = research.add_research_symbols(db, research.build(db, utc_now())[cfg.market])
+        scores = futures_model.stored_scores(db)
     panels = panels_from(market)
-    uni = futures_lab.universe_from(cfg, panels)
+    uni = futures_lab.universe_from(cfg, panels, list(market.symbols))
     points, fills = run_futures(
         params_from(cfg),
         panels,
-        service.strengths(panels),
+        service.strengths(panels, scores),
         uni.values,
         uni.margins,
+        start=None if scores.empty else scores.index[0],
         end=cfg.lab.development_end,
     )
     return uni, summary(points, fills, cfg.capital, cfg.target_per_month)

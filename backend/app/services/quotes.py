@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import json
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -13,7 +14,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import MarketConfig, Settings
 from app.core import quotes as checks
-from app.models import LatestQuote, PriceBar
+from app.models import FuturesAccount, LatestQuote, PriceBar
 from app.providers.base import MarketDataProvider, ProviderError
 from app.services.calendars import MarketCalendar, as_utc, to_naive_utc, utc_now
 
@@ -61,7 +62,7 @@ class QuoteService:
             if markets is not None and code not in markets:
                 continue
             calendar = self._calendar(code)
-            for symbol in quote_symbols(market):
+            for symbol in list(dict.fromkeys([*quote_symbols(market), *self._traded(code)])):
                 with self._session_factory() as db:
                     error, warnings = self._refresh_one(db, code, market, calendar, symbol)
                     db.commit()
@@ -73,6 +74,20 @@ class QuoteService:
                     run.failed += 1
                     run.errors[symbol] = error
         return run
+
+    def _traded(self, code: str) -> list[str]:
+        """Stocks the futures PAPER account holds or is about to open."""
+        plan = self._settings.futures
+        if plan is None or not plan.enabled or plan.market != code:
+            return []
+        with self._session_factory() as db:
+            account = db.scalar(
+                select(FuturesAccount).where(FuturesAccount.key == plan.account_key)
+            )
+            if account is None:
+                return []
+            state = json.loads(account.state_json)
+        return [*state.get("positions", {}), *(o["symbol"] for o in state.get("pending", []))]
 
     def _row(self, db: Session, code: str, symbol: str) -> LatestQuote:
         row = db.scalar(

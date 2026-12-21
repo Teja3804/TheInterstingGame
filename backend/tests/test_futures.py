@@ -15,12 +15,14 @@ from sqlalchemy.orm import Session
 
 from app.config import REPO_ROOT, Settings, load_settings
 from app.core import futures as fut
+from app.core import learned
 from app.core.futures import LONG, SHORT, Costs, Params, Play, Quote, Signal
 from app.core.futures_backtest import monthly_profit, run, summary
-from app.core.futures_strategies import FAMILIES, Panels
+from app.core.futures_strategies import FAMILIES, Panels, season
 from app.db import Base
 from app.lab import futures_lab
 from app.lab.ledger import Ledger
+from app.services import futures_model
 from app.services.calendars import MarketCalendar
 from app.services.futures import FuturesService
 from tests.test_lab import FakeMember
@@ -190,18 +192,14 @@ def middle(plan: Any, family: str) -> dict[str, float]:
 def test_every_family_works_and_never_looks_ahead(panels: Panels, plan: Any) -> None:
     assert set(FAMILIES) == set(plan.lab.families)
     cut = 900
-    early = Panels(
-        *(
-            getattr(panels, n).iloc[:cut]
-            for n in ("open", "high", "low", "close", "volume", "atr", "index")
-        ),
-        panels.sectors,
-    )
+    early = panels.until(panels.close.index[cut - 1])
+    rare = {"shock_follow", "sector_spread", "average_gap", "average_cross", "unpredictable"}
+    rare.add("season")  # needs five earlier years; tested below
     for name, family in FAMILIES.items():
         args = middle(plan, name)
         full, part = family(panels, args), family(early, args)
         pd.testing.assert_frame_equal(full.iloc[:cut].fillna(0), part.fillna(0), check_freq=False)
-        if name not in ("shock_follow", "sector_spread"):
+        if name not in rare:
             assert (full > 0).any().any() and (full < 0).any().any()
 
 
@@ -225,9 +223,15 @@ def test_plan_matches_the_owners_numbers(plan: Any) -> None:
     assert plan.target_per_month / plan.capital == 0.04
     assert plan.max_positions == 4
     settings = load_settings(REPO_ROOT / "config")
-    assert set(plan.contracts.stocks) == set(settings.markets["IN"].symbols)
+    market = settings.markets["IN"]
+    known = {*market.symbols, *market.research_symbols}
+    assert set(market.symbols) <= set(plan.contracts.stocks) <= known
+    assert "HAVELLS.NS" in plan.contracts.stocks
     for play in plan.plays:
-        assert set(play.params) == set(plan.lab.families[play.family].params)
+        if play.family == "learned":
+            assert set(play.params) == {"top"}
+        else:
+            assert set(play.params) == set(plan.lab.families[play.family].params)
 
 
 def test_contract_always_outlives_the_trade(plan: Any) -> None:
@@ -346,6 +350,13 @@ def test_a_lab_day_hides_the_unseen_period_and_counts_prior_tests(
     text = (tmp_path / "days" / "2026-12-21" / "report.md").read_text(encoding="utf-8")
     assert "Awaiting the judge" in text
     assert futures_lab.verify_day(tmp_path, "2026-12-21", plan, universe) == []
+    # A day stored without its stock list is re-tested on the watchlist stocks only.
+    path = tmp_path / "days" / "2026-12-21" / "day.json"
+    path.write_text(json.dumps({k: v for k, v in record.items() if k != "stocks"}))
+    fewer = futures_lab.Universe(
+        universe.panels, universe.values, universe.margins, list(universe.panels.close.columns)[:9]
+    )
+    assert futures_lab.verify_day(tmp_path, "2026-12-21", plan, fewer) != []
 
 
 def test_approved_ideas_reach_the_account(
@@ -374,7 +385,7 @@ class FakeResearch:
         from types import SimpleNamespace as N
 
         assert settings.futures is not None
-        self.names = list(settings.futures.contracts.stocks)
+        self.names = list(settings.futures.contracts.stocks)[: len(panels.close.columns)]
         symbols = {}
         for name, column in zip(self.names, panels.close.columns, strict=True):
             frame = pd.DataFrame(
@@ -396,6 +407,9 @@ class FakeResearch:
     def build(self, _db: Any, _now: Any) -> dict[str, Any]:
         return {"IN": self.market}
 
+    def add_research_symbols(self, _db: Any, market: Any) -> Any:
+        return market
+
 
 def test_the_account_moves_day_by_day_and_reports(
     panels: Panels, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
@@ -416,6 +430,9 @@ def test_the_account_moves_day_by_day_and_reports(
         assert len(service.update(db, now)["processed"]) == 40
         body = service.payload(db, now)
         json.dumps(body, allow_nan=False)
+        assert body["outlook"]["day"] == dates[-1].isoformat() and body["outlook"]["best"]
+        assert all("stands_out" in r for r in body["outlook"]["best"] + body["outlook"]["worst"])
+        assert body["backtest"]["compare"]["random_runs"] == 5
         account, rows = body["account"], body["by_strategy"]
         assert account["margin_used"] <= 1_000_000
         assert len(body["positions"]) <= 4 and body["fills"]
@@ -428,3 +445,119 @@ def test_the_account_moves_day_by_day_and_reports(
         json.dumps(desk, allow_nan=False)
         assert {a["key"] for a in desk["alerts"]} >= {"fut_trial"}
         assert all(a["first_seen_utc"] for a in desk["alerts"])
+
+
+def test_orders_of_a_dropped_strategy_are_replaced_before_the_open(
+    panels: Panels, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr("app.services.futures.REPO_ROOT", tmp_path)
+    settings = load_settings(REPO_ROOT / "config")
+    research = FakeResearch(panels, settings)
+    service = FuturesService(settings, research)  # type: ignore[arg-type]
+    db_engine = create_engine("sqlite://")
+    Base.metadata.create_all(db_engine)
+    last = panels.close.index[-1]
+    research.market.last_completed = last
+    evening = dt.datetime(2026, 12, 21, 18, tzinfo=dt.UTC)
+    morning = dt.datetime(2026, 12, 22, 5, tzinfo=dt.UTC)  # the market is open
+    with Session(db_engine) as db:
+        service.update(db, evening)
+        account = service._account(db)
+        assert account is not None
+        state = fut.State.from_json(json.loads(account.state_json))
+        old = fut.Order("OLD.NS", "open", LONG, 1, 10, 1.0, None, 5, "gone", "r")
+        state.pending = [old]
+        account.state_json = json.dumps(state.to_json())
+        history = json.loads(account.history_json)
+        history["plays"] = ["gone"]
+        account.history_json = json.dumps(history)
+        db.commit()
+        service.update(db, morning)  # too late: the order stands
+        assert "OLD.NS" in account.state_json
+        assert service.update(db, evening)["strategies_changed"]
+        after = fut.State.from_json(json.loads(account.state_json)).pending
+        assert after and "OLD.NS" not in {o.symbol for o in after}
+        assert all(o.strategy in {"learned", "big_move"} for o in after)
+        assert not service.update(db, evening)["strategies_changed"]
+
+
+def test_waiting_orders_take_up_places() -> None:
+    state = fut.new_state(P)
+    quotes = {s: q(100, sector=s) for s in "ABC"}
+    fut.enter(P, state, day(0), quotes, [Signal("A", LONG, 1, PLAY)])
+    fut.enter(P, state, day(0), quotes, [Signal(s, LONG, 1, PLAY) for s in "ABC"])
+    assert [o.symbol for o in state.pending] == ["A", "B"]  # at most two longs
+
+
+# -- the learned strategy -----------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def paid(panels: Panels) -> list[learned.Dividend]:
+    return [learned.Dividend("S1", dt.date(y, 6, 15), 2.0) for y in range(2022, 2027)]
+
+
+def test_scores_never_use_later_data(panels: Panels, paid: list[learned.Dividend]) -> None:
+    full = learned.walk_forward(panels, paid)
+    cut = panels.close.index[-60]
+    early = learned.walk_forward(panels.until(cut), paid)
+    assert full.loc[cut].notna().all()
+    pd.testing.assert_frame_equal(full.loc[:cut], early)
+    # Scoring only the new sessions gives the same scores as scoring everything.
+    later = learned.walk_forward(panels, paid, cut)
+    pd.testing.assert_frame_equal(full.loc[cut:], later.loc[cut:])
+
+
+def test_the_model_finds_a_real_pattern(panels: Panels) -> None:
+    """Stocks S0..S4 are made to rise steadily: they must end up ranked above the rest."""
+    lift = pd.DataFrame(0.0, panels.close.index, panels.close.columns)
+    lift[[f"S{i}" for i in range(5)]] = 0.003
+    grow = (1 + lift).cumprod()
+    better = Panels(
+        *(f * grow for f in (panels.open, panels.high, panels.low, panels.close)),
+        panels.volume,
+        panels.atr * grow,
+        panels.index,
+        panels.sectors,
+    )
+    scores = learned.walk_forward(better, []).iloc[-250:].mean()
+    assert (
+        scores[[f"S{i}" for i in range(5)]].mean()
+        > scores[[f"S{i}" for i in range(5, 20)]].mean() + 0.2
+    )
+
+
+def test_picks_short_only_below_the_market_average(panels: Panels) -> None:
+    rng = random.Random(3)
+    scores = panels.close.map(lambda _: rng.random())
+    out = learned.picks(panels, scores, 3, list(panels.close.columns)[:10])
+    rising = panels.index > panels.index.rolling(100).mean()
+    assert (out[rising] >= 0).all().all() and (out[~rising].iloc[100:] < 0).any(axis=1).all()
+    assert (out > 0).sum(axis=1).max() == 3 and not out.iloc[:, 10:].any().any()
+
+
+def test_season_reads_only_earlier_years() -> None:
+    days = [d.date() for d in pd.bdate_range("2012-01-02", "2022-12-30")]
+    prices = {"A": 100.0, "B": 100.0}
+    rows = []
+    for d in days:
+        prices["A"] *= 1.004 if d.month == 3 else 1.0  # A rises every March
+        rows.append(dict(prices))
+    close = pd.DataFrame(rows, index=days)
+    out = season(close, 10)
+    assert out["A"][dt.date(2020, 3, 5)] > 0.005 > abs(out["A"][dt.date(2020, 8, 5)])
+    assert (out.loc[: dt.date(2016, 12, 30)] == 0).all().all()  # fewer than five years known
+
+
+def test_stored_scores_survive_and_old_ones_never_change(
+    panels: Panels, paid: list[learned.Dividend]
+) -> None:
+    db_engine = create_engine("sqlite://")
+    Base.metadata.create_all(db_engine)
+    with Session(db_engine) as db:
+        first = futures_model.update_scores(db, panels.until(panels.close.index[-4]), paid)
+        kept = futures_model.stored_scores(db)
+        assert (kept - first).abs().max().max() < 1e-4 and list(kept.index) == list(first.index)
+        both = futures_model.update_scores(db, panels, paid)
+        assert len(both) == len(first) + 3
+        pd.testing.assert_frame_equal(both.iloc[:-3], kept)

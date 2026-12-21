@@ -8,28 +8,34 @@ from __future__ import annotations
 
 import calendar as month_calendar
 import datetime as dt
+import hashlib
 import json
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, replace
 from typing import Any
 
+import numpy as np
 import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import REPO_ROOT, FuturesConfig, Settings
 from app.core import futures as engine
+from app.core import learned
 from app.core.futures import LONG, Costs, Params, Play, Quote, Signal
 from app.core.futures_backtest import monthly_profit, run, summary
 from app.core.futures_strategies import FAMILIES, Panels
 from app.models import CorporateAction, FuturesAccount, LatestQuote, RiskAlert
+from app.services import futures_model as model
 from app.services.analysis import iso_utc
 from app.services.calendars import MarketCalendar
-from app.services.research import MarketResearch, ResearchService, feature_frames
+from app.services.research import MarketResearch, ResearchService, SymbolResearch
 
 JOIN_SESSIONS = 60  # how far back the strategies are replayed when the account opens
-MIN_COVERAGE = 0.8  # share of the stocks that must have a session's candle
+MIN_COVERAGE = 0.9  # share of the stocks that must have a session's candle
+LEARNED = "learned"  # the family whose signals come from stored model scores
+RANDOM_RUNS = 5  # how many times random picks are traded by the same rules, for comparison
 APPROVED_FILE = "futures-approved.json"  # written by `python -m app.lab export`
 SEVERITIES = ("CRITICAL", "HIGH", "MEDIUM", "INFO")
 
@@ -48,9 +54,20 @@ def params_from(cfg: FuturesConfig) -> Params:
     )
 
 
+def stocks_of(market: MarketResearch) -> dict[str, SymbolResearch]:
+    """The watchlist and the research-only stocks (once loaded): what this account trades."""
+    return {**market.symbols, **market.wide}
+
+
 def panels_from(market: MarketResearch) -> Panels:
-    frames = feature_frames(market)
-    sectors = {s: item.sector for s, item in market.symbols.items()}
+    items = stocks_of(market)
+    frames = {}
+    for symbol, item in items.items():
+        frame = item.frame[["open", "high", "low", "close", "atr"]].copy()
+        raw = item.data.frame
+        frame["volume"] = raw["volume"].reindex(frame.index) if "volume" in raw else np.nan
+        frames[symbol] = frame
+    sectors = {s: item.sector for s, item in items.items()}
     return Panels.build(frames, market.benchmark.adjusted["close"], sectors)
 
 
@@ -75,7 +92,8 @@ class FuturesService:
         self._research = research
         self.cfg = settings.futures
         self.params = params_from(self.cfg)
-        self._tests: tuple[Any, dict[str, Any]] | None = None
+        self._features: learned.Features | None = None  # only while an update runs
+        self._family: dict[str, str] = {}
 
     # -- data --------------------------------------------------------------------------------
 
@@ -83,7 +101,7 @@ class FuturesService:
         market = self._research.build(db, now).get(self.cfg.market)
         if market is None or not market.symbols or market.benchmark.empty:
             return None
-        return market
+        return self._research.add_research_symbols(db, market)
 
     def book(self) -> list[tuple[Play, str, dict[str, float], str]]:
         """What the account trades: strategies the lab approved first, then the trial plays."""
@@ -94,7 +112,7 @@ class FuturesService:
         except (OSError, ValueError):
             approved = []
         for raw in approved:
-            if raw.get("family") not in FAMILIES:
+            if raw.get("family") not in FAMILIES:  # never the learned one
                 continue
             play = Play(
                 raw["key"],
@@ -110,8 +128,24 @@ class FuturesService:
             out.append((play, p.family, dict(p.params), "trial"))
         return out
 
-    def strengths(self, panels: Panels) -> list[tuple[Play, pd.DataFrame]]:
-        return [(play, FAMILIES[family](panels, args)) for play, family, args, _ in self.book()]
+    def strengths(
+        self, panels: Panels, scores: pd.DataFrame | None = None
+    ) -> list[tuple[Play, pd.DataFrame]]:
+        """Each strategy's signals. The learned one needs its stored scores; days without a
+        score have no signal."""
+        out: list[tuple[Play, pd.DataFrame]] = []
+        for play, family, args, _ in self.book():
+            if family != LEARNED:
+                out.append((play, FAMILIES[family](panels, args)))
+            elif scores is not None and not scores.empty:
+                out.append((play, self._picks(panels, scores, args)))
+        return out
+
+    def _picks(
+        self, panels: Panels, scores: pd.DataFrame, args: Mapping[str, float]
+    ) -> pd.DataFrame:
+        known = scores.reindex(columns=panels.close.columns)
+        return learned.picks(panels, known, int(args["top"]), list(self.cfg.contracts.stocks))
 
     def _calendar(self) -> MarketCalendar:
         market = self._settings.markets[self.cfg.market]
@@ -150,8 +184,9 @@ class FuturesService:
             )
         }
         out: dict[str, Quote] = {}
+        items = stocks_of(market)
         for symbol, stock in self.cfg.contracts.stocks.items():
-            item = market.symbols.get(symbol)
+            item = items.get(symbol)
             if item is None or day not in item.data.frame.index or day not in item.frame.index:
                 continue
             raw: Any = item.data.frame.loc[day]
@@ -188,13 +223,18 @@ class FuturesService:
                             LONG if v > 0 else engine.SHORT,
                             abs(v),
                             play,
-                            self._why(play, str(symbol), v),
+                            self._why(play, str(symbol), v, day),
                         )
                     )
         return out
 
-    def _why(self, play: Play, symbol: str, value: float) -> str:
-        family = next((f for p, f, _, _ in self.book() if p.key == play.key), "")
+    def _why(self, play: Play, symbol: str, value: float, day: dt.date) -> str:
+        family = self._family.get(play.key, "")
+        if family == LEARNED:
+            side = LONG if value > 0 else engine.SHORT
+            if self._features is None:
+                return f"among the {'best' if value > 0 else 'worst'} scores"
+            return learned.describe(learned.conditions(self._features, symbol, day), side)
         if family == "shock_follow":
             return (
                 f"moved {abs(value):.1f} times its usual daily range "
@@ -213,10 +253,11 @@ class FuturesService:
         return db.scalar(select(FuturesAccount).where(FuturesAccount.key == self.cfg.account_key))
 
     def _ready(self, market: MarketResearch, day: dt.date, needed: set[str]) -> bool:
-        have = {s for s, item in market.symbols.items() if day in item.data.frame.index}
+        items = stocks_of(market)
+        have = {s for s, item in items.items() if day in item.data.frame.index}
         if day not in market.benchmark.adjusted.index:
             return False
-        return needed <= have and len(have) / len(market.symbols) >= MIN_COVERAGE
+        return needed <= have and len(have) / len(items) >= MIN_COVERAGE
 
     def _step(
         self,
@@ -289,115 +330,241 @@ class FuturesService:
             joined.append(p.symbol)
         return joined
 
+    def _before_next_open(self, day: dt.date, now: dt.datetime) -> bool:
+        calendar = self._calendar()
+        upcoming = calendar.sessions_between(
+            day + dt.timedelta(days=1), day + dt.timedelta(days=15)
+        )
+        return bool(upcoming) and now < calendar.session_open_utc(upcoming[0])
+
+    def _change_strategies(
+        self,
+        db: Session,
+        market: MarketResearch,
+        state: engine.State,
+        history: dict[str, Any],
+        book: Sequence[tuple[Play, pd.DataFrame]],
+        day: dt.date,
+    ) -> bool:
+        """When strategies were added or dropped after `day` was processed and the next session
+        has not opened yet: orders of dropped strategies are cancelled, and the new ones use
+        `day`'s close to fill the free places. Open positions are never touched."""
+        keys = {play.key for play, _ in book}
+        known = set(history.get("plays") or [])
+        if not known:  # accounts opened before the list was kept
+            known = {o.strategy for o in state.pending} | {f["strategy"] for f in history["fills"]}
+        if keys == known:
+            return False
+        history["plays"] = sorted(keys)
+        dropped = [o for o in state.pending if o.action == "open" and o.strategy not in keys]
+        state.pending = [o for o in state.pending if o not in dropped]
+        before = {o.symbol for o in state.pending}
+        if not state.stopped and state.halted_month != day.isoformat()[:7]:
+            hold = max(play.max_hold for play, _ in book)
+            expiry = self.expiry(day, hold)
+            quotes = {
+                s: replace(q, lot=self.lot(s, expiry))
+                for s, q in self._quotes(db, market, day).items()
+            }
+            engine.enter(
+                self.params,
+                state,
+                day,
+                quotes,
+                self._signals([x for x in book if x[0].key not in known], day),
+                lambda _day, _hold: expiry.isoformat(),
+            )
+        added = [f"{o.side} {o.symbol}" for o in state.pending if o.symbol not in before]
+        detail = []
+        if dropped:
+            detail.append(
+                "Orders cancelled before they filled, because their strategy was dropped: "
+                + ", ".join(o.symbol for o in dropped)
+            )
+        detail.append(
+            "New orders for the next open, from the same close: " + ", ".join(added)
+            if added
+            else "No new orders"
+        )
+        history["notes"].append(
+            {
+                "date": day.isoformat(),
+                "title": "Strategies changed",
+                "detail": ". ".join(detail) + ".",
+            }
+        )
+        return True
+
+    def _learn(
+        self, db: Session, market: MarketResearch, day: dt.date
+    ) -> tuple[Panels, pd.DataFrame]:
+        """Prices up to `day` and the learned strategy's scores for them (if it is in use)."""
+        panels = panels_from(market).until(day)
+        self._family = {play.key: family for play, family, _, _ in self.book()}
+        if LEARNED not in self._family.values():
+            return panels, pd.DataFrame()
+        paid = model.dividends(db, panels)
+        scores = model.update_scores(db, panels, paid)
+        self._features = learned.features(panels, paid, 10)
+        return panels, scores
+
     def update(self, db: Session, now: dt.datetime) -> dict[str, Any]:
         """Process every completed session not yet processed. The first run opens the account at
         the latest completed close and decides the first orders there."""
         market = self._market(db, now)
         if market is None or market.last_completed is None:
             return {"processed": [], "note": "no market data yet"}
-        panels = panels_from(market)
-        book = self.strengths(panels)
+        try:
+            return self._update(db, now, market, market.last_completed)
+        finally:
+            self._features = None
+
+    def _update(
+        self, db: Session, now: dt.datetime, market: MarketResearch, last: dt.date
+    ) -> dict[str, Any]:
         account = self._account(db)
-        every = [d for d in panels.close.index if d <= market.last_completed]
-        days = every
         if account is None:
             state = engine.new_state(self.params)
             history: dict[str, Any] = {"fills": [], "days": [], "notes": []}
-            days = days[-1:]
         else:
             state = engine.State.from_json(json.loads(account.state_json))
             history = json.loads(account.history_json)
-            days = [d for d in days if d > account.last_session]
-        processed: list[str] = []
+        keys = {play.key for play, *_ in self.book()}
+        every = [d for d in market.benchmark.adjusted.index if d <= last]
+        days = every[-1:] if account is None else [d for d in every if d > account.last_session]
+        ready: list[dt.date] = []
         note = None
         for day in days:
             needed = set(state.positions) | {o.symbol for o in state.pending}
             if not self._ready(market, day, needed):
                 note = f"waiting for the {day.isoformat()} candles"
                 break
-            result = self._step(db, market, state, book, day)
-            if account is None:
-                history["notes"].append(
-                    {
-                        "date": day.isoformat(),
-                        "title": "Futures paper account opened",
-                        "detail": f"{self.cfg.capital:,.0f} INR of simulated money, at most "
-                        f"{self.cfg.margin_cap:,.0f} of it used as margin.",
-                    }
+            ready.append(day)
+        changed = (
+            account is not None
+            and set(history.get("plays") or []) != keys
+            and self._before_next_open(account.last_session, now)  # else the next close does it
+        )
+        processed: list[str] = []
+        if ready or changed:
+            assert ready or account is not None
+            until = ready[-1] if ready else account.last_session  # type: ignore[union-attr]
+            panels, scores = self._learn(db, market, until)
+            book = self.strengths(panels, scores)
+            if account is not None and changed:
+                changed = self._change_strategies(
+                    db, market, state, history, book, account.last_session
                 )
-                account = FuturesAccount(
-                    key=self.cfg.account_key,
-                    opened_session=day,
-                    last_session=day,
-                    state_json="",
-                    history_json="",
-                    updated_at=now,
-                )
-                db.add(account)
-                joined = self._join_open_trades(db, market, state, book, every)
-                if joined:
+            for day in ready:
+                needed = set(state.positions) | {o.symbol for o in state.pending}
+                if not self._ready(market, day, needed):
+                    note = f"waiting for the {day.isoformat()} candles"
+                    break
+                result = self._step(db, market, state, book, day)
+                if account is None:
                     history["notes"].append(
                         {
                             "date": day.isoformat(),
-                            "title": "Joined open trades: " + ", ".join(joined),
-                            "detail": "Trades these strategies already had open, with at least "
-                            "half their time left, are entered at the next open.",
+                            "title": "Futures paper account opened",
+                            "detail": f"{self.cfg.capital:,.0f} INR of simulated money, at most "
+                            f"{self.cfg.margin_cap:,.0f} of it used as margin.",
                         }
                     )
-            history["fills"] += [asdict(f) for f in result.fills]
-            history["notes"] += [
-                {"date": day.isoformat(), "title": t, "detail": d} for t, d in result.notes
-            ]
-            assert result.point is not None
-            history["days"].append(asdict(result.point))
-            account.last_session = day
-            processed.append(day.isoformat())
-        if account is not None and processed:
-            account.state_json = json.dumps(state.to_json())
-            account.history_json = json.dumps(history)
-            account.updated_at = now.astimezone(dt.UTC).replace(tzinfo=None) if now.tzinfo else now
-            db.commit()
+                    account = FuturesAccount(
+                        key=self.cfg.account_key,
+                        opened_session=day,
+                        last_session=day,
+                        state_json="",
+                        history_json="",
+                        updated_at=now,
+                    )
+                    db.add(account)
+                    joined = self._join_open_trades(db, market, state, book, every)
+                    if joined:
+                        history["notes"].append(
+                            {
+                                "date": day.isoformat(),
+                                "title": "Joined open trades: " + ", ".join(joined),
+                                "detail": "Trades these strategies already had open, with at "
+                                "least half their time left, are entered at the next open.",
+                            }
+                        )
+                history["plays"] = sorted(keys)
+                history["fills"] += [asdict(f) for f in result.fills]
+                history["notes"] += [
+                    {"date": day.isoformat(), "title": t, "detail": d} for t, d in result.notes
+                ]
+                assert result.point is not None
+                history["days"].append(asdict(result.point))
+                account.last_session = day
+                processed.append(day.isoformat())
+            if account is not None and (processed or changed):
+                account.state_json = json.dumps(state.to_json())
+                account.history_json = json.dumps(history)
+                account.updated_at = (
+                    now.astimezone(dt.UTC).replace(tzinfo=None) if now.tzinfo else now
+                )
+                db.commit()
+            if self._features is not None:
+                view = model.outlook(
+                    panels, self._features, scores, list(self.cfg.contracts.stocks)
+                )
+                model.write(db, "outlook", learned.VERSION, json.dumps(view).encode())
+        self.tests(db, market)
         return {
             "processed": processed,
+            "strategies_changed": bool(changed),
             "orders": [f"{o.action} {o.side} {o.symbol} x{o.lots}" for o in state.pending],
             "note": note,
         }
 
     # -- past results --------------------------------------------------------------------------
 
-    def tests(self, market: MarketResearch) -> dict[str, Any]:
-        """The account's exact rules over all stored history (BACKTEST), cached per data set."""
-        key = (
-            id(market),
-            market.last_completed,
-            repr(self.book()),
+    def tests(self, db: Session, market: MarketResearch) -> dict[str, Any]:
+        """The account's exact rules over the past (BACKTEST). Worked out once per session and
+        set of rules, then stored."""
+        rules = (learned.VERSION, market.last_completed, self.book(), self.params)
+        text = repr(
+            (*rules, self.cfg.contracts, self.cfg.target_per_month, sorted(stocks_of(market)))
         )
-        if self._tests is not None and self._tests[0] == key:
-            return self._tests[1]
+        version = hashlib.sha256(text.encode()).hexdigest()
+        stored = model.read_json(db, "tests", version)
+        if stored is None:
+            stored = self._run_tests(db, market)
+            model.write(db, "tests", version, json.dumps(stored).encode())
+        return stored
+
+    def _run_tests(self, db: Session, market: MarketResearch) -> dict[str, Any]:
         panels = panels_from(market)
         values = contract_values(self.cfg, panels)
         margins = {s: c.margin_pct for s, c in self.cfg.contracts.stocks.items()}
-        strengths = self.strengths(panels)
+        scores = model.stored_scores(db)
+        strengths = self.strengths(panels, scores)
+        # The learned strategy has scores only from its first tested year: measure all from there.
+        start = None if scores.empty else scores.index[0]
 
-        def measure(book: Sequence[tuple[Play, pd.DataFrame]]) -> tuple[dict[str, Any], Any, Any]:
-            points, fills = run(self.params, panels, book, values, margins)
+        def measure(book: Sequence[tuple[Play, pd.DataFrame]]) -> tuple[dict[str, Any], Any]:
+            points, fills = run(self.params, panels, book, values, margins, start)
             result = summary(points, fills, self.cfg.capital, self.cfg.target_per_month)
-            return result, points, fills
+            return result, points
 
-        total, points, _ = measure(strengths)
+        total, points = measure(strengths)
         months = monthly_profit(points, self.cfg.capital)
         years: dict[str, float] = {}
         for month, profit in months.items():
             years[month[:4]] = years.get(month[:4], 0.0) + profit
-        out = {
+        plays = (
+            {play.key: measure([(play, strength)])[0] for play, strength in strengths}
+            if len(strengths) > 1
+            else {play.key: total for play, _ in strengths}
+        )
+        return {
             "from": points[0].date if points else None,
             "to": points[-1].date if points else None,
             "book": total,
-            "plays": {play.key: measure([(play, strength)])[0] for play, strength in strengths}
-            if len(strengths) > 1
-            else {strengths[0][0].key: total}
-            if strengths
-            else {},
+            "plays": plays,
+            "stocks": len(values),
+            "compare": self._compare(panels, scores, measure, list(months)),
             "years": [
                 {"year": y, "profit": round(p), "pct": round(100 * p / self.cfg.capital, 1)}
                 for y, p in sorted(years.items())
@@ -408,7 +575,37 @@ class FuturesService:
             ],
             "label": "BACKTEST",
         }
-        self._tests = (key, out)
+
+    def _compare(
+        self, panels: Panels, scores: pd.DataFrame, measure: Any, months: Sequence[str]
+    ) -> dict[str, Any]:
+        """What the Nifty did over the same months, and the learned strategy's own rules with
+        randomly picked stocks. The random picks carry the same bias from today's stock list, so
+        only the difference to them says anything about the picking."""
+        index = panels.index.copy()
+        index.index = pd.PeriodIndex(pd.to_datetime(list(index.index)), freq="M")
+        change = index.groupby(level=0).last().pct_change(fill_method=None) * 100
+        change = change[[str(p) in set(months) for p in change.index]].dropna()
+        out: dict[str, Any] = {
+            "index_month_pct": _r(float(change.mean())) if len(change) else None,
+        }
+        entry = next(((p, a) for p, f, a, _ in self.book() if f == LEARNED), None)
+        if entry is None or scores.empty:
+            return out
+        play, args = entry
+        rng = np.random.default_rng(0)
+        averages = []
+        for _ in range(RANDOM_RUNS):
+            noise = pd.DataFrame(rng.random(scores.shape), scores.index, scores.columns)
+            noise = noise.where(scores.notna())
+            averages.append(measure([(play, self._picks(panels, noise, args))])[0]["avg_month_pct"])
+        found = [a for a in averages if a is not None]
+        if found:
+            out |= {
+                "random_month_pct": _r(sum(found) / len(found)),
+                "random_best_pct": _r(max(found)),
+                "random_runs": len(found),
+            }
         return out
 
     # -- the page ----------------------------------------------------------------------------
@@ -443,7 +640,9 @@ class FuturesService:
         if market is None:
             return base | {"unavailable_reason": "No stored market data yet."}
         names = {play.key: (play, status) for play, _, _, status in self.book()}
-        tests = self.tests(market)
+        tests = self.tests(db, market)
+        base["stocks"] = len(set(self.cfg.contracts.stocks) & set(stocks_of(market)))
+        base["outlook"] = model.read_json(db, "outlook", learned.VERSION) or None
         base["backtest"] = tests
         base["plays"] = [
             {
@@ -603,7 +802,7 @@ class FuturesService:
             f"Goal: {c.target_per_month:,.0f} INR a month ({100 * c.target_per_month / c.capital:g}% "
             f"of {c.capital:,.0f}). Sizes never grow to chase it.",
             f"At most {c.margin_cap:,.0f} INR is used as futures margin; the rest is backup.",
-            f"Up to {c.max_positions} stocks at once, at most {c.max_per_side} long and "
+            f"Up to {c.max_positions} stocks at once out of {len(c.contracts.stocks)}, at most {c.max_per_side} long and "
             f"{c.max_per_side} short.",
             "Every trade has a stop from the start and closes at its time limit.",
             f"Down {c.risk.month_loss_limit:,.0f} INR in a month: everything closes until next month. "
@@ -697,7 +896,7 @@ class FuturesService:
                 "MEDIUM",
                 "BACKTEST",
                 "The strategies are on trial, not proven",
-                "They were chosen after seeing all past data, so only new trading days test them.",
+                "The set-up was chosen after seeing past data, so only new trading days test it.",
                 "Do not copy these trades with real money.",
             )
         return out
