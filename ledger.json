@@ -44146,11 +44146,11 @@
    "average_score": 2.5
   },
   "openrouter/nvidia/nemotron-3.5-super-vl:free": {
-   "councils": 3.0,
-   "score_total": 10.0,
+   "councils": 4.0,
+   "score_total": 13.0,
    "fabrications": 0.0,
    "caught_errors": 2.0,
-   "average_score": 3.33
+   "average_score": 3.25
   },
   "openrouter/meta/muse-ember-1.1:free": {
    "councils": 1.0,
@@ -44160,11 +44160,11 @@
    "average_score": 4.0
   },
   "openrouter/nvidia/nemotron-3.5-lightning:free": {
-   "councils": 3.0,
-   "score_total": 7.0,
+   "councils": 4.0,
+   "score_total": 8.0,
    "fabrications": 1.0,
    "caught_errors": 1.0,
-   "average_score": 2.33
+   "average_score": 2.0
   },
   "openrouter/google/gemma-4-26b-a4b-it:free": {
    "councils": 2.0,
@@ -44185,8 +44185,8 @@
  ],
  "rules": {},
  "message": {
-  "day": "2026-12-18",
-  "text": "Nothing passed the gate today: 9 ideas, 32 tried in total, best lower bound -0.139R (BACKTEST). Every idea lost money on validation (-0.233R to -0.51R, BACKTEST). Two were near-repeats of earlier ideas, which only raise the bar. PAPER: one holding, LT.NS 116 shares, +Rs 3,041 (+0.61%); account Rs 50,03,041, 89.97% cash. The desk replay is flat (+0.0% in 3 of 4 years, BACKTEST) because nothing is approved and fill-ins stay blocked while the scoring model loses; the members' 'deploy more cash' changes break your 5-position minimum and none won more than 1 of 4 years. Nothing applied or recommended. Idle cash is deliberate, not a fault.",
+  "day": "2026-12-21",
+  "text": "Nothing approved today: 6 ideas, all screened out (best lower bound -0.080R, BACKTEST). Weekend sweeps ran 279 code-made ideas plus re-tests; 11 cleared the history bar and all 11 lost on the unseen final period (-0.028R to -0.207R, BACKTEST). That is the gate working, not a bug. PAPER: account Rs 49,99,004 (-0.02%), one holding LT.NS (-Rs 996), 90.05% cash; idle cash goes into the Nifty 50 index fund at the 22 Dec open (15,027 units queued). Desk: no rule change won most years; nothing applied or recommended. Member D misread V4's +9.0% as the latest year (it was 2023-24; latest -0.5%, BACKTEST).",
   "recommend": null,
   "applied": null
  },

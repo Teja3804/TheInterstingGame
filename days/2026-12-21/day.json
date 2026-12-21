@@ -1489,10 +1489,34 @@
  ],
  "trials_total": 317,
  "tests_counted": 369,
- "status": "awaiting judge",
+ "status": "judged",
  "requests": {
   "lab_used": 14,
   "left_before": 50,
   "left_after": 46
+ },
+ "verdict": {
+  "verdict": "**Ruling for 2026-12-21: the gate approved nothing; apply, recommend and retire nothing.**\n\nVerify re-ran every backtest: all reproduce. Only C and D answered (A and B were rate-limited). The bar for 369 tests counted (z = 3.64) checks out.\n\n**Gate.** All 6 ideas screened out; none waiting, none a copy, so nothing new trades in PAPER. Best lower bound -0.080R (T0317, relative strength; BACKTEST). It is the only idea with a positive validation edge (+0.066R, BACKTEST), but only because the current model was worse there (-0.202R): its own validation average was -0.136R over 210 trades (BACKTEST). T0312 and T0315 are near-repeats of the squeeze idea T0012, already screened out on 19 years; T0314 repeats the losing MACD turn. Near-repeats only raise the bar.\n\n**Re-tests and sweeps since 18 Dec.** 26 old ideas re-tested twice, 178 code-generated and 101 refined ideas: 11 cleared the development + validation bar, all 11 failed the unseen final test (averages -0.028R to -0.207R, BACKTEST). All 11 used a 3x ATR stop or a 4R target with 30-session holds: wider exits fit history, not the final period. The gate worked as designed.\n\n**Desk.** No variant won more than 2 of 4 windows; none is auto-applicable. D's case for V4 misreads the table (+9.0% is the 2023-24 window; latest year -0.5%, BACKTEST).\n\n**PAPER.** LT.NS 116 shares, -Rs 996 unrealized; 90.05% cash, a Nifty index-fund buy queued for 22 Dec.",
+  "message": "Nothing approved today: 6 ideas, all screened out (best lower bound -0.080R, BACKTEST). Weekend sweeps ran 279 code-made ideas plus re-tests; 11 cleared the history bar and all 11 lost on the unseen final period (-0.028R to -0.207R, BACKTEST). That is the gate working, not a bug. PAPER: account Rs 49,99,004 (-0.02%), one holding LT.NS (-Rs 996), 90.05% cash; idle cash goes into the Nifty 50 index fund at the 22 Dec open (15,027 units queued). Desk: no rule change won most years; nothing applied or recommended. Member D misread V4's +9.0% as the latest year (it was 2023-24; latest -0.5%, BACKTEST).",
+  "apply": null,
+  "recommend": null,
+  "revert": false,
+  "retire": [],
+  "ratings": {
+   "C": {
+    "score": 3,
+    "caught_errors": 0,
+    "fabrications": 0,
+    "note": "Every number checked is right: validation edges, the 4-slot limited drawdowns (-21.38%, -31.76%, -36.61%), T0313's 0.66 validation top-3 share, V1/V2/K2 rule conflicts. Correct bottom line (apply nothing, promote nothing). Weak proposals: T0312 is a near-repeat of the already screened-out squeeze T0012 and T0314 repeats the losing MACD turn, which only raise the bar."
+   },
+   "D": {
+    "score": 1,
+    "caught_errors": 0,
+    "fabrications": 0,
+    "note": "Voted APPLY V4 claiming it lifts the latest year to +9.0%; +9.0% is the 2023-24 window, latest year is -0.5%, and V4 won only 1 of 4. Said K1 breaks the rules (it is inside). Called validation expectancies 'edges' for T0312-T0316 (e.g. T0313 -0.346R vs actual edge -0.144R). K2 raises max_cash_pct to 40 to 'reduce cash drag', which allows more cash, not less. T0315 hypothesis says mean reversion for a breakout family."
+   }
+  },
+  "bench": [],
+  "unbench": []
  }
 }

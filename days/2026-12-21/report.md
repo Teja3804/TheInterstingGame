@@ -6,7 +6,9 @@ Latest candle: 2026-12-21 · Nifty 50 regime: Bullish · ideas tried in total: 3
 
 ## Desk review of the paper account
 
-**Judge's message:** _awaiting the judge._
+**Judge's message:** Nothing approved today: 6 ideas, all screened out (best lower bound -0.080R, BACKTEST). Weekend sweeps ran 279 code-made ideas plus re-tests; 11 cleared the history bar and all 11 lost on the unseen final period (-0.028R to -0.207R, BACKTEST). That is the gate working, not a bug. PAPER: account Rs 49,99,004 (-0.02%), one holding LT.NS (-Rs 996), 90.05% cash; idle cash goes into the Nifty 50 index fund at the 22 Dec open (15,027 units queued). Desk: no rule change won most years; nothing applied or recommended. Member D misread V4's +9.0% as the latest year (it was 2023-24; latest -0.5%, BACKTEST).
+
+Rule change applied to the paper account: none.
 
 Computed by the code (BACKTEST replays of the paper rules, one-year windows, newest first):
 
@@ -78,4 +80,18 @@ Free OpenRouter requests: the lab used 14 today; 46 of the day's allowance left 
 
 ## Judge's verdict
 
-_Awaiting the judge._
+**Ruling for 2026-12-21: the gate approved nothing; apply, recommend and retire nothing.**
+
+Verify re-ran every backtest: all reproduce. Only C and D answered (A and B were rate-limited). The bar for 369 tests counted (z = 3.64) checks out.
+
+**Gate.** All 6 ideas screened out; none waiting, none a copy, so nothing new trades in PAPER. Best lower bound -0.080R (T0317, relative strength; BACKTEST). It is the only idea with a positive validation edge (+0.066R, BACKTEST), but only because the current model was worse there (-0.202R): its own validation average was -0.136R over 210 trades (BACKTEST). T0312 and T0315 are near-repeats of the squeeze idea T0012, already screened out on 19 years; T0314 repeats the losing MACD turn. Near-repeats only raise the bar.
+
+**Re-tests and sweeps since 18 Dec.** 26 old ideas re-tested twice, 178 code-generated and 101 refined ideas: 11 cleared the development + validation bar, all 11 failed the unseen final test (averages -0.028R to -0.207R, BACKTEST). All 11 used a 3x ATR stop or a 4R target with 30-session holds: wider exits fit history, not the final period. The gate worked as designed.
+
+**Desk.** No variant won more than 2 of 4 windows; none is auto-applicable. D's case for V4 misreads the table (+9.0% is the 2023-24 window; latest year -0.5%, BACKTEST).
+
+**PAPER.** LT.NS 116 shares, -Rs 996 unrealized; 90.05% cash, a Nifty index-fund buy queued for 22 Dec.
+
+Promoted to PAPER: none · Retired: none
+
+Members (revealed): A = openrouter/google/gemma-4-31b-it:free, B = openrouter/z-ai/glm-5.3:free, C = openrouter/nvidia/nemotron-3.5-super-vl:free, D = openrouter/nvidia/nemotron-3.5-lightning:free
