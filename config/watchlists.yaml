@@ -32,6 +32,14 @@ markets:
     timezone: Asia/Kolkata
     currency: INR
     calendar: XBOM            # exchange_calendars has BSE only; used for NSE too (see docs/STATUS.md)
+    # The calendar library has no Indian data after 31 Dec 2026 and NSE had not published its 2027
+    # list on 21 Dec 2026. TENTATIVE dates (government list and past practice; Republic Day is
+    # certain). Check them against the NSE circular when it is out.
+    calendar_extension:
+      through: 2027-12-31
+      holidays: [2027-01-26, 2027-03-10, 2027-03-22, 2027-03-26, 2027-04-14, 2027-04-15,
+                 2027-04-19, 2027-05-17, 2027-06-16, 2027-10-29]
+      note: The 2027 list is tentative until NSE publishes its own.
     relative_strength_benchmark: "^NSEI"
     symbols: [RELIANCE.NS, TCS.NS, HDFCBANK.NS, ICICIBANK.NS, INFY.NS, BHARTIARTL.NS, SBIN.NS,
               ITC.NS, HINDUNILVR.NS, LT.NS, BAJFINANCE.NS, HCLTECH.NS, KOTAKBANK.NS,

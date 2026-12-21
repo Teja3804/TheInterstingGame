@@ -63,9 +63,32 @@ class MarketCalendar:
 
     @property
     def valid_through(self) -> dt.date:
-        """Last session the calendar library has data for."""
+        """Last date with session data: the library's, or the configured extension's."""
+        extra = self.config.calendar_extension
+        return max(self._library_end, extra.through) if extra else self._library_end
+
+    @property
+    def _library_end(self) -> dt.date:
         last: dt.date = pd.Timestamp(self._cal.last_session).date()
         return last
+
+    def _extended(self, low: dt.date, high: dt.date) -> list[dt.date]:
+        """Weekdays after the library's data that are not configured holidays."""
+        extra = self.config.calendar_extension
+        if extra is None:
+            return []
+        day = max(low, self._library_end + dt.timedelta(days=1))
+        out = []
+        while day <= min(high, extra.through):
+            if day.weekday() < 5 and day not in extra.holidays:
+                out.append(day)
+            day += dt.timedelta(days=1)
+        return out
+
+    def _usual(self, session: dt.date, moment: Any) -> dt.datetime:
+        """The library's last session time of day, on a date the library does not cover."""
+        local = pd.Timestamp(moment).to_pydatetime().astimezone(self.tz).time()
+        return dt.datetime.combine(session, local, tzinfo=self.tz).astimezone(UTC)
 
     @property
     def valid_from(self) -> dt.date:
@@ -77,15 +100,23 @@ class MarketCalendar:
         low, high = max(start, self.valid_from), min(end, self.valid_through)
         if low > high:
             return []
-        index = self._cal.sessions_in_range(pd.Timestamp(low), pd.Timestamp(high))
-        return [pd.Timestamp(s).date() for s in index]
+        known: list[dt.date] = []
+        if low <= self._library_end:
+            last = min(high, self._library_end)
+            index = self._cal.sessions_in_range(pd.Timestamp(low), pd.Timestamp(last))
+            known = [pd.Timestamp(s).date() for s in index]
+        return known + self._extended(low, high)
 
     def session_close_utc(self, session: dt.date) -> dt.datetime:
+        if session > self._library_end:
+            return self._usual(session, self._cal.session_close(self._cal.last_session))
         close = pd.Timestamp(self._cal.session_close(pd.Timestamp(session)))
         result: dt.datetime = close.to_pydatetime().astimezone(UTC)
         return result
 
     def session_open_utc(self, session: dt.date) -> dt.datetime:
+        if session > self._library_end:
+            return self._usual(session, self._cal.session_open(self._cal.last_session))
         open_ = pd.Timestamp(self._cal.session_open(pd.Timestamp(session)))
         result: dt.datetime = open_.to_pydatetime().astimezone(UTC)
         return result
@@ -120,6 +151,11 @@ class MarketCalendar:
     def calendar_warning(self, now: dt.datetime) -> str | None:
         """Says so when the library has no (or little) future session data for this market."""
         today = as_utc(now).astimezone(self.tz).date()
+        extra = self.config.calendar_extension
+        if extra is not None and self._library_end < today <= extra.through:
+            return (
+                f"Holidays after {self._library_end} come from the project's own list. {extra.note}"
+            )
         days_left = (self.valid_through - today).days
         if days_left < 0:
             return (

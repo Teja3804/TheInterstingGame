@@ -70,6 +70,7 @@ def client(
     app.dependency_overrides[get_db] = override_db
     app.dependency_overrides[deps.get_settings_dep] = lambda: settings
     app.dependency_overrides[deps.get_analysis] = lambda: analysis
+    app.dependency_overrides[deps.get_futures] = lambda: None  # the share account's own tests
     app.dependency_overrides[deps.get_research] = lambda: research
     paper_settings = settings.model_copy(
         update={"paper": settings.paper.model_copy(update={"inception": "2024-01-02"})}

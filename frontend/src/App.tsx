@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { screens, SNAPSHOT, type StatusResponse } from "./api";
+import { asFutures, screens, SNAPSHOT, type StatusResponse } from "./api";
 import { formatInstant } from "./format";
-import { AlertBanner } from "./components/RiskDesk";
+import { AlertBanner, RiskDeskPanel } from "./components/RiskDesk";
 import { DataStatus } from "./pages/DataStatus";
+import { FuturesAccount, FuturesRisk, FuturesStrategies } from "./pages/Futures";
 import { Paper } from "./pages/Paper";
 import { Risk } from "./pages/Risk";
 import { Stocks } from "./pages/Stocks";
@@ -62,6 +63,8 @@ export function App() {
   const [chosen, setChosen] = useState<MarketCode>("IN");
   const status = useLoad(screens.status, "status");
   const desk = useLoad(screens.riskdesk, "riskdesk");
+  const account = useLoad(screens.account, "account");
+  const futures = asFutures(account.data);
   // Only markets the backend serves (config/settings.yaml enabled_markets) can be chosen.
   const served = MARKETS.filter(([code]) =>
     status.data ? status.data.markets.some((m) => m.code === code) : code === "IN",
@@ -128,10 +131,26 @@ export function App() {
       </header>
       {view !== "risk" && <AlertBanner desk={desk.data} onOpen={() => go("risk")} />}
       <main key={view} className="view">
-        {view === "paper" && <Paper />}
+        {view === "paper" &&
+          (futures ? (
+            <FuturesAccount data={futures} />
+          ) : account.data || account.error ? (
+            <Paper />
+          ) : (
+            <p className="notice">Loading the paper account…</p>
+          ))}
         {view === "stocks" && <Stocks market={market} />}
-        {view === "risk" && <Risk market={market} />}
-        {view === "strategies" && <Strategies market={market} />}
+        {view === "risk" &&
+          (futures ? (
+            <>
+              {desk.data && <RiskDeskPanel desk={desk.data} zone={zone} />}
+              <FuturesRisk data={futures} />
+            </>
+          ) : (
+            <Risk market={market} />
+          ))}
+        {view === "strategies" &&
+          (futures ? <FuturesStrategies data={futures} /> : <Strategies market={market} />)}
         {view === "data" && <DataStatus />}
       </main>
     </div>

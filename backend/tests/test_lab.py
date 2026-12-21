@@ -410,6 +410,7 @@ def test_retest_command_writes_a_record_and_counts_the_retests(
     b = FakeMember("openrouter/b:free", [idea_json("macd_cross", {}), "PROMOTE: none"])
     run_day(tmp_path, "2026-12-15", lab, short, [a, b], [], rng=random.Random(1))
 
+    monkeypatch.setattr(cli.futures_lab, "plan", lambda: None)  # the share plan's command
     monkeypatch.setattr(cli, "load_lab_config", lambda: lab)
     monkeypatch.setattr(cli, "load_universe", lambda market, wide=False: universe)
     assert cli.main(["retest", "--state", str(tmp_path)]) == 0

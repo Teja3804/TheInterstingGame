@@ -13,6 +13,9 @@
     python -m app.lab refine --state DIR             variations (exits, market filter, settings)
                                                      of the 8 best ideas so far (no model)
 
+While config/futures.yaml is enabled, daily/verify/judge/status/export/due work on the long/short
+futures plan (app.lab.futures_lab) with its own ledger in DIR/futures; the rest are off.
+
 DIR is a checkout of the `research` branch. Results are BACKTEST or PAPER; nothing trades.
 """
 
@@ -23,10 +26,17 @@ import datetime as dt
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
+from app.api.deps import get_futures, get_research
+from app.config import FuturesConfig
+from app.core.futures_backtest import run as run_futures
+from app.core.futures_backtest import summary
 from app.council.clients import OpenRouterAccount, OpenRouterParticipant, load_api_key
-from app.council.config import load_council_config
+from app.council.config import OpenRouterSettings, load_council_config
 from app.council.protocol import plan_free_seats
+from app.db import get_session_factory, init_db
+from app.lab import futures_lab
 from app.lab.config import load_lab_config
 from app.lab.daily import (
     DAYS_DIR,
@@ -41,6 +51,8 @@ from app.lab.data import load_desk, load_universe
 from app.lab.evaluate import evaluate
 from app.lab.ledger import Ledger, LedgerError
 from app.lab.specs import BASELINE
+from app.services.calendars import utc_now
+from app.services.futures import panels_from, params_from
 
 README = """# Strategy lab results (research branch)
 
@@ -52,6 +64,128 @@ advice and nothing is traded. See docs/STRATEGY_LAB.md on the main branch.
 - `ledger.json`: every idea ever tried, its results, paper ideas, member ratings, benched models
 - `days/<date>/report.md`: that day's report and the judge's verdict
 """
+
+
+Seats = tuple[
+    OpenRouterAccount,
+    list[OpenRouterParticipant],
+    list[OpenRouterParticipant],
+    list[str],
+    int | None,
+]
+
+
+def _seat(router: OpenRouterSettings, key: str, ledger: Ledger, seats: int) -> Seats | None:
+    """The day's free models and the backups for busy ones, within today's request allowance."""
+    account = OpenRouterAccount(router, key)
+    live = account.free_models()
+    benched = list(router.benched) + ledger.benched
+    plan = plan_free_seats(
+        router.preferred_models,
+        benched,
+        live,
+        seats,
+        before := account.free_requests_remaining(),
+        router.daily_reserve,
+        rounds=2,
+    )
+    if len(plan.models) < 2:
+        print(
+            "Fewer than two free models available today: " + "; ".join(plan.notes), file=sys.stderr
+        )
+        return None
+    members = [OpenRouterParticipant(m, router, key) for m in plan.models]
+    spare = [
+        m
+        for m in router.preferred_models
+        if m in live and m not in benched and m not in plan.models and m.endswith(":free")
+    ]
+    backups = [OpenRouterParticipant(m, router, key) for m in spare]
+    return account, members, backups, list(plan.notes), before
+
+
+def _futures_universe(cfg: FuturesConfig) -> tuple[futures_lab.Universe, dict[str, Any]]:
+    """Price panels for the plan's 20 stocks, and the current trial book's development result."""
+    init_db()
+    service = get_futures()
+    assert service is not None
+    with get_session_factory()() as db:
+        market = get_research().build(db, utc_now())[cfg.market]
+    panels = panels_from(market)
+    uni = futures_lab.universe_from(cfg, panels)
+    points, fills = run_futures(
+        params_from(cfg),
+        panels,
+        service.strengths(panels),
+        uni.values,
+        uni.margins,
+        end=cfg.lab.development_end,
+    )
+    return uni, summary(points, fills, cfg.capital, cfg.target_per_month)
+
+
+def futures_command(cfg: FuturesConfig, args: argparse.Namespace, root: Path) -> int:
+    """The same commands under the futures plan, with their own ledger in `futures/`."""
+    state = root / futures_lab.FOLDER
+    command = args.command
+    if command == "export":
+        count = futures_lab.export(state, args.out, args.repo)
+        print(f"Exported {count} approved futures strategies.")
+        return 0
+    if command == "status":
+        return cmd_status(state)
+    if command == "judge":
+        return cmd_judge(state, args.day, args.file)
+    if command not in ("due", "daily", "verify"):
+        print(f"{command} belongs to the share plan and is off while the futures plan is on.")
+        return 0
+    uni, current = _futures_universe(cfg)
+    if command == "verify":
+        problems = futures_lab.verify_day(state, args.day, cfg, uni)
+        print("Results moved:\n" + "\n".join(problems) if problems else "All results reproduce.")
+        return 3 if problems else 0
+    day = getattr(args, "day", None) or uni.last.isoformat()
+    done = (state / DAYS_DIR / day / "day.json").exists()
+    if command == "due":
+        print("no" if done else "yes")
+        return 0
+    if done:
+        print(f"The lab already ran for the {day} candle; nothing to do.")
+        return 0
+    lab, council = load_lab_config(), load_council_config()
+    key = load_api_key(council.openrouter)
+    if key is None:
+        print(f"No OpenRouter key ({council.openrouter.api_key_env}); cannot run.", file=sys.stderr)
+        return 1
+    ledger = Ledger.load(state)
+    if not ledger.days:  # models benched under the share plan stay benched
+        ledger.benched = list(Ledger.load(root).benched)
+        ledger.save(state)
+    seated = _seat(council.openrouter, key, ledger, lab.seats)
+    if seated is None:
+        return 1
+    account, members, backups, notes, before = seated
+    print(f"Futures lab for the {day} candle with {len(members)} free models.")
+    record = futures_lab.run_day(
+        state,
+        day,
+        cfg,
+        uni,
+        current,
+        members,
+        backups,
+        notes,
+        lab.ideas_per_member,
+        lab.max_votes_per_member,
+    )
+    used = sum(getattr(m, "requests", 0) for m in [*members, *backups])
+    _record_usage(state, day, used, before, account.free_requests_remaining())
+    print(
+        f"{len(record['new_ideas'])} new idea(s) tested, "
+        f"{sum(g['result'] == 'approved' for g in record['gate'])} approved; "
+        f"{record['trials_total']} tried in total; {used} free requests used."
+    )
+    return 0
 
 
 def cmd_daily(state: Path, day: str | None) -> int:
@@ -66,30 +200,10 @@ def cmd_daily(state: Path, day: str | None) -> int:
         print(f"No OpenRouter key ({council.openrouter.api_key_env}); cannot run.", file=sys.stderr)
         return 1
     ledger = Ledger.load(state)
-    account = OpenRouterAccount(council.openrouter, key)
-    live = account.free_models()
-    benched = list(council.openrouter.benched) + ledger.benched
-    plan = plan_free_seats(
-        council.openrouter.preferred_models,
-        benched,
-        live,
-        lab.seats,
-        remaining_before := account.free_requests_remaining(),
-        council.openrouter.daily_reserve,
-        rounds=2,
-    )
-    if len(plan.models) < 2:
-        print(
-            "Fewer than two free models available today: " + "; ".join(plan.notes), file=sys.stderr
-        )
+    seated = _seat(council.openrouter, key, ledger, lab.seats)
+    if seated is None:
         return 1
-    members = [OpenRouterParticipant(m, council.openrouter, key) for m in plan.models]
-    spare = [
-        m
-        for m in council.openrouter.preferred_models
-        if m in live and m not in benched and m not in plan.models and m.endswith(":free")
-    ]
-    backups = [OpenRouterParticipant(m, council.openrouter, key) for m in spare]
+    account, members, backups, notes, remaining_before = seated
     desk = None
     try:
         desk = load_desk(lab.desk)
@@ -97,7 +211,7 @@ def cmd_daily(state: Path, day: str | None) -> int:
     except Exception as exc:  # the idea search still runs; the report says the desk is unavailable
         print(f"Desk review unavailable: {type(exc).__name__}: {exc}", file=sys.stderr)
     print(f"Lab for the {day} candle with {len(members)} free models; this takes a few minutes.")
-    record = run_day(state, day, lab, universe, members, backups, plan.notes, desk=desk)
+    record = run_day(state, day, lab, universe, members, backups, notes, desk=desk)
     used = sum(getattr(m, "requests", 0) for m in [*members, *backups])
     remaining_after = account.free_requests_remaining()
     _record_usage(state, day, used, remaining_before, remaining_after)
@@ -358,6 +472,9 @@ def main(argv: list[str] | None = None) -> int:
     if not readme.exists():
         readme.write_text(README, encoding="utf-8")
     try:
+        cfg = futures_lab.plan()
+        if cfg is not None:
+            return futures_command(cfg, args, state)
         if args.command == "daily":
             return cmd_daily(state, args.day)
         if args.command == "verify":

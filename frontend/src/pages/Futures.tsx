@@ -1,0 +1,418 @@
+// The long/short futures plan (PAPER): account, risk limits and strategies. Display only: every
+// figure comes from the backend (paper.json while config/futures.yaml is enabled).
+import type { FuturesResponse, FuturesTest } from "../api";
+import { BacktestTag, pct, Section, signed, Stat, Warnings } from "../components/bits";
+import { formatDate, formatInstant, formatNumber, signClass } from "../format";
+
+const ZONE = "Asia/Kolkata";
+
+const inr = (value: number | null | undefined, sign = false) => {
+  if (value === null || value === undefined) return "–";
+  const text = Math.abs(Math.round(value)).toLocaleString("en-IN");
+  return `${value < 0 ? "−" : sign && value > 0 ? "+" : ""}₹${text}`;
+};
+const name = (symbol: string) => symbol.replace(".NS", "");
+const tone = (value: number) => (value > 0 ? "up" : value < 0 ? "down" : undefined);
+
+function PaperTag() {
+  return <span className="tag tag-paper">PAPER</span>;
+}
+
+function SideChip({ side }: { side: "long" | "short" }) {
+  return (
+    <span
+      className={`chip ${side === "long" ? "chip-buy" : "chip-reject"}`}
+      title={side === "long" ? "Gains when the price rises" : "Gains when the price falls"}
+    >
+      {side === "long" ? "Long ↑" : "Short ↓"}
+    </span>
+  );
+}
+
+function Orders({ data }: { data: FuturesResponse }) {
+  const orders = data.orders ?? [];
+  if (orders.length === 0) return <p className="notice">No orders for the next open.</p>;
+  return (
+    <div className="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Stock</th>
+            <th>Order</th>
+            <th className="num">Size</th>
+            <th>Contract</th>
+            <th>Why</th>
+          </tr>
+        </thead>
+        <tbody>
+          {orders.map((o) => (
+            <tr key={`${o.symbol}-${o.action}`}>
+              <td className="strong">{name(o.symbol)}</td>
+              <td>
+                {o.action === "open" ? "Open " : "Close "}
+                <SideChip side={o.side} />
+              </td>
+              <td className="num">
+                {o.lots} {o.lots === 1 ? "lot" : "lots"}
+                {o.shares > 0 && <div className="sub">{formatNumber(o.shares, 0)} shares</div>}
+              </td>
+              <td>{formatDate(o.contract)}</td>
+              <td>
+                {o.strategy_name}
+                <div className="sub">{o.reason}</div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Positions({ data }: { data: FuturesResponse }) {
+  const rows = data.positions ?? [];
+  if (rows.length === 0)
+    return <p className="notice">No open trades. The orders below fill at the next open.</p>;
+  return (
+    <div className="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Stock</th>
+            <th>Side</th>
+            <th className="num">Entry</th>
+            <th className="num">Price</th>
+            <th className="num">Profit / loss</th>
+            <th className="num">Stop</th>
+            <th className="num">Target</th>
+            <th className="num">Margin used</th>
+            <th>Closes by</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((p) => (
+            <tr key={p.symbol}>
+              <td>
+                <span className="strong">{name(p.symbol)}</span>
+                <div className="sub">
+                  {p.lots} {p.lots === 1 ? "lot" : "lots"}, {formatNumber(p.shares, 0)} shares
+                </div>
+              </td>
+              <td>
+                <SideChip side={p.side} />
+                <div className="sub">{p.strategy_name}</div>
+              </td>
+              <td className="num">
+                {inr(p.entry_price)}
+                <div className="sub">{formatDate(p.entry_date)}</div>
+              </td>
+              <td className="num">
+                {inr(p.price)}
+                <div className="sub">
+                  {p.price_as_of_utc ? formatInstant(p.price_as_of_utc, ZONE) : "last close"}
+                </div>
+              </td>
+              <td className={`num strong ${signClass(p.pnl)}`}>{inr(p.pnl, true)}</td>
+              <td className="num">
+                {inr(p.stop)}
+                <div className="sub">{inr(p.loss_at_stop, true)} if hit</div>
+              </td>
+              <td className="num">{p.target === null ? "none" : inr(p.target)}</td>
+              <td className="num">{inr(p.margin)}</td>
+              <td>
+                day {p.sessions} of {p.max_hold}
+                <div className="sub">contract {formatDate(p.contract)}</div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function MonthTable({
+  rows,
+  target,
+}: {
+  rows: { month: string; profit: number; pct: number | null }[];
+  target: number;
+}) {
+  const newest = rows[rows.length - 1]?.month;
+  return (
+    <div className="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Month</th>
+            <th className="num">Profit / loss</th>
+            <th className="num">Of the account</th>
+            <th>Goal</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[...rows].reverse().map((m) => (
+            <tr key={m.month}>
+              <td>{formatDate(`${m.month}-01`).slice(2)}</td>
+              <td className={`num ${signClass(m.profit)}`}>{inr(m.profit, true)}</td>
+              <td className={`num ${signClass(m.pct)}`}>{signed(m.pct, 2)}</td>
+              <td>{m.profit >= target ? "reached" : m.month === newest ? "in progress" : "missed"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function FuturesAccount({ data }: { data: FuturesResponse }) {
+  const a = data.account;
+  if (!a)
+    return <p className="notice notice-warn">{data.unavailable_reason ?? "No account yet."}</p>;
+  const by = data.by_strategy;
+  return (
+    <>
+      <section className="panel">
+        <div className="panel-head">
+          <h2>Futures account, long and short</h2>
+          <PaperTag />
+        </div>
+        {a.stopped && (
+          <p className="notice notice-error">
+            Trading is stopped: the total loss limit was reached. It stays off until you decide.
+          </p>
+        )}
+        {a.paused_this_month && !a.stopped && (
+          <p className="notice notice-warn">
+            Paused until next month: this month&apos;s loss limit was reached.
+          </p>
+        )}
+        <div className="stat-row">
+          <Stat
+            label="Account value"
+            value={inr(a.value)}
+            hint={`${a.live ? "with live delayed prices" : `at the ${formatDate(a.as_of)} close`}`}
+          />
+          <Stat
+            label="This month"
+            value={inr(a.month_pnl, true)}
+            tone={tone(a.month_pnl)}
+            hint={`goal ${inr(data.target_per_month)}, ${inr(a.month_left_to_target)} to go`}
+          />
+          <Stat
+            label="Since it opened"
+            value={inr(a.total_pnl, true)}
+            tone={tone(a.total_pnl)}
+            hint={`${signed(a.total_pnl_pct, 2)} since ${formatDate(a.opened)}`}
+          />
+          <Stat
+            label="Money at work"
+            value={inr(a.margin_used)}
+            hint={`of ${inr(data.margin_cap)} margin; controls ${inr(a.contract_value)} of stock`}
+          />
+          <Stat label="Backup" value={inr(a.backup)} hint="covers losses; not used for new trades" />
+        </div>
+      </section>
+      <Section title="Open trades" aside={<PaperTag />}>
+        <Positions data={data} />
+      </Section>
+      <Section title="Orders for the next open" aside={<PaperTag />}>
+        <Orders data={data} />
+      </Section>
+      {by && (
+        <Section title="Profit and loss by strategy" aside={<PaperTag />}>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Strategy</th>
+                  <th className="num">Closed trades</th>
+                  <th className="num">Won</th>
+                  <th className="num">Closed profit</th>
+                  <th className="num">Open profit</th>
+                  <th className="num">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {by.rows.map((s) => (
+                  <tr key={s.key}>
+                    <td>
+                      {s.name} <span className="tag">{s.status === "trial" ? "on trial" : s.status}</span>
+                    </td>
+                    <td className="num">{s.closed}</td>
+                    <td className="num">{s.wins}</td>
+                    <td className={`num ${signClass(s.realised)}`}>{inr(s.realised, true)}</td>
+                    <td className={`num ${signClass(s.open)}`}>{inr(s.open, true)}</td>
+                    <td className={`num strong ${signClass(s.total)}`}>{inr(s.total, true)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Section>
+      )}
+      {(data.months?.length ?? 0) > 0 && (
+        <Section title="Month by month" aside={<PaperTag />}>
+          <MonthTable rows={data.months ?? []} target={data.target_per_month} />
+        </Section>
+      )}
+      <Section title="Trade history" aside={<PaperTag />}>
+        {(data.fills?.length ?? 0) === 0 ? (
+          <p className="notice">No trades filled yet.</p>
+        ) : (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Trade</th>
+                  <th className="num">Shares</th>
+                  <th className="num">Price</th>
+                  <th className="num">Profit / loss</th>
+                  <th>Why</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.fills?.map((f) => (
+                  <tr key={`${f.date}-${f.symbol}-${f.action}`}>
+                    <td>{formatDate(f.date)}</td>
+                    <td>
+                      {f.action === "open" ? "Opened" : "Closed"} <SideChip side={f.side} />{" "}
+                      {name(f.symbol)}
+                    </td>
+                    <td className="num">{formatNumber(f.shares, 0)}</td>
+                    <td className="num">{inr(f.price)}</td>
+                    <td className={`num ${signClass(f.pnl)}`}>{f.pnl === null ? "" : inr(f.pnl, true)}</td>
+                    <td>{f.reason}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Section>
+      <Section title="Rules in force">
+        <ul className="findings">
+          {data.rules.map((rule) => (
+            <li key={rule}>{rule}</li>
+          ))}
+        </ul>
+      </Section>
+    </>
+  );
+}
+
+function TestStats({ test, capital }: { test: FuturesTest; capital: number }) {
+  const average = test.avg_month_pct ?? 0;
+  return (
+    <div className="stat-row">
+      <Stat
+        label="Average month"
+        value={signed(test.avg_month_pct, 2)}
+        tone={tone(average)}
+        hint={inr((average / 100) * capital, true)}
+      />
+      <Stat label="Months at the goal" value={pct(test.months_at_target)} hint={`${pct(test.months_positive)} made money`} />
+      <Stat label="Best / worst month" value={`${signed(test.best_month_pct)} / ${signed(test.worst_month_pct)}`} />
+      <Stat label="Worst fall" value={`−${formatNumber(test.worst_fall_pct, 0)}%`} tone="down" hint="from a high to the next low" />
+      <Stat
+        label="Trades"
+        value={formatNumber(test.trades, 0)}
+        hint={`longs ${inr(test.profit_by_side.long, true)}, shorts ${inr(test.profit_by_side.short, true)}`}
+      />
+    </div>
+  );
+}
+
+/** Below the alerts on the Risk desk page: the limits, and what the rules did in the past. */
+export function FuturesRisk({ data }: { data: FuturesResponse }) {
+  const test = data.backtest;
+  return (
+    <>
+      <Section title="Limits the account obeys">
+        <ul className="findings">
+          {data.rules.map((rule) => (
+            <li key={rule}>{rule}</li>
+          ))}
+        </ul>
+      </Section>
+      {test && (
+        <Section
+          title={`These exact rules on past prices, ${formatDate(test.from)} to ${formatDate(test.to)}`}
+          aside={<BacktestTag />}
+        >
+          <TestStats test={test.book} capital={data.capital} />
+          <h3>Last 24 months</h3>
+          <MonthTable rows={test.months} target={data.target_per_month} />
+          <h3>Every year</h3>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Year</th>
+                  <th className="num">Profit / loss</th>
+                  <th className="num">Of the account</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...test.years].reverse().map((y) => (
+                  <tr key={y.year}>
+                    <td>{y.year}</td>
+                    <td className={`num ${signClass(y.profit)}`}>{inr(y.profit, true)}</td>
+                    <td className={`num ${signClass(y.pct)}`}>{signed(y.pct)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <Warnings
+            items={[
+              "Contract sizes are today's at every past date, and profits are not reinvested.",
+              "The total loss limit is switched off in this test so the whole history is measured; the monthly one is on.",
+              "The stocks are today's large companies, which flatters longs and hurts shorts.",
+              "The strategies were chosen after seeing these results, so expect less in future.",
+            ]}
+          />
+        </Section>
+      )}
+    </>
+  );
+}
+
+export function FuturesStrategies({ data }: { data: FuturesResponse }) {
+  return (
+    <>
+      {(data.plays ?? []).map((play) => (
+        <Section key={play.key} title={play.name} aside={<BacktestTag />}>
+          <p>
+            {play.description}{" "}
+            <span className="tag">{play.status === "trial" ? "on trial, not proven" : "approved"}</span>
+          </p>
+          <p className="footnote">
+            Stop {play.stop_atr} times the usual daily range; {play.target_r ? `target ${play.target_r} times the risk` : "no fixed target"};
+            closes after {play.max_hold} trading days.
+          </p>
+          {play.backtest && <TestStats test={play.backtest} capital={data.capital} />}
+        </Section>
+      ))}
+      <Section title="Daily AI search">
+        {data.lab ? (
+          <>
+            <p>
+              {data.lab.ideas_tried} long/short ideas tried, {data.lab.approved} approved. Latest day:{" "}
+              {formatDate(data.lab.latest_day)}.
+            </p>
+            {data.lab.message && <p className="lab-message">{data.lab.message}</p>}
+            {data.lab.report_url && (
+              <p>
+                <a href={data.lab.report_url}>Read the full debate and results</a>
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="notice">The search under the futures plan has not run yet.</p>
+        )}
+      </Section>
+    </>
+  );
+}

@@ -1,0 +1,462 @@
+"""Long/short stock-futures PAPER engine. Pure: no network, no DB, no I/O.
+
+One completed session at a time; the backtest and the paper account run this same code.
+
+- Decisions use the close; orders fill at the next open, with slippage against us.
+- A long gains when the price rises, a short when it falls. Positions are marked to market.
+- Margin (a share of the contract value, per stock) is limited to `margin_cap`; the contract
+  value of all positions is limited to `notional_cap`. The rest of the account is backup that
+  absorbs losses.
+- Stops and targets work on the day's range. If the open is already past the stop the exit is at
+  the open (a gap loses more than planned). If both are touched in one day, the stop counts.
+- Risk limits: after losing `month_loss_limit` in a calendar month everything is closed and no
+  new trade opens until the next month; after losing `total_loss_limit` in total, trading stops.
+- Prices are the shares' own prices: exchange futures prices are not available from the free data
+  source. A futures contract normally costs a little more than the share and closes that gap by
+  expiry, so longs are charged, and shorts credited, that premium for every session held.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import math
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
+LONG, SHORT = "long", "short"
+
+
+@dataclass(frozen=True)
+class Costs:
+    """Charges on one futures order, as fractions of traded value unless stated."""
+
+    brokerage_pct: float
+    brokerage_max: float  # currency per order
+    stt_sell_pct: float
+    exchange_pct: float
+    sebi_pct: float
+    stamp_buy_pct: float
+    gst_pct: float  # on brokerage + exchange + SEBI charges
+    slippage_bps: float
+    carry_pct_per_year: float  # futures premium over the share price: longs pay it, shorts earn it
+
+    def charges(self, value: float, selling: bool) -> float:
+        brokerage = min(value * self.brokerage_pct / 100.0, self.brokerage_max)
+        exchange = value * self.exchange_pct / 100.0
+        sebi = value * self.sebi_pct / 100.0
+        tax = value * (self.stt_sell_pct if selling else self.stamp_buy_pct) / 100.0
+        return (
+            brokerage + exchange + sebi + tax + (brokerage + exchange + sebi) * self.gst_pct / 100.0
+        )
+
+
+@dataclass(frozen=True)
+class Params:
+    capital: float
+    margin_cap: float
+    notional_cap: float
+    max_positions: int
+    max_per_side: int
+    max_per_sector: int
+    month_loss_limit: float
+    total_loss_limit: float
+    costs: Costs
+
+
+@dataclass(frozen=True)
+class Quote:
+    """One stock on one session. `lot` is shares per contract, `margin_pct` the margin rate."""
+
+    open: float
+    high: float
+    low: float
+    close: float
+    atr: float
+    lot: float
+    margin_pct: float
+    sector: str | None = None
+    dividend: float = 0.0  # ex-dividend per share today (futures prices already allow for it)
+
+
+@dataclass(frozen=True)
+class Play:
+    """A strategy as the account trades it: its exits and its place in the queue."""
+
+    key: str
+    name: str
+    stop_atr: float
+    target_r: float | None
+    max_hold: int  # sessions
+    priority: float = 0.0  # higher is served first
+
+
+@dataclass(frozen=True)
+class Signal:
+    symbol: str
+    side: str
+    strength: float  # larger = picked first within a play
+    play: Play
+    reason: str = ""
+
+
+@dataclass
+class Position:
+    symbol: str
+    side: str
+    lots: int
+    shares: float
+    entry_date: str
+    entry_price: float
+    stop: float
+    target: float | None
+    margin: float
+    strategy: str
+    reason: str
+    max_hold: int
+    sessions: int = 0
+    mark: float = 0.0  # last price settled
+    paid: float = 0.0  # charges and carry so far
+    dividends: float = 0.0
+    contract: str = ""
+
+    @property
+    def sign(self) -> int:
+        return 1 if self.side == LONG else -1
+
+
+@dataclass
+class Order:
+    symbol: str
+    action: str  # open | close
+    side: str
+    lots: int
+    lot: float
+    risk: float  # planned stop distance per share
+    target_r: float | None
+    max_hold: int
+    strategy: str
+    reason: str
+    contract: str = ""
+
+
+@dataclass
+class Fill:
+    date: str
+    symbol: str
+    action: str  # open | close
+    side: str  # the position's side
+    lots: int
+    shares: float
+    price: float
+    charges: float
+    pnl: float | None  # net of all charges and carry, on closing fills
+    strategy: str
+    reason: str
+    contract: str = ""
+    r_multiple: float | None = None
+
+
+@dataclass
+class State:
+    cash: float  # account value at the last settlement: capital plus all settled profit/loss
+    positions: dict[str, Position] = field(default_factory=dict)
+    pending: list[Order] = field(default_factory=list)
+    month: str = ""
+    month_start: float = 0.0
+    halted_month: str = ""  # month in which the monthly loss limit was hit
+    stopped: bool = False  # total loss limit hit
+
+    def to_json(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_json(cls, raw: Mapping[str, Any]) -> State:
+        data = dict(raw)
+        data["positions"] = {k: Position(**v) for k, v in data.get("positions", {}).items()}
+        data["pending"] = [Order(**o) for o in data.get("pending", [])]
+        return cls(**data)
+
+
+@dataclass
+class DayPoint:
+    date: str
+    equity: float
+    margin: float
+    notional: float
+    longs: int
+    shorts: int
+
+
+@dataclass
+class StepResult:
+    fills: list[Fill] = field(default_factory=list)
+    notes: list[tuple[str, str]] = field(default_factory=list)  # (title, detail)
+    point: DayPoint | None = None
+
+
+def new_state(params: Params) -> State:
+    return State(cash=params.capital)
+
+
+def lots_for(params: Params, price: float, lot: float, margin_pct: float) -> int:
+    """Whole contracts for an equal share of the contract-value limit, rounded to the nearest."""
+    if price <= 0 or lot <= 0:
+        return 0
+    value = price * lot
+    wanted = params.notional_cap / params.max_positions
+    lots = max(1, round(wanted / value))
+    share = 1.25 * params.margin_cap / params.max_positions  # rounding may exceed the equal share
+    while lots > 0 and lots * value * margin_pct / 100.0 > share:
+        lots -= 1
+    return lots
+
+
+def step(
+    params: Params,
+    state: State,
+    day: dt.date,
+    quotes: Mapping[str, Quote],
+    signals: Sequence[Signal],
+    contract_for: Callable[[dt.date, int], str] | None = None,
+) -> StepResult:
+    """Process one completed session. `signals` are read at this session's close."""
+    out = StepResult()
+    today = day.isoformat()
+    slip = params.costs.slippage_bps / 10_000.0
+
+    def close(position: Position, raw: float, reason: str) -> None:
+        price = raw * (1 - position.sign * slip)
+        charge = params.costs.charges(price * position.shares, selling=position.side == LONG)
+        state.cash += position.sign * (price - position.mark) * position.shares - charge
+        position.paid += charge
+        gross = position.sign * (price - position.entry_price) * position.shares
+        pnl = gross + position.dividends - position.paid
+        risk = abs(position.entry_price - position.stop) * position.shares
+        out.fills.append(
+            Fill(
+                today,
+                position.symbol,
+                "close",
+                position.side,
+                position.lots,
+                position.shares,
+                price,
+                charge,
+                pnl,
+                position.strategy,
+                reason,
+                position.contract,
+                pnl / risk if risk > 0 else None,
+            )
+        )
+        del state.positions[position.symbol]
+
+    if state.month != today[:7]:
+        state.month, state.month_start = today[:7], state.cash
+
+    # 1. Orders decided at the previous close fill at this open: closes first.
+    waiting: list[Order] = []
+    for order in [o for o in state.pending if o.action == "close"]:
+        held, quote = state.positions.get(order.symbol), quotes.get(order.symbol)
+        if held is None:
+            continue
+        if quote is None:
+            waiting.append(order)
+            continue
+        close(held, quote.open, order.reason)
+    for order in [o for o in state.pending if o.action == "open"]:
+        quote = quotes.get(order.symbol)
+        if quote is None or order.symbol in state.positions:
+            continue  # an entry without a price that day is dropped
+        sign = 1 if order.side == LONG else -1
+        price = quote.open * (1 + sign * slip)
+        shares = order.lots * order.lot
+        margin = price * shares * quote.margin_pct / 100.0
+        if sum(p.margin for p in state.positions.values()) + margin > params.margin_cap:
+            out.notes.append((f"{order.symbol}: order dropped", "not enough margin at the open"))
+            continue
+        charge = params.costs.charges(price * shares, selling=order.side == SHORT)
+        state.cash -= charge
+        risk = order.risk
+        state.positions[order.symbol] = Position(
+            order.symbol,
+            order.side,
+            order.lots,
+            shares,
+            today,
+            price,
+            price - sign * risk,
+            price + sign * order.target_r * risk if order.target_r else None,
+            margin,
+            order.strategy,
+            order.reason,
+            order.max_hold,
+            mark=price,
+            paid=charge,
+            contract=order.contract,
+        )
+        out.fills.append(
+            Fill(
+                today,
+                order.symbol,
+                "open",
+                order.side,
+                order.lots,
+                shares,
+                price,
+                charge,
+                None,
+                order.strategy,
+                order.reason,
+                order.contract,
+            )
+        )
+    state.pending = waiting
+
+    # 2. Stops and targets on the day's range, then settlement at the close.
+    for position in list(state.positions.values()):
+        quote = quotes.get(position.symbol)
+        if quote is None:
+            continue
+        if quote.dividend and position.entry_date != today:
+            amount = position.sign * quote.dividend * position.shares
+            state.cash += amount
+            position.dividends += amount
+        s = position.sign
+        worst, best = (quote.low, quote.high) if s > 0 else (quote.high, quote.low)
+        if s * (quote.open - position.stop) <= 0:
+            close(position, quote.open, "stop (gap)")
+            continue
+        if s * (worst - position.stop) <= 0:
+            close(position, position.stop, "stop")
+            continue
+        if position.target is not None and s * (best - position.target) >= 0:
+            through = s * (quote.open - position.target) >= 0
+            close(position, quote.open if through else position.target, "target")
+            continue
+        state.cash += s * (quote.close - position.mark) * position.shares
+        position.mark = quote.close
+        position.sessions += 1
+        carry = s * quote.close * position.shares * params.costs.carry_pct_per_year / 100 / 252
+        state.cash -= carry
+        position.paid += carry
+
+    # 3. Risk limits at the close.
+    lost_month = state.month_start - state.cash
+    if not state.stopped and params.capital - state.cash >= params.total_loss_limit:
+        state.stopped = True
+        out.notes.append(
+            (
+                "Trading stopped: total loss limit reached",
+                f"down {params.capital - state.cash:,.0f} in total",
+            )
+        )
+    if state.halted_month != state.month and lost_month >= params.month_loss_limit:
+        state.halted_month = state.month
+        out.notes.append(
+            (
+                "Paused for the rest of the month: monthly loss limit reached",
+                f"down {lost_month:,.0f} this month",
+            )
+        )
+    blocked = state.stopped or state.halted_month == state.month
+
+    # 4. Orders for the next open.
+    leaving = {o.symbol for o in state.pending}
+    for position in state.positions.values():
+        if position.symbol in leaving:
+            continue
+        reason = "risk limit" if blocked else None
+        if reason is None and position.sessions >= position.max_hold:
+            reason = "time limit"
+        if reason is not None:
+            leaving.add(position.symbol)
+            state.pending.append(
+                Order(
+                    position.symbol,
+                    "close",
+                    position.side,
+                    position.lots,
+                    0.0,
+                    0.0,
+                    None,
+                    0,
+                    position.strategy,
+                    reason,
+                    position.contract,
+                )
+            )
+    if not blocked:
+        staying = [p for p in state.positions.values() if p.symbol not in leaving]
+        margin = sum(p.margin for p in staying)
+        notional = sum(p.mark * p.shares for p in staying)
+        sides = {
+            LONG: sum(p.side == LONG for p in staying),
+            SHORT: sum(p.side == SHORT for p in staying),
+        }
+        count = len(staying)
+        sectors: dict[str, int] = {}
+        for p in staying:
+            q = quotes.get(p.symbol)
+            if q is not None and q.sector:
+                sectors[q.sector] = sectors.get(q.sector, 0) + 1
+        taken: set[str] = set()
+        for signal in sorted(signals, key=lambda x: (-x.play.priority, -x.strength, x.symbol)):
+            symbol, play = signal.symbol, signal.play
+            if count >= params.max_positions:
+                break
+            quote = quotes.get(symbol)
+            if (
+                quote is None
+                or symbol in state.positions
+                or symbol in taken
+                or sides[signal.side] >= params.max_per_side
+                or not (math.isfinite(quote.atr) and quote.atr > 0)
+                or (quote.sector and sectors.get(quote.sector, 0) >= params.max_per_sector)
+            ):
+                continue
+            lots = lots_for(params, quote.close, quote.lot, quote.margin_pct)
+            value = lots * quote.lot * quote.close
+            need = value * quote.margin_pct / 100.0
+            while lots > 0 and (
+                margin + need > 0.98 * params.margin_cap or notional + value > params.notional_cap
+            ):
+                lots -= 1
+                value = lots * quote.lot * quote.close
+                need = value * quote.margin_pct / 100.0
+            if lots <= 0:
+                continue
+            state.pending.append(
+                Order(
+                    symbol,
+                    "open",
+                    signal.side,
+                    lots,
+                    quote.lot,
+                    play.stop_atr * quote.atr,
+                    play.target_r,
+                    play.max_hold,
+                    play.key,
+                    signal.reason,
+                    contract_for(day, play.max_hold) if contract_for else "",
+                )
+            )
+            taken.add(symbol)
+            count += 1
+            sides[signal.side] += 1
+            margin += need
+            notional += value
+            if quote.sector:
+                sectors[quote.sector] = sectors.get(quote.sector, 0) + 1
+
+    held_now = list(state.positions.values())
+    out.point = DayPoint(
+        today,
+        state.cash,
+        sum(p.margin for p in held_now),
+        sum(p.mark * p.shares for p in held_now),
+        sum(p.side == LONG for p in held_now),
+        sum(p.side == SHORT for p in held_now),
+    )
+    return out

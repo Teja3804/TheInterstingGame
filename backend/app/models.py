@@ -207,6 +207,23 @@ class PaperDecision(Base):
     ai_error: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
+class FuturesAccount(Base):
+    """The long/short futures PAPER account (app.core.futures). One row per account key.
+
+    `state_json` is the engine's state; `history_json` holds every fill, daily value and note,
+    and is only ever appended to."""
+
+    __tablename__ = "futures_accounts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    key: Mapped[str] = mapped_column(String(64), unique=True)
+    opened_session: Mapped[dt.date] = mapped_column(Date)
+    last_session: Mapped[dt.date] = mapped_column(Date)
+    state_json: Mapped[str] = mapped_column(Text)
+    history_json: Mapped[str] = mapped_column(Text)
+    updated_at: Mapped[dt.datetime] = mapped_column(DateTime)
+
+
 class RiskAlert(Base):
     """The risk desk's alerts, one row per alert key while it stays active (deduplicated).
 

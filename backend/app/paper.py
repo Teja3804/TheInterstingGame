@@ -3,6 +3,9 @@
     python -m app.paper
     python -m app.paper enter-at-close   (one-off: see PaperService.enter_at_close)
 
+With config/futures.yaml enabled it moves the long/short futures account
+(app.services.futures) instead of the share account.
+
 Processes every completed session not yet processed (see app.services.paper), then records
 the risk desk's alerts (app.services.riskdesk). The scheduled GitHub workflow runs this
 after fetching prices and before exporting the site."""
@@ -13,7 +16,7 @@ import json
 import logging
 import sys
 
-from app.api.deps import get_paper, get_riskdesk
+from app.api.deps import get_futures, get_paper, get_riskdesk
 from app.db import get_session_factory, init_db
 from app.services.calendars import utc_now
 
@@ -22,6 +25,14 @@ def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     args = sys.argv[1:] if argv is None else argv
     init_db()
+    futures = get_futures()
+    if futures is not None:
+        # The futures plan replaces the share account, which stays stored as it was.
+        with get_session_factory()() as db:
+            report = futures.update(db, utc_now())
+            report["risk_desk"] = futures.risk_update(db, utc_now())
+        print(json.dumps(report, indent=2))
+        return 0
     if args[:1] == ["enter-at-close"]:
         # One-off, at the owner's request: newly approved strategies' buy signals at the last
         # processed close, entered at that close's price (PAPER).
