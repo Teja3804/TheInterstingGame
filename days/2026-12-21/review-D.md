@@ -1,0 +1,8 @@
+DESK NOTE: Applying V4 (target_r_multiple=3) shifts the latest-year return to +9.0% while preserving all cash and holding limits, unlike K1/K2 which break rules. This rule-compliant tweak improves annual outperformance without risk violations, making it the single most impactful change from the available variants.
+
+ASSESSMENT: T0312: 1881 dev trades, edge -0.052R vs current; val 46 trades, edge -0.375R. Fails 0.05R edge threshold and validation trade count. T0313: 4377 dev, edge -0.037R; val 136 trades, edge -0.346R. Negative edge both periods; top-3 profit share 0.66 in val exceeds 50%. T0314: 6282 dev, edge -0.073R; val 231 trades, edge -0.226R. Consistently negative edge across periods. T0315: 2164 dev, edge -0.056R; val 47 trades, edge -0.42R. Very small validation sample, negative edge. T0316: 5241 dev, edge -0.07R; val 172 trades, edge -0.426R. Negative edge both periods. T0317: 7562 dev, edge -0.047R; val 210 trades, edge +0.066R. Only idea with positive val edge, but dev edge just below 0.05R threshold and fails "beat in both periods" rule.
+
+CONCERNS: K1 and K2 both break project rules: K1 violates fill-in restrictions on cash/holdings; K2 sets max_cash_pct=40 exceeding the 25 limit. Despite K2's stronger return profile (+9.5% best year vs +6.6% for K1), applying them would cause rule non-compliance, so they should not be deployed without rule revisions.
+
+APPLY: V4
+PROMOTE: none

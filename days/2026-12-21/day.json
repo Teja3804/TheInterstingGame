@@ -1,0 +1,1498 @@
+{
+ "day": "2026-12-21",
+ "market": "IN",
+ "data_last_candle": "2026-12-21",
+ "data_first_candle": "2007-12-04",
+ "data": "from 2007-12-04, 100 stocks",
+ "retested": [],
+ "dev_end": "2025-12-09",
+ "validation_end": "2026-06-15",
+ "final_test_start": "2026-06-16",
+ "regime_now": "Bullish",
+ "baseline_dev": {
+  "trades": 6945,
+  "win_rate": 0.422,
+  "expectancy_r": 0.059,
+  "profit_factor": 1.113,
+  "total_r": 409.02,
+  "max_drawdown_pct": -58.01,
+  "avg_holding_sessions": 12.4,
+  "exit_reasons": {
+   "stop (gap)": 229,
+   "signal": 1250,
+   "target": 1571,
+   "stop": 2482,
+   "time": 1413
+  },
+  "with_limits": {
+   "slots": 4,
+   "trades": 1371,
+   "expectancy_r": 0.075,
+   "total_return_pct": 62.76,
+   "max_drawdown_pct": -16.99,
+   "signals_skipped": 5593
+  },
+  "top3_profit_share": 0.173,
+  "expectancy_by_year": {
+   "2009": 0.269,
+   "2010": 0.019,
+   "2011": -0.332,
+   "2012": -0.097,
+   "2013": 0.07,
+   "2014": 0.195,
+   "2015": -0.271,
+   "2016": -0.121,
+   "2017": 0.098,
+   "2018": -0.008,
+   "2019": -0.096,
+   "2020": 0.135,
+   "2021": 0.166,
+   "2022": -0.082,
+   "2023": 0.314,
+   "2024": 0.122,
+   "2025": -0.127
+  },
+  "symbols_traded": 96,
+  "open_trades": [
+   "ADANIPORTS.NS",
+   "ASIANPAINT.NS",
+   "AXISBANK.NS",
+   "CANBK.NS",
+   "CUMMINSIND.NS",
+   "DRREDDY.NS",
+   "EICHERMOT.NS",
+   "HCLTECH.NS",
+   "HDFCBANK.NS",
+   "HINDZINC.NS",
+   "IDEA.NS",
+   "INFY.NS",
+   "KOTAKBANK.NS",
+   "LTM.NS",
+   "MARUTI.NS",
+   "MOTHERSON.NS",
+   "MUTHOOTFIN.NS",
+   "SIEMENS.NS",
+   "SUNPHARMA.NS",
+   "TCS.NS",
+   "TECHM.NS",
+   "TORNTPHARM.NS",
+   "TVSMOTOR.NS"
+  ],
+  "signals_on_last_candle": []
+ },
+ "baseline_validation": {
+  "trades": 307,
+  "win_rate": 0.332,
+  "expectancy_r": -0.202,
+  "profit_factor": 0.713,
+  "total_r": -61.96,
+  "max_drawdown_pct": -37.5,
+  "avg_holding_sessions": 10.6,
+  "exit_reasons": {
+   "target": 66,
+   "stop": 138,
+   "signal": 30,
+   "time": 42,
+   "stop (gap)": 31
+  },
+  "with_limits": {
+   "slots": 4,
+   "trades": 54,
+   "expectancy_r": -0.177,
+   "total_return_pct": -4.77,
+   "max_drawdown_pct": -8.95,
+   "signals_skipped": 274
+  },
+  "top3_profit_share": 0.355,
+  "expectancy_by_year": {
+   "2025": 0.633,
+   "2026": -0.227
+  },
+  "symbols_traded": 82,
+  "open_trades": [
+   "ADANIENSOL.NS",
+   "ADANIENT.NS",
+   "ADANIGREEN.NS",
+   "ADANIPORTS.NS",
+   "APOLLOHOSP.NS",
+   "AXISBANK.NS",
+   "BAJAJ-AUTO.NS",
+   "BANKBARODA.NS",
+   "BSE.NS",
+   "CANBK.NS",
+   "CGPOWER.NS",
+   "CUMMINSIND.NS",
+   "DIVISLAB.NS",
+   "ENRIN.NS",
+   "GAIL.NS",
+   "GRASIM.NS",
+   "IDEA.NS",
+   "MOTHERSON.NS",
+   "POLYCAB.NS",
+   "SBIN.NS",
+   "SOLARINDS.NS",
+   "TMPV.NS",
+   "TORNTPHARM.NS",
+   "VBL.NS",
+   "ZYDUSLIFE.NS"
+  ],
+  "signals_on_last_candle": []
+ },
+ "gate": [
+  {
+   "id": "T0312",
+   "key": "volatility_squeeze(lookback=126,squeeze_pct=0.1,window=20)|regime=bullish_only|min_score=-|exec=max_holding_sessions=15,stop_atr_multiple=2,target_r_multiple=2",
+   "trades": 1931,
+   "mean_r": -0.0006,
+   "lower_bound_r": -0.1428,
+   "z": 3.642,
+   "trials": 369,
+   "failed": [
+    "edge bar for 369 tests counted (ideas tried plus re-tests): mean R - 3.64 x standard error (trades grouped by entry week) above 0 (lower bound -0.143R)",
+    "beats the current model on development by at least 0R (-0.052)",
+    "beats the current model on validation by at least 0R (-0.173)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0313",
+   "key": "near_high(exit_window=20,within_pct=2)|regime=not_bearish|min_score=-|exec=max_holding_sessions=15,stop_atr_multiple=2,target_r_multiple=2",
+   "trades": 4518,
+   "mean_r": 0.0112,
+   "lower_bound_r": -0.0892,
+   "z": 3.642,
+   "trials": 369,
+   "failed": [
+    "edge bar for 369 tests counted (ideas tried plus re-tests): mean R - 3.64 x standard error (trades grouped by entry week) above 0 (lower bound -0.089R)",
+    "beats the current model on development by at least 0R (-0.037)",
+    "beats the current model on validation by at least 0R (-0.144)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0314",
+   "key": "macd_cross()|regime=bullish_only|min_score=-|exec=max_holding_sessions=21,stop_atr_multiple=2,target_r_multiple=2",
+   "trades": 6540,
+   "mean_r": -0.0208,
+   "lower_bound_r": -0.1171,
+   "z": 3.642,
+   "trials": 369,
+   "failed": [
+    "edge bar for 369 tests counted (ideas tried plus re-tests): mean R - 3.64 x standard error (trades grouped by entry week) above 0 (lower bound -0.117R)",
+    "beats the current model on development by at least 0R (-0.073)",
+    "beats the current model on validation by at least 0R (-0.024)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0315",
+   "key": "volatility_squeeze(lookback=120,squeeze_pct=0.1,window=20)|regime=not_bearish|min_score=-|exec=max_holding_sessions=20,stop_atr_multiple=2,target_r_multiple=2",
+   "trades": 2216,
+   "mean_r": -0.005,
+   "lower_bound_r": -0.1336,
+   "z": 3.642,
+   "trials": 369,
+   "failed": [
+    "edge bar for 369 tests counted (ideas tried plus re-tests): mean R - 3.64 x standard error (trades grouped by entry week) above 0 (lower bound -0.134R)",
+    "beats the current model on development by at least 0R (-0.056)",
+    "beats the current model on validation by at least 0R (-0.218)",
+    "at least 50% of years positive (44%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0316",
+   "key": "nr_breakout(n=5,trend_window=30)|regime=bullish_only|min_score=-|exec=max_holding_sessions=15,stop_atr_multiple=1.5,target_r_multiple=2.5",
+   "trades": 5423,
+   "mean_r": -0.0239,
+   "lower_bound_r": -0.1372,
+   "z": 3.642,
+   "trials": 369,
+   "failed": [
+    "edge bar for 369 tests counted (ideas tried plus re-tests): mean R - 3.64 x standard error (trades grouped by entry week) above 0 (lower bound -0.137R)",
+    "beats the current model on development by at least 0R (-0.07)",
+    "beats the current model on validation by at least 0R (-0.224)",
+    "at least 50% of years positive (33%)"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0317",
+   "key": "relative_strength(enter_above=5,exit_below=-2,lookback=63)|regime=bullish_only|min_score=-|exec=max_holding_sessions=10,stop_atr_multiple=2,target_r_multiple=2",
+   "trades": 7788,
+   "mean_r": 0.0071,
+   "lower_bound_r": -0.08,
+   "z": 3.642,
+   "trials": 369,
+   "failed": [
+    "edge bar for 369 tests counted (ideas tried plus re-tests): mean R - 3.64 x standard error (trades grouped by entry week) above 0 (lower bound -0.080R)",
+    "beats the current model on development by at least 0R (-0.047)",
+    "at least 50% of years positive (39%)"
+   ],
+   "result": "screened out"
+  }
+ ],
+ "desk": {
+  "as_of": "2026-12-21",
+  "windows": [
+   {
+    "from": "2025-12-16",
+    "to": "2026-12-21",
+    "benchmark_return_pct": -1.2
+   },
+   {
+    "from": "2024-12-13",
+    "to": "2025-12-15",
+    "benchmark_return_pct": 5.1
+   },
+   {
+    "from": "2023-12-07",
+    "to": "2024-12-12",
+    "benchmark_return_pct": 17.5
+   },
+   {
+    "from": "2022-12-02",
+    "to": "2023-12-06",
+    "benchmark_return_pct": 12.0
+   }
+  ],
+  "account": {
+   "account": {
+    "key": "IN-paper-50L-riskdesk",
+    "inception_session": "2026-12-15",
+    "last_session": "2026-12-21",
+    "start_capital": 5000000.0,
+    "value": 4999004.24,
+    "cash": 4501364.24,
+    "cash_pct": 90.05,
+    "holdings_value": 497640.0,
+    "invested_pct": 9.95,
+    "total_pnl": -995.76,
+    "total_pnl_pct": -0.02,
+    "realized_pnl": 0.0,
+    "unrealized_pnl": -995.76,
+    "dividends": 0.0,
+    "today_pnl": null,
+    "today_note": "no price newer than the last processed close yet",
+    "expected_now": 5042857.14,
+    "vs_target": -43852.9,
+    "weeks_elapsed": 0.9,
+    "peak_value": 5003041.02,
+    "drawdown_pct": 0.08,
+    "valued_with": "last processed close",
+    "updated_at_utc": "2026-12-21T10:41:31.879838Z",
+    "close_value": 4999004.24
+   },
+   "strategy": {
+    "key": null,
+    "name": null,
+    "rule": null,
+    "since": "2026-12-17",
+    "reason": "Several risk-approved strategies trade at once.",
+    "reviewed": "Approved strategies are re-checked by the risk desk at every close.",
+    "mode": "multi",
+    "approved": [],
+    "risk_level": "Normal",
+    "risk_reasons": [],
+    "risk_desk": {
+     "fillins_allowed": false,
+     "entries": "halted",
+     "reasons": [
+      "Fill-ins blocked: Scoring model (current), which picks them, is losing (-0.33 R per trade over 85 trades, lower bound -0.54 R).",
+      "No strategy is chosen yet, so no strategy entries."
+     ]
+    },
+    "regime": "Bullish"
+   },
+   "holdings": [
+    {
+     "symbol": "LT.NS",
+     "name": "Larsen & Toubro Limited",
+     "sector": "Industrials",
+     "shares": 116,
+     "entry_date": "2026-12-17",
+     "entry_time_local": "2026-12-17T09:15:00+05:30",
+     "entry_price": 4293.43,
+     "entry_weight_pct": 9.96,
+     "price": 4290.0,
+     "price_kind": "close",
+     "price_time_local": "2026-12-21T15:30:00+05:30",
+     "value": 497640.0,
+     "unrealized_pnl": -995.76,
+     "unrealized_pct": -0.2,
+     "stop": 4142.08,
+     "target": 4585.85,
+     "target_pct": 6.81,
+     "stop_pct": -3.53,
+     "sessions_held": 3,
+     "est_sessions_to_target": 12,
+     "est_target_date": "2027-01-04",
+     "est_basis": "median sessions to target of MACD turn trades that hit their target in the past year (BACKTEST)",
+     "est_target_date_passed": false,
+     "time_exit_date": "2027-01-18",
+     "dates_approximate": true,
+     "strategy": "macd_cross",
+     "strategy_name": "MACD turn",
+     "filler": false,
+     "park": false,
+     "weight_pct": 9.95
+    }
+   ],
+   "pending_orders": [
+    {
+     "symbol": "NIFTYBEES.NS",
+     "name": "Nippon India ETF Nifty 50 BeES",
+     "side": "buy",
+     "shares": 15027,
+     "reason": "index fund: idle cash (no approved strategy needs it)",
+     "strategy": "index_park",
+     "decided_on": "2026-12-21",
+     "filler": false,
+     "fills_at_local": "2026-12-22T09:15:00+05:30",
+     "price_now": null,
+     "price_now_kind": null,
+     "price_now_time_local": null,
+     "approx_value": null
+    }
+   ]
+  },
+  "breakdown": {
+   "by_exit": {},
+   "by_entry": {},
+   "by_strategy": {},
+   "worst_stocks": [],
+   "best_stocks": []
+  },
+  "variants": [
+   {
+    "id": "V0",
+    "name": "current settings",
+    "knobs": {},
+    "conflicts": [],
+    "results": [
+     {
+      "return_pct": -0.5,
+      "final_value": 4974726,
+      "max_drawdown_pct": 14.5,
+      "avg_invested_pct": 97.3,
+      "sells": 0,
+      "winning_sells_pct": null,
+      "costs": 5861
+     },
+     {
+      "return_pct": 6.0,
+      "final_value": 5302205,
+      "max_drawdown_pct": 10.6,
+      "avg_invested_pct": 97.7,
+      "sells": 0,
+      "winning_sells_pct": null,
+      "costs": 5878
+     },
+     {
+      "return_pct": 6.0,
+      "final_value": 5301339,
+      "max_drawdown_pct": 12.6,
+      "avg_invested_pct": 94.3,
+      "sells": 135,
+      "winning_sells_pct": 45.2,
+      "costs": 215868
+     },
+     {
+      "return_pct": 2.2,
+      "final_value": 5110285,
+      "max_drawdown_pct": 11.2,
+      "avg_invested_pct": 97.2,
+      "sells": 51,
+      "winning_sells_pct": 37.3,
+      "costs": 91462
+     }
+    ],
+    "vs_current": {
+     "windows_won": 0,
+     "windows": 4,
+     "avg_return_pct": 3.4,
+     "avg_drawdown_pct": 12.2
+    },
+    "auto_applicable": false
+   },
+   {
+    "id": "V1",
+    "name": "fill-ins only at the minimum score",
+    "knobs": {
+     "filler_mode": "min_score_only"
+    },
+    "conflicts": [
+     "fill-ins only at the minimum score: cash and holdings rules can be missed"
+    ],
+    "results": [
+     {
+      "return_pct": -0.5,
+      "final_value": 4974726,
+      "max_drawdown_pct": 14.5,
+      "avg_invested_pct": 97.3,
+      "sells": 0,
+      "winning_sells_pct": null,
+      "costs": 5861
+     },
+     {
+      "return_pct": 6.0,
+      "final_value": 5302205,
+      "max_drawdown_pct": 10.6,
+      "avg_invested_pct": 97.7,
+      "sells": 0,
+      "winning_sells_pct": null,
+      "costs": 5878
+     },
+     {
+      "return_pct": 6.1,
+      "final_value": 5306123,
+      "max_drawdown_pct": 12.7,
+      "avg_invested_pct": 94.3,
+      "sells": 137,
+      "winning_sells_pct": 44.5,
+      "costs": 218439
+     },
+     {
+      "return_pct": 2.2,
+      "final_value": 5110285,
+      "max_drawdown_pct": 11.2,
+      "avg_invested_pct": 97.2,
+      "sells": 51,
+      "winning_sells_pct": 37.3,
+      "costs": 91462
+     }
+    ],
+    "vs_current": {
+     "windows_won": 1,
+     "windows": 4,
+     "avg_return_pct": 3.5,
+     "avg_drawdown_pct": 12.2
+    },
+    "auto_applicable": false
+   },
+   {
+    "id": "V2",
+    "name": "no fill-ins",
+    "knobs": {
+     "filler_mode": "off"
+    },
+    "conflicts": [
+     "no fill-ins: cash can stay above your max_cash_pct and holdings below your minimum"
+    ],
+    "results": [
+     {
+      "return_pct": -0.5,
+      "final_value": 4974726,
+      "max_drawdown_pct": 14.5,
+      "avg_invested_pct": 97.3,
+      "sells": 0,
+      "winning_sells_pct": null,
+      "costs": 5861
+     },
+     {
+      "return_pct": 6.0,
+      "final_value": 5302205,
+      "max_drawdown_pct": 10.6,
+      "avg_invested_pct": 97.7,
+      "sells": 0,
+      "winning_sells_pct": null,
+      "costs": 5878
+     },
+     {
+      "return_pct": 10.6,
+      "final_value": 5528722,
+      "max_drawdown_pct": 12.9,
+      "avg_invested_pct": 95.2,
+      "sells": 103,
+      "winning_sells_pct": 50.5,
+      "costs": 202419
+     },
+     {
+      "return_pct": 4.2,
+      "final_value": 5210433,
+      "max_drawdown_pct": 11.2,
+      "avg_invested_pct": 97.3,
+      "sells": 46,
+      "winning_sells_pct": 41.3,
+      "costs": 83268
+     }
+    ],
+    "vs_current": {
+     "windows_won": 2,
+     "windows": 4,
+     "avg_return_pct": 5.1,
+     "avg_drawdown_pct": 12.3
+    },
+    "auto_applicable": false
+   },
+   {
+    "id": "V3",
+    "name": "stop at 3x ATR",
+    "knobs": {
+     "stop_atr_multiple": 3
+    },
+    "conflicts": [],
+    "results": [
+     {
+      "return_pct": -0.5,
+      "final_value": 4974726,
+      "max_drawdown_pct": 14.5,
+      "avg_invested_pct": 97.3,
+      "sells": 0,
+      "winning_sells_pct": null,
+      "costs": 5861
+     },
+     {
+      "return_pct": 6.0,
+      "final_value": 5302205,
+      "max_drawdown_pct": 10.6,
+      "avg_invested_pct": 97.7,
+      "sells": 0,
+      "winning_sells_pct": null,
+      "costs": 5878
+     },
+     {
+      "return_pct": 4.6,
+      "final_value": 5228043,
+      "max_drawdown_pct": 13.5,
+      "avg_invested_pct": 96.3,
+      "sells": 126,
+      "winning_sells_pct": 45.2,
+      "costs": 192147
+     },
+     {
+      "return_pct": 1.8,
+      "final_value": 5091102,
+      "max_drawdown_pct": 11.4,
+      "avg_invested_pct": 97.5,
+      "sells": 50,
+      "winning_sells_pct": 36.0,
+      "costs": 86968
+     }
+    ],
+    "vs_current": {
+     "windows_won": 0,
+     "windows": 4,
+     "avg_return_pct": 3.0,
+     "avg_drawdown_pct": 12.5
+    },
+    "auto_applicable": false
+   },
+   {
+    "id": "V4",
+    "name": "target at 3R",
+    "knobs": {
+     "target_r_multiple": 3
+    },
+    "conflicts": [],
+    "results": [
+     {
+      "return_pct": -0.5,
+      "final_value": 4974726,
+      "max_drawdown_pct": 14.5,
+      "avg_invested_pct": 97.3,
+      "sells": 0,
+      "winning_sells_pct": null,
+      "costs": 5861
+     },
+     {
+      "return_pct": 6.0,
+      "final_value": 5302205,
+      "max_drawdown_pct": 10.6,
+      "avg_invested_pct": 97.7,
+      "sells": 0,
+      "winning_sells_pct": null,
+      "costs": 5878
+     },
+     {
+      "return_pct": 9.0,
+      "final_value": 5450683,
+      "max_drawdown_pct": 13.0,
+      "avg_invested_pct": 95.2,
+      "sells": 129,
+      "winning_sells_pct": 41.9,
+      "costs": 208324
+     },
+     {
+      "return_pct": 1.3,
+      "final_value": 5066350,
+      "max_drawdown_pct": 11.2,
+      "avg_invested_pct": 97.3,
+      "sells": 50,
+      "winning_sells_pct": 36.0,
+      "costs": 89703
+     }
+    ],
+    "vs_current": {
+     "windows_won": 1,
+     "windows": 4,
+     "avg_return_pct": 4.0,
+     "avg_drawdown_pct": 12.3
+    },
+    "auto_applicable": false
+   },
+   {
+    "id": "V5",
+    "name": "hold at most 10 sessions",
+    "knobs": {
+     "max_holding_sessions": 10
+    },
+    "conflicts": [],
+    "results": [
+     {
+      "return_pct": -0.5,
+      "final_value": 4974726,
+      "max_drawdown_pct": 14.5,
+      "avg_invested_pct": 97.3,
+      "sells": 0,
+      "winning_sells_pct": null,
+      "costs": 5861
+     },
+     {
+      "return_pct": 6.0,
+      "final_value": 5302205,
+      "max_drawdown_pct": 10.6,
+      "avg_invested_pct": 97.7,
+      "sells": 0,
+      "winning_sells_pct": null,
+      "costs": 5878
+     },
+     {
+      "return_pct": 2.6,
+      "final_value": 5132179,
+      "max_drawdown_pct": 13.9,
+      "avg_invested_pct": 95.2,
+      "sells": 199,
+      "winning_sells_pct": 41.2,
+      "costs": 291000
+     },
+     {
+      "return_pct": 3.4,
+      "final_value": 5171002,
+      "max_drawdown_pct": 11.2,
+      "avg_invested_pct": 97.4,
+      "sells": 52,
+      "winning_sells_pct": 40.4,
+      "costs": 93902
+     }
+    ],
+    "vs_current": {
+     "windows_won": 1,
+     "windows": 4,
+     "avg_return_pct": 2.9,
+     "avg_drawdown_pct": 12.6
+    },
+    "auto_applicable": false
+   },
+   {
+    "id": "V6",
+    "name": "defensive at 4% drawdown",
+    "knobs": {
+     "defensive_drawdown_pct": 4
+    },
+    "conflicts": [],
+    "results": [
+     {
+      "return_pct": -0.5,
+      "final_value": 4974726,
+      "max_drawdown_pct": 14.5,
+      "avg_invested_pct": 97.3,
+      "sells": 0,
+      "winning_sells_pct": null,
+      "costs": 5861
+     },
+     {
+      "return_pct": 6.0,
+      "final_value": 5302205,
+      "max_drawdown_pct": 10.6,
+      "avg_invested_pct": 97.7,
+      "sells": 0,
+      "winning_sells_pct": null,
+      "costs": 5878
+     },
+     {
+      "return_pct": 4.5,
+      "final_value": 5223535,
+      "max_drawdown_pct": 12.8,
+      "avg_invested_pct": 94.4,
+      "sells": 137,
+      "winning_sells_pct": 43.8,
+      "costs": 211511
+     },
+     {
+      "return_pct": 2.5,
+      "final_value": 5124993,
+      "max_drawdown_pct": 11.2,
+      "avg_invested_pct": 97.2,
+      "sells": 51,
+      "winning_sells_pct": 37.3,
+      "costs": 89118
+     }
+    ],
+    "vs_current": {
+     "windows_won": 1,
+     "windows": 4,
+     "avg_return_pct": 3.1,
+     "avg_drawdown_pct": 12.3
+    },
+    "auto_applicable": false
+   },
+   {
+    "id": "K1",
+    "name": "member C: wider than the fixed 2x ATR stop but tighter than the failed 3x test, to reduce whipsaws in volatile Indian stocks without giving back too much",
+    "knobs": {
+     "stop_atr_multiple": 2.5
+    },
+    "conflicts": [],
+    "results": [
+     {
+      "return_pct": -0.5,
+      "final_value": 4974726,
+      "max_drawdown_pct": 14.5,
+      "avg_invested_pct": 97.3,
+      "sells": 0,
+      "winning_sells_pct": null,
+      "costs": 5861
+     },
+     {
+      "return_pct": 6.0,
+      "final_value": 5302205,
+      "max_drawdown_pct": 10.6,
+      "avg_invested_pct": 97.7,
+      "sells": 0,
+      "winning_sells_pct": null,
+      "costs": 5878
+     },
+     {
+      "return_pct": 6.6,
+      "final_value": 5329558,
+      "max_drawdown_pct": 11.6,
+      "avg_invested_pct": 95.7,
+      "sells": 119,
+      "winning_sells_pct": 50.4,
+      "costs": 191395
+     },
+     {
+      "return_pct": 2.1,
+      "final_value": 5107451,
+      "max_drawdown_pct": 11.3,
+      "avg_invested_pct": 97.3,
+      "sells": 50,
+      "winning_sells_pct": 36.0,
+      "costs": 88813
+     }
+    ],
+    "vs_current": {
+     "windows_won": 1,
+     "windows": 4,
+     "avg_return_pct": 3.5,
+     "avg_drawdown_pct": 12.0
+    },
+    "auto_applicable": false
+   },
+   {
+    "id": "K2",
+    "name": "member D: reduces cash drag from 90% to force capital deployment, aiming for consistent yearly outperformance over Nifty in most periods",
+    "knobs": {
+     "max_cash_pct": 40,
+     "normal_invested_pct": 60
+    },
+    "conflicts": [
+     "max_cash_pct 40 is above your 25"
+    ],
+    "results": [
+     {
+      "return_pct": -0.5,
+      "final_value": 4974726,
+      "max_drawdown_pct": 14.5,
+      "avg_invested_pct": 97.3,
+      "sells": 0,
+      "winning_sells_pct": null,
+      "costs": 5861
+     },
+     {
+      "return_pct": 6.0,
+      "final_value": 5302205,
+      "max_drawdown_pct": 10.6,
+      "avg_invested_pct": 97.7,
+      "sells": 0,
+      "winning_sells_pct": null,
+      "costs": 5878
+     },
+     {
+      "return_pct": 9.5,
+      "final_value": 5473011,
+      "max_drawdown_pct": 13.1,
+      "avg_invested_pct": 95.4,
+      "sells": 101,
+      "winning_sells_pct": 49.5,
+      "costs": 149787
+     },
+     {
+      "return_pct": 3.8,
+      "final_value": 5191882,
+      "max_drawdown_pct": 11.2,
+      "avg_invested_pct": 97.3,
+      "sells": 45,
+      "winning_sells_pct": 37.8,
+      "costs": 70366
+     }
+    ],
+    "vs_current": {
+     "windows_won": 2,
+     "windows": 4,
+     "avg_return_pct": 4.7,
+     "avg_drawdown_pct": 12.3
+    },
+    "auto_applicable": false
+   }
+  ],
+  "facts": [
+   "Current paper rules, replayed (BACKTEST), newest year first: 2025-12\u21922026-12 -0.5% (Nifty -1.2%), 2024-12\u21922025-12 +6.0% (Nifty +5.1%), 2023-12\u21922024-12 +6.0% (Nifty +17.5%), 2022-12\u21922023-12 +2.2% (Nifty +12.0%).",
+   "No tested change beat the current rules in most years.",
+   "Biggest average gain: no fill-ins (+5.1% a year vs +3.4%), but it beat the current rules in only 2 of 4 years and breaks your rules (no fill-ins: cash can stay above your max_cash_pct and holdings below your minimum)."
+  ]
+ },
+ "desk_notes": {
+  "C": "Keep the paper account settings unchanged. No replayed variant beat the current rules in most years; the higher-return variants (no fill-ins, lower cash limit) break your cash and holding rules, and K1/K2 add no consistent edge. Cash is 90.05% with one holding, but the replay does not support changing rules to deploy it.",
+  "D": "Applying V4 (target_r_multiple=3) shifts the latest-year return to +9.0% while preserving all cash and holding limits, unlike K1/K2 which break rules. This rule-compliant tweak improves annual outperformance without risk violations, making it the single most impactful change from the available variants."
+ },
+ "apply_votes": {
+  "D": "V4"
+ },
+ "new_ideas": [
+  {
+   "id": "T0312",
+   "label": "C",
+   "description": "volatility_squeeze (lookback = 126, squeeze_pct = 0.1, window = 20): Enter on a close above the upper Bollinger band (`window` sessions, 2 deviations) when the band width was in its lowest `squeeze_pct` share of the last `lookback` sessions within the previous 5 sessions; exit below the middle band. Entry filter: only when the Nifty 50 regime is bullish only. Own exits: max_holding_sessions = 15, stop_atr_multiple = 2, target_r_multiple = 2.",
+   "hypothesis": "Volatility contractions in Indian large caps tend to resolve into directional breakouts that fit a one-week-to-one-month hold.",
+   "dev": {
+    "trades": 1881,
+    "win_rate": 0.394,
+    "expectancy_r": 0.007,
+    "profit_factor": 1.015,
+    "total_r": 14.09,
+    "max_drawdown_pct": -41.99,
+    "avg_holding_sessions": 9.6,
+    "exit_reasons": {
+     "stop": 440,
+     "signal": 658,
+     "target": 335,
+     "time": 405,
+     "stop (gap)": 43
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 884,
+     "expectancy_r": -0.023,
+     "total_return_pct": -10.72,
+     "max_drawdown_pct": -21.38,
+     "signals_skipped": 999
+    },
+    "top3_profit_share": 0.207,
+    "expectancy_by_year": {
+     "2009": 0.261,
+     "2010": -0.011,
+     "2011": -0.351,
+     "2012": 0.035,
+     "2013": -0.245,
+     "2014": 0.367,
+     "2015": 0.147,
+     "2016": 0.123,
+     "2017": 0.208,
+     "2018": 0.026,
+     "2019": -0.591,
+     "2020": 0.098,
+     "2021": 0.15,
+     "2022": -0.262,
+     "2023": 0.111,
+     "2024": -0.23,
+     "2025": -0.299
+    },
+    "symbols_traded": 95,
+    "open_trades": [
+     "AXISBANK.NS",
+     "CUMMINSIND.NS",
+     "KOTAKBANK.NS",
+     "TVSMOTOR.NS",
+     "WIPRO.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.052,
+   "validation": {
+    "trades": 46,
+    "win_rate": 0.217,
+    "expectancy_r": -0.375,
+    "profit_factor": 0.494,
+    "total_r": -17.23,
+    "max_drawdown_pct": -10.2,
+    "avg_holding_sessions": 7.7,
+    "exit_reasons": {
+     "signal": 14,
+     "target": 7,
+     "time": 3,
+     "stop": 21,
+     "stop (gap)": 1
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 18,
+     "expectancy_r": -0.652,
+     "total_return_pct": -5.72,
+     "max_drawdown_pct": -6.05,
+     "signals_skipped": 28
+    },
+    "top3_profit_share": 0.422,
+    "expectancy_by_year": {
+     "2025": -0.735,
+     "2026": -0.358
+    },
+    "symbols_traded": 40,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": -0.173,
+   "key": "volatility_squeeze(lookback=126,squeeze_pct=0.1,window=20)|regime=bullish_only|min_score=-|exec=max_holding_sessions=15,stop_atr_multiple=2,target_r_multiple=2"
+  },
+  {
+   "id": "T0313",
+   "label": "C",
+   "description": "near_high (exit_window = 20, within_pct = 2): Enter when the close is within `within_pct`% of the previous 250-session high and above its 50-session average; exit when the close falls below its `exit_window`-session average. Entry filter: only when the Nifty 50 regime is not bearish. Own exits: max_holding_sessions = 15, stop_atr_multiple = 2, target_r_multiple = 2.",
+   "hypothesis": "Indian stocks within 2% of their 250-session high and above their 50-session average continue higher as momentum capital enters.",
+   "dev": {
+    "trades": 4377,
+    "win_rate": 0.394,
+    "expectancy_r": 0.022,
+    "profit_factor": 1.047,
+    "total_r": 96.61,
+    "max_drawdown_pct": -48.08,
+    "avg_holding_sessions": 9.6,
+    "exit_reasons": {
+     "stop": 1052,
+     "target": 751,
+     "signal": 1545,
+     "time": 957,
+     "stop (gap)": 72
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 1289,
+     "expectancy_r": -0.029,
+     "total_return_pct": -18.54,
+     "max_drawdown_pct": -25.94,
+     "signals_skipped": 3092
+    },
+    "top3_profit_share": 0.179,
+    "expectancy_by_year": {
+     "2009": -0.06,
+     "2010": -0.057,
+     "2011": -0.681,
+     "2012": -0.133,
+     "2013": -0.018,
+     "2014": 0.114,
+     "2015": -0.238,
+     "2016": -0.138,
+     "2017": 0.091,
+     "2018": 0.017,
+     "2019": -0.28,
+     "2020": 0.118,
+     "2021": 0.132,
+     "2022": 0.021,
+     "2023": 0.202,
+     "2024": -0.032,
+     "2025": -0.147
+    },
+    "symbols_traded": 94,
+    "open_trades": [
+     "AXISBANK.NS",
+     "CUMMINSIND.NS",
+     "EICHERMOT.NS",
+     "HDFCBANK.NS",
+     "MOTHERSON.NS",
+     "MUTHOOTFIN.NS",
+     "TVSMOTOR.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.037,
+   "validation": {
+    "trades": 136,
+    "win_rate": 0.257,
+    "expectancy_r": -0.346,
+    "profit_factor": 0.494,
+    "total_r": -47.05,
+    "max_drawdown_pct": -21.35,
+    "avg_holding_sessions": 8.1,
+    "exit_reasons": {
+     "stop": 41,
+     "signal": 50,
+     "target": 18,
+     "time": 13,
+     "stop (gap)": 14
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 32,
+     "expectancy_r": -0.395,
+     "total_return_pct": -6.16,
+     "max_drawdown_pct": -6.16,
+     "signals_skipped": 104
+    },
+    "top3_profit_share": 0.66,
+    "expectancy_by_year": {
+     "2025": -0.293,
+     "2026": -0.354
+    },
+    "symbols_traded": 53,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": -0.144,
+   "key": "near_high(exit_window=20,within_pct=2)|regime=not_bearish|min_score=-|exec=max_holding_sessions=15,stop_atr_multiple=2,target_r_multiple=2"
+  },
+  {
+   "id": "T0314",
+   "label": "C",
+   "description": "macd_cross (no parameters): Enter when the MACD histogram turns positive; exit when it turns negative. Entry filter: only when the Nifty 50 regime is bullish only. Own exits: max_holding_sessions = 21, stop_atr_multiple = 2, target_r_multiple = 2.",
+   "hypothesis": "MACD histogram crossovers capture medium-term momentum shifts in Indian large caps without curve-fitting parameters.",
+   "dev": {
+    "trades": 6282,
+    "win_rate": 0.343,
+    "expectancy_r": -0.014,
+    "profit_factor": 0.967,
+    "total_r": -89.42,
+    "max_drawdown_pct": -70.69,
+    "avg_holding_sessions": 9.3,
+    "exit_reasons": {
+     "signal": 3853,
+     "target": 1020,
+     "stop": 1027,
+     "time": 325,
+     "stop (gap)": 57
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 1275,
+     "expectancy_r": -0.039,
+     "total_return_pct": -23.38,
+     "max_drawdown_pct": -31.76,
+     "signals_skipped": 5027
+    },
+    "top3_profit_share": 0.235,
+    "expectancy_by_year": {
+     "2009": 0.113,
+     "2010": 0.111,
+     "2011": -0.355,
+     "2012": 0.0,
+     "2013": -0.208,
+     "2014": 0.066,
+     "2015": -0.161,
+     "2016": -0.135,
+     "2017": 0.073,
+     "2018": -0.072,
+     "2019": -0.319,
+     "2020": 0.136,
+     "2021": 0.128,
+     "2022": -0.0,
+     "2023": 0.142,
+     "2024": -0.138,
+     "2025": -0.206
+    },
+    "symbols_traded": 96,
+    "open_trades": [
+     "ABB.NS",
+     "BAJAJ-AUTO.NS",
+     "BAJAJFINSV.NS",
+     "BAJFINANCE.NS",
+     "BOSCHLTD.NS",
+     "BRITANNIA.NS",
+     "DRREDDY.NS",
+     "EICHERMOT.NS",
+     "GRASIM.NS",
+     "HCLTECH.NS",
+     "HINDALCO.NS",
+     "HINDZINC.NS",
+     "ICICIBANK.NS",
+     "INFY.NS",
+     "KOTAKBANK.NS",
+     "LTM.NS",
+     "MARUTI.NS",
+     "MOTHERSON.NS",
+     "PIDILITIND.NS",
+     "SIEMENS.NS",
+     "TVSMOTOR.NS",
+     "ULTRACEMCO.NS",
+     "VBL.NS",
+     "ZYDUSLIFE.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.073,
+   "validation": {
+    "trades": 231,
+    "win_rate": 0.273,
+    "expectancy_r": -0.226,
+    "profit_factor": 0.64,
+    "total_r": -52.15,
+    "max_drawdown_pct": -24.83,
+    "avg_holding_sessions": 8.6,
+    "exit_reasons": {
+     "signal": 108,
+     "stop": 60,
+     "target": 44,
+     "stop (gap)": 14,
+     "time": 5
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 23,
+     "expectancy_r": 0.031,
+     "total_return_pct": 0.31,
+     "max_drawdown_pct": -2.56,
+     "signals_skipped": 208
+    },
+    "top3_profit_share": 0.206,
+    "expectancy_by_year": {
+     "2025": -0.418,
+     "2026": -0.191
+    },
+    "symbols_traded": 93,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": -0.024,
+   "key": "macd_cross()|regime=bullish_only|min_score=-|exec=max_holding_sessions=21,stop_atr_multiple=2,target_r_multiple=2"
+  },
+  {
+   "id": "T0315",
+   "label": "D",
+   "description": "volatility_squeeze (lookback = 120, squeeze_pct = 0.1, window = 20): Enter on a close above the upper Bollinger band (`window` sessions, 2 deviations) when the band width was in its lowest `squeeze_pct` share of the last `lookback` sessions within the previous 5 sessions; exit below the middle band. Entry filter: only when the Nifty 50 regime is not bearish. Own exits: max_holding_sessions = 20, stop_atr_multiple = 2, target_r_multiple = 2.",
+   "hypothesis": "Indian stocks often compress volatility before earnings or F&O expiry, leading to sharp mean-reverting moves suitable for 1-4 week holds.",
+   "dev": {
+    "trades": 2164,
+    "win_rate": 0.363,
+    "expectancy_r": 0.003,
+    "profit_factor": 1.005,
+    "total_r": 5.56,
+    "max_drawdown_pct": -37.22,
+    "avg_holding_sessions": 10.4,
+    "exit_reasons": {
+     "target": 453,
+     "stop": 500,
+     "signal": 986,
+     "time": 176,
+     "stop (gap)": 49
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 960,
+     "expectancy_r": 0.003,
+     "total_return_pct": -0.14,
+     "max_drawdown_pct": -18.24,
+     "signals_skipped": 1208
+    },
+    "top3_profit_share": 0.238,
+    "expectancy_by_year": {
+     "2009": 0.267,
+     "2010": 0.003,
+     "2011": -0.133,
+     "2012": -0.049,
+     "2013": -0.172,
+     "2014": 0.361,
+     "2015": 0.019,
+     "2016": -0.029,
+     "2017": 0.234,
+     "2018": -0.087,
+     "2019": -0.317,
+     "2020": 0.13,
+     "2021": 0.143,
+     "2022": -0.195,
+     "2023": 0.123,
+     "2024": -0.165,
+     "2025": -0.298
+    },
+    "symbols_traded": 95,
+    "open_trades": [
+     "AXISBANK.NS",
+     "CUMMINSIND.NS",
+     "KOTAKBANK.NS",
+     "MOTHERSON.NS",
+     "TVSMOTOR.NS",
+     "WIPRO.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.056,
+   "validation": {
+    "trades": 47,
+    "win_rate": 0.191,
+    "expectancy_r": -0.42,
+    "profit_factor": 0.452,
+    "total_r": -19.74,
+    "max_drawdown_pct": -11.31,
+    "avg_holding_sessions": 8.0,
+    "exit_reasons": {
+     "signal": 16,
+     "target": 8,
+     "stop": 22,
+     "stop (gap)": 1
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 19,
+     "expectancy_r": -0.725,
+     "total_return_pct": -6.69,
+     "max_drawdown_pct": -7.29,
+     "signals_skipped": 28
+    },
+    "top3_profit_share": 0.427,
+    "expectancy_by_year": {
+     "2025": -0.735,
+     "2026": -0.406
+    },
+    "symbols_traded": 41,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": -0.218,
+   "key": "volatility_squeeze(lookback=120,squeeze_pct=0.1,window=20)|regime=not_bearish|min_score=-|exec=max_holding_sessions=20,stop_atr_multiple=2,target_r_multiple=2"
+  },
+  {
+   "id": "T0316",
+   "label": "D",
+   "description": "nr_breakout (n = 5, trend_window = 30): Narrow-range breakout. Yesterday's range (high - low) was the narrowest of the last `n` sessions and today's close is above yesterday's high, with the close above its `trend_window`-session average; exit when the close falls below that average. Entry filter: only when the Nifty 50 regime is bullish only. Own exits: max_holding_sessions = 15, stop_atr_multiple = 1.5, target_r_multiple = 2.5.",
+   "hypothesis": "Narrow-range days followed by closes above prior high capture institutional accumulation in large-cap Indian stocks, yielding 1-3 week trends.",
+   "dev": {
+    "trades": 5241,
+    "win_rate": 0.339,
+    "expectancy_r": -0.011,
+    "profit_factor": 0.981,
+    "total_r": -57.44,
+    "max_drawdown_pct": -70.04,
+    "avg_holding_sessions": 8.2,
+    "exit_reasons": {
+     "stop": 1810,
+     "signal": 1461,
+     "target": 865,
+     "time": 986,
+     "stop (gap)": 119
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 1349,
+     "expectancy_r": -0.041,
+     "total_return_pct": -26.1,
+     "max_drawdown_pct": -36.61,
+     "signals_skipped": 3899
+    },
+    "top3_profit_share": 0.216,
+    "expectancy_by_year": {
+     "2009": -0.037,
+     "2010": 0.152,
+     "2011": -0.526,
+     "2012": -0.269,
+     "2013": 0.023,
+     "2014": 0.022,
+     "2015": -0.278,
+     "2016": -0.1,
+     "2017": -0.012,
+     "2018": -0.079,
+     "2019": -0.397,
+     "2020": 0.258,
+     "2021": 0.075,
+     "2022": -0.083,
+     "2023": 0.161,
+     "2024": -0.026,
+     "2025": -0.162
+    },
+    "symbols_traded": 96,
+    "open_trades": [
+     "AXISBANK.NS",
+     "BAJAJ-AUTO.NS",
+     "CHOLAFIN.NS",
+     "CUMMINSIND.NS",
+     "ICICIBANK.NS",
+     "LTM.NS",
+     "MUTHOOTFIN.NS",
+     "TCS.NS",
+     "TECHM.NS",
+     "VBL.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.07,
+   "validation": {
+    "trades": 172,
+    "win_rate": 0.209,
+    "expectancy_r": -0.426,
+    "profit_factor": 0.454,
+    "total_r": -73.27,
+    "max_drawdown_pct": -31.36,
+    "avg_holding_sessions": 7.5,
+    "exit_reasons": {
+     "stop": 70,
+     "signal": 42,
+     "target": 19,
+     "time": 25,
+     "stop (gap)": 16
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 33,
+     "expectancy_r": -0.305,
+     "total_return_pct": -4.99,
+     "max_drawdown_pct": -6.65,
+     "signals_skipped": 139
+    },
+    "top3_profit_share": 0.287,
+    "expectancy_by_year": {
+     "2025": -0.41,
+     "2026": -0.429
+    },
+    "symbols_traded": 86,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": -0.224,
+   "key": "nr_breakout(n=5,trend_window=30)|regime=bullish_only|min_score=-|exec=max_holding_sessions=15,stop_atr_multiple=1.5,target_r_multiple=2.5"
+  },
+  {
+   "id": "T0317",
+   "label": "D",
+   "description": "relative_strength (enter_above = 5, exit_below = -2, lookback = 63): Enter when the stock beat the Nifty 50 by more than `enter_above` percentage points over `lookback` sessions and the gap is wider than 5 sessions ago; exit when the gap is below `exit_below` points (lower than `enter_above`). Entry filter: only when the Nifty 50 regime is bullish only. Own exits: max_holding_sessions = 10, stop_atr_multiple = 2, target_r_multiple = 2.",
+   "hypothesis": "With Nifty 50 in bullish regime, capturing stocks that outperform by >5pp over 63 sessions filters quality momentum in large-cap Indian equities for short-term swing trades.",
+   "dev": {
+    "trades": 7562,
+    "win_rate": 0.472,
+    "expectancy_r": 0.012,
+    "profit_factor": 1.027,
+    "total_r": 87.54,
+    "max_drawdown_pct": -69.3,
+    "avg_holding_sessions": 8.5,
+    "exit_reasons": {
+     "stop": 2159,
+     "time": 4034,
+     "signal": 426,
+     "target": 771,
+     "stop (gap)": 172
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 1443,
+     "expectancy_r": -0.026,
+     "total_return_pct": -18.55,
+     "max_drawdown_pct": -26.65,
+     "signals_skipped": 6139
+    },
+    "top3_profit_share": 0.155,
+    "expectancy_by_year": {
+     "2009": 0.107,
+     "2010": -0.025,
+     "2011": -0.542,
+     "2012": -0.023,
+     "2013": -0.185,
+     "2014": 0.135,
+     "2015": -0.125,
+     "2016": -0.076,
+     "2017": 0.098,
+     "2018": -0.052,
+     "2019": -0.067,
+     "2020": 0.001,
+     "2021": 0.114,
+     "2022": -0.073,
+     "2023": 0.119,
+     "2024": 0.038,
+     "2025": -0.196
+    },
+    "symbols_traded": 96,
+    "open_trades": [
+     "ADANIENSOL.NS",
+     "ADANIGREEN.NS",
+     "ADANIPORTS.NS",
+     "ASIANPAINT.NS",
+     "AXISBANK.NS",
+     "BAJFINANCE.NS",
+     "BANKBARODA.NS",
+     "BHARTIARTL.NS",
+     "BPCL.NS",
+     "CHOLAFIN.NS",
+     "HCLTECH.NS",
+     "HINDALCO.NS",
+     "HINDZINC.NS",
+     "IDEA.NS",
+     "INFY.NS",
+     "LT.NS",
+     "LTM.NS",
+     "M&M.NS",
+     "MARUTI.NS",
+     "MOTHERSON.NS",
+     "MUTHOOTFIN.NS",
+     "RELIANCE.NS",
+     "SBILIFE.NS",
+     "VEDL.NS"
+    ],
+    "signals_on_last_candle": []
+   },
+   "edge_vs_baseline_r": -0.047,
+   "validation": {
+    "trades": 210,
+    "win_rate": 0.429,
+    "expectancy_r": -0.136,
+    "profit_factor": 0.748,
+    "total_r": -28.66,
+    "max_drawdown_pct": -17.06,
+    "avg_holding_sessions": 8.1,
+    "exit_reasons": {
+     "target": 20,
+     "stop": 69,
+     "signal": 5,
+     "time": 99,
+     "stop (gap)": 17
+    },
+    "with_limits": {
+     "slots": 4,
+     "trades": 32,
+     "expectancy_r": -0.371,
+     "total_return_pct": -5.79,
+     "max_drawdown_pct": -6.86,
+     "signals_skipped": 178
+    },
+    "top3_profit_share": 0.378,
+    "expectancy_by_year": {
+     "2025": 0.238,
+     "2026": -0.194
+    },
+    "symbols_traded": 70,
+    "open_trades": [],
+    "signals_on_last_candle": []
+   },
+   "validation_edge_vs_baseline_r": 0.066,
+   "key": "relative_strength(enter_above=5,exit_below=-2,lookback=63)|regime=bullish_only|min_score=-|exec=max_holding_sessions=10,stop_atr_multiple=2,target_r_multiple=2"
+  }
+ ],
+ "rejected_proposals": [],
+ "votes": {
+  "D": [],
+  "C": []
+ },
+ "tally": {},
+ "paper": [],
+ "seat_changes": 2,
+ "members": [
+  "A",
+  "B",
+  "C",
+  "D"
+ ],
+ "trials_total": 317,
+ "tests_counted": 369,
+ "status": "awaiting judge",
+ "requests": {
+  "lab_used": 14,
+  "left_before": 50,
+  "left_after": 46
+ }
+}

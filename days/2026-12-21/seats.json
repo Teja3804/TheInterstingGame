@@ -1,0 +1,6 @@
+{
+ "notes": [
+  "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free failed (HTTP 400: Provider returned error ({\"status\":400,\"title\":\"Bad Request\",\"detail\":\"Function id '948fe171-ce7a-4332-8bc0-5e14e90259f9': DEGRADED function cannot be invoked\"})); seat tried openrouter/google/gemma-4-26b-a4b-it:free",
+  "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free failed (HTTP 400: Provider returned error ({\"status\":400,\"title\":\"Bad Request\",\"detail\":\"Function id '948fe171-ce7a-4332-8bc0-5e14e90259f9': DEGRADED function cannot be invoked\"})); seat tried openrouter/nvidia/nemotron-3.5-lightning:free"
+ ]
+}
