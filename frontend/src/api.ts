@@ -891,6 +891,7 @@ export interface OutlookRow {
   symbol: string;
   place: number;
   stands_out: string;
+  own: string | null;
 }
 
 export interface SeasonRow {
@@ -912,6 +913,10 @@ export interface FuturesOutlook {
 export interface FuturesResponse {
   plan: "futures";
   outlook?: FuturesOutlook | null;
+  own_strategies?: {
+    symbol: string;
+    rules: { words: string; cases: number; strength: number }[];
+  }[];
   label: "PAPER";
   capital: number;
   margin_cap: number;
@@ -1000,6 +1005,14 @@ export interface FuturesResponse {
     to: string;
     book: FuturesTest;
     stocks: number;
+    ever: number;
+    shaken: {
+      runs: number;
+      avg_month_pct: number;
+      low: number;
+      high: number;
+      worst_fall_pct: number;
+    };
     compare: {
       index_month_pct: number | null;
       random_month_pct?: number;

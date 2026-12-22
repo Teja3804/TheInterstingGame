@@ -1,9 +1,29 @@
 # Status
 
-Last updated: 2026-12-21 night (US time). Futures plan (PAPER) with a strategy that switches with
-season and volatility; PRs #5 to #24 merged before it.
+Last updated: 2026-12-21 late night (US time). Futures plan (PAPER) run by a nightly ranking of
+every liquid stock future, on real NSE futures prices. PRs #5 to #25 merged before it.
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-21 late night: nightly ranking on real NSE futures data
+
+Asked for: explore far beyond the listed ideas, a strategy for each stock, any Nifty 100, Bank Nifty
+or liquid midcap stock. Results and limits: `docs/FUTURES_PLAN.md`.
+
+- **New data:** NSE's public files since 2008: real futures prices, open interest, options, delivery,
+  index futures by investor type (`providers/nse.py`, branch `nse-data`).
+- **Failed companies are now in the test** (462 stocks). On that honest data the model shipped
+  earlier the same evening would have made about 0.5% to 0.8% a month, not the 0.96% reported.
+- **New ranking** (`core/nse_panels.py`, `core/ranker.py`, `services/nse_model.py`, `app/nse.py`,
+  workflow `ranking.yml`, branch `nse-model`): about 40,000 rules tried per stock, then one model over
+  everything. BACKTEST 2012 to 2026: +1.78% a month, about +1.0% since 2024; random picks −0.45%.
+- The account trades up to 8 stocks at real futures prices and closes a trade when its rank fades.
+  The season/volatility model (`core/learned.py`) and big move were replaced.
+- A bug found by a test before release: training on every second row skipped the same stocks each
+  day. Fixed and everything re-scored.
+- Site: candidates with reasons, each stock's own strategies, comparison with luck and random picks.
+
+Not yet run: the first fills (22 Dec open) and the first judge run under this plan.
 
 ## 2026-12-21 night: strategies that change with season and volatility
 

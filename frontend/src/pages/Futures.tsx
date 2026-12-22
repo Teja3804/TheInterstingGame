@@ -1,5 +1,6 @@
 // The long/short futures plan (PAPER): account, risk limits and strategies. Display only: every
 // figure comes from the backend (paper.json while config/futures.yaml is enabled).
+import { useState } from "react";
 import type { FuturesOutlook, FuturesResponse, FuturesTest, OutlookRow, SeasonRow } from "../api";
 import { BacktestTag, pct, Section, signed, Stat, Warnings } from "../components/bits";
 import { formatDate, formatInstant, formatNumber, signClass } from "../format";
@@ -352,7 +353,8 @@ export function FuturesRisk({ data }: { data: FuturesResponse }) {
                 {signed(test.compare.random_best_pct, 2)})
               </>
             )}
-            .
+            . With the scores slightly shaken, {test.shaken.runs} repeats averaged{" "}
+            {signed(test.shaken.low, 2)} to {signed(test.shaken.high, 2)}: that spread is luck.
           </p>
           <h3>Last 24 months</h3>
           <MonthTable rows={test.months} target={data.target_per_month} />
@@ -381,8 +383,8 @@ export function FuturesRisk({ data }: { data: FuturesResponse }) {
             items={[
               "Contract sizes are today's at every past date, and profits are not reinvested.",
               "The total loss limit is switched off in this test so the whole history is measured; the monthly one is on.",
-              "The stocks are today's large companies, which flatters longs and hurts shorts.",
-              "The learned strategy is scored each year by a model trained only on earlier years, but its set-up was chosen after seeing these results, so expect less in future.",
+              `Real NSE futures prices for the ${test.ever} stocks that were liquid at some time, including companies that later failed.`,
+              "Each year is scored by models trained only on earlier years, but the set-up was chosen after seeing these results, so expect less in future.",
             ]}
           />
         </Section>
@@ -407,6 +409,7 @@ function Ranking({ title, rows, of }: { title: string; rows: OutlookRow[]; of: n
               <th className="num">Rank of {of}</th>
               <th>Stock</th>
               <th>What stands out</th>
+              <th>Its own best strategy</th>
             </tr>
           </thead>
           <tbody>
@@ -415,6 +418,7 @@ function Ranking({ title, rows, of }: { title: string; rows: OutlookRow[]; of: n
                 <td className="num">{r.place}</td>
                 <td className="strong">{name(r.symbol)}</td>
                 <td>{r.stands_out || "nothing single; a mix of small things"}</td>
+                <td>{r.own ?? "too little history"}</td>
               </tr>
             ))}
           </tbody>
@@ -461,12 +465,11 @@ function Outlook({ view }: { view: FuturesOutlook }) {
       <Section title={`Today's ranking, ${formatDate(view.day)} close`}>
         <p>
           The market is {view.market.swings === "normal" ? "neither calm nor jumpy" : view.market.swings}{" "}
-          and {view.market.rising ? "above" : "below"} its 100-day average, so the model{" "}
-          {view.market.rising ? "only buys" : "buys the best and shorts the worst"}. A rank is not a
-          chance of profit.
+          and {view.market.rising ? "above" : "below"} its 100-day average. The account buys from the
+          top and shorts from the bottom. A rank is not a chance of profit.
         </p>
-        <Ranking title="Best ranked" rows={view.best} of={view.stocks} />
-        <Ranking title="Worst ranked" rows={view.worst} of={view.stocks} />
+        <Ranking title="Candidates to buy" rows={view.best} of={view.stocks} />
+        <Ranking title="Candidates to short" rows={view.worst} of={view.stocks} />
       </Section>
       <Section title={`${month} in past years`}>
         <p className="footnote">
@@ -477,6 +480,49 @@ function Outlook({ view }: { view: FuturesOutlook }) {
         <Season title={`Usually weak in ${month}`} rows={view.season.worst} />
       </Section>
     </>
+  );
+}
+
+function OwnStrategies({ rows }: { rows: NonNullable<FuturesResponse["own_strategies"]> }) {
+  const [find, setFind] = useState("");
+  const shown = rows.filter((r) => name(r.symbol).includes(find.trim().toUpperCase()));
+  return (
+    <Section title="Each stock's own strategies">
+      <p className="footnote">
+        For every stock about 40,000 rules were tried on its own past, and this year&apos;s are the
+        ones that worked best before this year. Alone they are weak; the ranking uses 200 per stock
+        together with everything else.
+      </p>
+      <label className="footnote">
+        Find a stock{" "}
+        <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="HAVELLS" />
+      </label>
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Stock</th>
+              <th>Rule</th>
+              <th className="num">Past cases</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(find ? shown : shown.slice(0, 15)).flatMap((r) =>
+              r.rules.map((rule, i) => (
+                <tr key={`${r.symbol}-${rule.words}`}>
+                  <td className="strong">{i === 0 ? name(r.symbol) : ""}</td>
+                  <td>{rule.words}</td>
+                  <td className="num">{rule.cases}</td>
+                </tr>
+              )),
+            )}
+          </tbody>
+        </table>
+      </div>
+      {!find && shown.length > 15 && (
+        <p className="footnote">Showing 15 of {shown.length} stocks. Type a name to see another.</p>
+      )}
+    </Section>
   );
 }
 
@@ -494,9 +540,12 @@ export function FuturesStrategies({ data }: { data: FuturesResponse }) {
             Stop {play.stop_atr} times the usual daily range; {play.target_r ? `target ${play.target_r} times the risk` : "no fixed target"};
             closes after {play.max_hold} trading days.
           </p>
-          {play.backtest && <TestStats test={play.backtest} capital={data.capital} />}
+          {(play.backtest ?? data.backtest?.book) && (
+            <TestStats test={(play.backtest ?? data.backtest?.book) as FuturesTest} capital={data.capital} />
+          )}
         </Section>
       ))}
+      {data.own_strategies && <OwnStrategies rows={data.own_strategies} />}
       <Section title="Daily AI search">
         {data.lab ? (
           <>

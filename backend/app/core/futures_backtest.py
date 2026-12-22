@@ -30,9 +30,12 @@ def run(
     start: dt.date | None = None,
     end: dt.date | None = None,
     reset_loss_limits: bool = True,
+    ranks: pd.DataFrame | None = None,
+    keep: Mapping[str, float] | None = None,
 ) -> tuple[list[DayPoint], list[Fill]]:
     """`book` is each play with its signed strength panel. `contract_values` is one contract's value in currency. With `reset_loss_limits` the total
-    loss limit does not end the test (the whole history is measured); the monthly one applies."""
+    loss limit does not end the test (the whole history is measured); the monthly one applies. With
+    `ranks` and `keep`, trades close when the ranking drops them (futures.out_of_favour)."""
     dates = [
         d for d in panels.close.index if (start is None or d >= start) and (end is None or d <= end)
     ]
@@ -43,12 +46,12 @@ def run(
         getattr(panels, name).to_numpy()[np.ix_(rows, cols)]
         for name in ("open", "high", "low", "close", "atr")
     ]
-    grid = np.ix_(rows, cols)
     signs = [
-        (play, np.nan_to_num(s.reindex(columns=panels.close.columns).to_numpy(dtype=float)[grid]))
+        (play, np.nan_to_num(s.reindex(index=dates, columns=symbols).to_numpy(dtype=float)))
         for play, s in book
     ]
     where = {s: i for i, s in enumerate(symbols)}
+    placed = None if ranks is None else ranks.reindex(index=dates, columns=symbols).to_numpy(float)
     if reset_loss_limits:
         params = Params(**{**params.__dict__, "total_loss_limit": math.inf})
     state = futures.new_state(params)
@@ -79,11 +82,29 @@ def run(
                 margins[symbol],
                 panels.sectors.get(symbol),
             )
-        result = futures.step(params, state, day, quotes, signals)
+        leave = None
+        if placed is not None and keep:
+            # Positions opened this morning are checked too, so look at the orders as well.
+            names = set(state.positions) | {o.symbol for o in state.pending}
+            today = {s: float(placed[i, where[s]]) for s in names if s in where}
+            leave = _leaving(state, today, keep)
+        result = futures.step(params, state, day, quotes, signals, leave=leave)
         fills += result.fills
         assert result.point is not None
         points.append(result.point)
     return points, fills
+
+
+def _leaving(
+    state: futures.State, ranks: Mapping[str, float], keep: Mapping[str, float]
+) -> dict[str, str]:
+    held = dict(state.positions)
+    for o in state.pending:
+        if o.action == "open" and o.symbol not in held:
+            held[o.symbol] = futures.Position(
+                o.symbol, o.side, o.lots, 0, "", 0, 0, None, 0, o.strategy, "", 0, mark=0
+            )
+    return futures.out_of_favour(held, ranks, keep)
 
 
 def monthly_profit(points: Sequence[DayPoint], capital: float) -> dict[str, float]:

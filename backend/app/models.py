@@ -9,7 +9,6 @@ from sqlalchemy import (
     DateTime,
     Float,
     Integer,
-    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -230,19 +229,6 @@ class FuturesAccount(Base):
     last_session: Mapped[dt.date] = mapped_column(Date)
     state_json: Mapped[str] = mapped_column(Text)
     history_json: Mapped[str] = mapped_column(Text)
-    updated_at: Mapped[dt.datetime] = mapped_column(DateTime)
-
-
-class FuturesModel(Base):
-    """What the futures plan's learned strategy has worked out (app.services.futures_model), so
-    the slow parts run once per session: compressed scores, past results and today's view."""
-
-    __tablename__ = "futures_model"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    key: Mapped[str] = mapped_column(String(32), unique=True)
-    version: Mapped[str] = mapped_column(String(64))
-    data: Mapped[bytes] = mapped_column(LargeBinary)
     updated_at: Mapped[dt.datetime] = mapped_column(DateTime)
 
 

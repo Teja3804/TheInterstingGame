@@ -1,6 +1,6 @@
 # The futures plan (PAPER only; asked for by the owner on 21 Dec 2026). While `enabled`, this
 # account replaces the share account in paper.yaml: that one stops moving and is kept.
-# Long and short stock futures, 2 to 4 stocks at a time, with at most 10 lakh used as margin out
+# Long and short stock futures, up to 8 stocks at a time, with at most 10 lakh used as margin out
 # of 50 lakh. Nothing here places a real order.
 enabled: true
 market: IN
@@ -9,9 +9,9 @@ capital: 5000000
 margin_cap: 1000000            # the money put at work as margin
 notional_cap: 5000000          # total contract value: never more than the whole account
 target_per_month: 200000       # 4% of 50 lakh. A goal to measure against; sizes never chase it
-max_positions: 4
-max_per_side: 2                # at most 2 longs and 2 shorts, so a market fall hits only one side
-max_per_sector: 2
+max_positions: 8               # as many as 50 lakh of contracts allows, usually 6 or 7
+max_per_side: 4                # at most 4 longs and 4 shorts, so a market fall hits only one side
+max_per_sector: 3
 
 risk:
   month_loss_limit: 200000     # lose this in a calendar month: close all, wait for the next month
@@ -28,208 +28,245 @@ costs:
   stamp_buy_pct: 0.002
   gst_pct: 18
   slippage_bps: 5
-  # Futures premium over the share price, a year. Measured on 21 Dec 2026 as the average gap
-  # between the January and December contracts of the 20 stocks (0.63% over 27 days).
-  carry_pct_per_year: 8.5
+  carry_pct_per_year: 0        # real futures prices are used, so the premium is already in them
 
 # Monthly expiry days. Later months are worked out as the last Tuesday (or the session before).
 expiries: [2026-12-29, 2027-01-25, 2027-02-23]
 
-# Shares per contract: NSE fo_mktlots.csv, read 21 Dec 2026 (December 2026, then January 2027
-# onwards). margin_pct: overnight (NRML) rate for the January contract, Zerodha margin
-# calculator, 21 Dec 2026. Margins change daily and lots every few months: refresh them.
+# Margin rate of each stock's January 2027 contract: overnight (NRML), Zerodha margin calculator,
+# read 21 Dec 2026. A stock without a rate here is ranked but never traded. Rates change daily:
+# refresh them now and then. Contract sizes and prices come from NSE's file every evening.
 contracts:
   as_of: 2026-12-21
-  first_new_lot_month: 2027-01
-  stocks:
-    RELIANCE.NS:   {lot_old: 500,  lot: 500,  margin_pct: 17.67}
-    TCS.NS:        {lot_old: 225,  lot: 250,  margin_pct: 19.22}
-    HDFCBANK.NS:   {lot_old: 650,  lot: 750,  margin_pct: 17.67}
-    ICICIBANK.NS:  {lot_old: 700,  lot: 700,  margin_pct: 17.64}
-    INFY.NS:       {lot_old: 400,  lot: 500,  margin_pct: 19.89}
-    BHARTIARTL.NS: {lot_old: 475,  lot: 475,  margin_pct: 17.71}
-    SBIN.NS:       {lot_old: 750,  lot: 750,  margin_pct: 17.78}
-    ITC.NS:        {lot_old: 1725, lot: 1975, margin_pct: 17.76}
-    HINDUNILVR.NS: {lot_old: 300,  lot: 300,  margin_pct: 17.78}
-    LT.NS:         {lot_old: 175,  lot: 175,  margin_pct: 17.68}
-    BAJFINANCE.NS: {lot_old: 750,  lot: 750,  margin_pct: 19.72}
-    HCLTECH.NS:    {lot_old: 400,  lot: 400,  margin_pct: 20.25}
-    KOTAKBANK.NS:  {lot_old: 2000, lot: 2000, margin_pct: 17.65}
-    SUNPHARMA.NS:  {lot_old: 350,  lot: 350,  margin_pct: 17.78}
-    MARUTI.NS:     {lot_old: 50,   lot: 50,   margin_pct: 17.76}
-    M&M.NS:        {lot_old: 200,  lot: 200,  margin_pct: 18.39}
-    AXISBANK.NS:   {lot_old: 625,  lot: 625,  margin_pct: 17.65}
-    ULTRACEMCO.NS: {lot_old: 50,   lot: 50,   margin_pct: 17.84}
-    NTPC.NS:       {lot_old: 1500, lot: 1600, margin_pct: 17.82}
-    TITAN.NS:      {lot_old: 175,  lot: 175,  margin_pct: 17.63}
-    # Added 21 Dec 2026 (same sources): the other large companies in the data that have futures.
-    ABB.NS:         {lot_old: 125, lot: 125, margin_pct: 19.95}
-    ADANIENSOL.NS:  {lot_old: 675, lot: 675, margin_pct: 40.41}
-    ADANIENT.NS:    {lot_old: 309, lot: 309, margin_pct: 22.67}
-    ADANIGREEN.NS:  {lot_old: 600, lot: 600, margin_pct: 26.24}
-    ADANIPORTS.NS:  {lot_old: 475, lot: 475, margin_pct: 19.25}
-    ADANIPOWER.NS:  {lot_old: 3550, lot: 3550, margin_pct: 23.52}
-    ALKEM.NS:       {lot_old: 125, lot: 125, margin_pct: 17.64}
-    AMBER.NS:       {lot_old: 100, lot: 100, margin_pct: 26.83}
-    AMBUJACEM.NS:   {lot_old: 1200, lot: 1350, margin_pct: 34.01}
-    APOLLOHOSP.NS:  {lot_old: 125, lot: 75, margin_pct: 17.65}
-    ASHOKLEY.NS:    {lot_old: 5000, lot: 5000, margin_pct: 22.07}
-    ASIANPAINT.NS:  {lot_old: 250, lot: 250, margin_pct: 17.65}
-    ASTRAL.NS:      {lot_old: 425, lot: 425, margin_pct: 19.59}
-    AUBANK.NS:      {lot_old: 500, lot: 500, margin_pct: 20.1}
-    AUROPHARMA.NS:  {lot_old: 550, lot: 550, margin_pct: 17.64}
-    BAJAJ-AUTO.NS:  {lot_old: 75, lot: 75, margin_pct: 17.71}
-    BAJAJFINSV.NS:  {lot_old: 300, lot: 300, margin_pct: 17.68}
-    BANDHANBNK.NS:  {lot_old: 3600, lot: 3600, margin_pct: 40.24}
-    BANKBARODA.NS:  {lot_old: 2925, lot: 2925, margin_pct: 19.26}
-    BEL.NS:         {lot_old: 1425, lot: 1425, margin_pct: 17.64}
-    BHARATFORG.NS:  {lot_old: 500, lot: 500, margin_pct: 20.13}
-    BHEL.NS:        {lot_old: 2625, lot: 1250, margin_pct: 23.3}
-    BIOCON.NS:      {lot_old: 2500, lot: 2500, margin_pct: 18.49}
-    BLUESTARCO.NS:  {lot_old: 325, lot: 350, margin_pct: 22.5}
-    BOSCHLTD.NS:    {lot_old: 25, lot: 15, margin_pct: 19.12}
-    BPCL.NS:        {lot_old: 1975, lot: 1975, margin_pct: 18.84}
-    BRITANNIA.NS:   {lot_old: 125, lot: 125, margin_pct: 17.82}
-    BSE.NS:         {lot_old: 200, lot: 200, margin_pct: 25.83}
-    CANBK.NS:       {lot_old: 6750, lot: 6750, margin_pct: 34.8}
-    CGPOWER.NS:     {lot_old: 850, lot: 850, margin_pct: 21.83}
-    CHOLAFIN.NS:    {lot_old: 625, lot: 300, margin_pct: 20.82}
-    CIPLA.NS:       {lot_old: 425, lot: 425, margin_pct: 17.78}
-    COALINDIA.NS:   {lot_old: 1350, lot: 1350, margin_pct: 17.69}
-    COFORGE.NS:     {lot_old: 475, lot: 475, margin_pct: 23.94}
-    COLPAL.NS:      {lot_old: 275, lot: 275, margin_pct: 17.8}
-    CONCOR.NS:      {lot_old: 1250, lot: 1250, margin_pct: 18.43}
-    CROMPTON.NS:    {lot_old: 2150, lot: 2325, margin_pct: 36.27}
-    CUMMINSIND.NS:  {lot_old: 100, lot: 100, margin_pct: 20.85}
-    DABUR.NS:       {lot_old: 1250, lot: 1375, margin_pct: 17.87}
-    DIVISLAB.NS:    {lot_old: 100, lot: 100, margin_pct: 17.89}
-    DIXON.NS:       {lot_old: 50, lot: 50, margin_pct: 25.69}
-    DLF.NS:         {lot_old: 950, lot: 950, margin_pct: 19.4}
-    DMART.NS:       {lot_old: 150, lot: 150, margin_pct: 17.84}
-    DRREDDY.NS:     {lot_old: 625, lot: 625, margin_pct: 17.75}
-    EICHERMOT.NS:   {lot_old: 100, lot: 100, margin_pct: 17.65}
-    ETERNAL.NS:     {lot_old: 2425, lot: 2425, margin_pct: 21.43}
-    FEDERALBNK.NS:  {lot_old: 2500, lot: 2500, margin_pct: 17.74}
-    GAIL.NS:        {lot_old: 3550, lot: 3550, margin_pct: 18.21}
-    GLENMARK.NS:    {lot_old: 375, lot: 375, margin_pct: 34.8}
-    GODREJCP.NS:    {lot_old: 500, lot: 600, margin_pct: 18.25}
-    GODREJPROP.NS:  {lot_old: 325, lot: 325, margin_pct: 22.93}
-    GRASIM.NS:      {lot_old: 250, lot: 250, margin_pct: 17.69}
-    HAL.NS:         {lot_old: 150, lot: 150, margin_pct: 18.87}
-    HAVELLS.NS:     {lot_old: 500, lot: 500, margin_pct: 17.76}
-    HDFCAMC.NS:     {lot_old: 300, lot: 300, margin_pct: 20.06}
-    HDFCLIFE.NS:    {lot_old: 1100, lot: 1100, margin_pct: 17.63}
-    HEROMOTOCO.NS:  {lot_old: 150, lot: 150, margin_pct: 18.39}
-    HINDALCO.NS:    {lot_old: 700, lot: 700, margin_pct: 18.27}
-    HINDZINC.NS:    {lot_old: 1225, lot: 1225, margin_pct: 23.31}
-    HYUNDAI.NS:     {lot_old: 275, lot: 275, margin_pct: 18.75}
-    IDFCFIRSTB.NS:  {lot_old: 9275, lot: 9275, margin_pct: 34.74}
-    INDHOTEL.NS:    {lot_old: 1000, lot: 1000, margin_pct: 17.78}
-    INDIGO.NS:      {lot_old: 150, lot: 150, margin_pct: 20.28}
-    INDUSINDBK.NS:  {lot_old: 700, lot: 700, margin_pct: 21.56}
-    IOC.NS:         {lot_old: 4875, lot: 4875, margin_pct: 17.73}
-    IRFC.NS:        {lot_old: 5425, lot: 6450, margin_pct: 20.82}
-    JINDALSTEL.NS:  {lot_old: 625, lot: 625, margin_pct: 18.4}
-    JIOFIN.NS:      {lot_old: 2350, lot: 2350, margin_pct: 18.76}
-    JSWSTEEL.NS:    {lot_old: 675, lot: 675, margin_pct: 17.77}
-    JUBLFOOD.NS:    {lot_old: 1250, lot: 1250, margin_pct: 20.75}
-    KALYANKJIL.NS:  {lot_old: 1350, lot: 1350, margin_pct: 28.98}
-    KEI.NS:         {lot_old: 175, lot: 175, margin_pct: 23.62}
-    LAURUSLABS.NS:  {lot_old: 425, lot: 425, margin_pct: 21.92}
-    LICHSGFIN.NS:   {lot_old: 1000, lot: 1000, margin_pct: 33.91}
-    LODHA.NS:       {lot_old: 625, lot: 625, margin_pct: 25.02}
-    LTM.NS:         {lot_old: 150, lot: 150, margin_pct: 20.65}
-    LUPIN.NS:       {lot_old: 425, lot: 425, margin_pct: 17.82}
-    MANAPPURAM.NS:  {lot_old: 3000, lot: 3000, margin_pct: 37.98}
-    MARICO.NS:      {lot_old: 1200, lot: 1200, margin_pct: 17.85}
-    MAXHEALTH.NS:   {lot_old: 525, lot: 525, margin_pct: 19.54}
-    MAZDOCK.NS:     {lot_old: 225, lot: 225, margin_pct: 23.89}
-    MOTHERSON.NS:   {lot_old: 6150, lot: 6150, margin_pct: 22.25}
-    MPHASIS.NS:     {lot_old: 275, lot: 275, margin_pct: 20.14}
-    MUTHOOTFIN.NS:  {lot_old: 275, lot: 275, margin_pct: 22.67}
-    NATIONALUM.NS:  {lot_old: 1875, lot: 1875, margin_pct: 25.04}
-    NAUKRI.NS:      {lot_old: 550, lot: 550, margin_pct: 20.56}
-    NESTLEIND.NS:   {lot_old: 500, lot: 500, margin_pct: 17.64}
-    NMDC.NS:        {lot_old: 6750, lot: 6750, margin_pct: 33.51}
-    OBEROIRLTY.NS:  {lot_old: 350, lot: 350, margin_pct: 19.03}
-    OFSS.NS:        {lot_old: 50, lot: 50, margin_pct: 20.89}
-    ONGC.NS:        {lot_old: 2250, lot: 2250, margin_pct: 17.65}
-    PAGEIND.NS:     {lot_old: 20, lot: 20, margin_pct: 18.65}
-    PERSISTENT.NS:  {lot_old: 125, lot: 125, margin_pct: 22.02}
-    PETRONET.NS:    {lot_old: 1900, lot: 1900, margin_pct: 19.27}
-    PFC.NS:         {lot_old: 1300, lot: 1525, margin_pct: 34.53}
-    PHOENIXLTD.NS:  {lot_old: 350, lot: 350, margin_pct: 19.86}
-    PIDILITIND.NS:  {lot_old: 500, lot: 500, margin_pct: 17.72}
-    PIIND.NS:       {lot_old: 175, lot: 225, margin_pct: 28.81}
-    PNB.NS:         {lot_old: 8000, lot: 8000, margin_pct: 34.37}
-    POLYCAB.NS:     {lot_old: 125, lot: 75, margin_pct: 20.13}
-    POWERGRID.NS:   {lot_old: 1900, lot: 1900, margin_pct: 17.66}
-    POWERINDIA.NS:  {lot_old: 25, lot: 25, margin_pct: 27.51}
-    PRESTIGE.NS:    {lot_old: 450, lot: 450, margin_pct: 23.25}
-    SAIL.NS:        {lot_old: 4700, lot: 4700, margin_pct: 37.61}
-    SBILIFE.NS:     {lot_old: 375, lot: 375, margin_pct: 17.69}
-    SHREECEM.NS:    {lot_old: 25, lot: 25, margin_pct: 17.89}
-    SHRIRAMFIN.NS:  {lot_old: 825, lot: 825, margin_pct: 22.67}
-    SIEMENS.NS:     {lot_old: 175, lot: 175, margin_pct: 20.35}
-    SOLARINDS.NS:   {lot_old: 25, lot: 25, margin_pct: 22.89}
-    SRF.NS:         {lot_old: 200, lot: 200, margin_pct: 18.33}
-    SUPREMEIND.NS:  {lot_old: 175, lot: 175, margin_pct: 19.75}
-    TATACONSUM.NS:  {lot_old: 550, lot: 550, margin_pct: 17.7}
-    TATAELXSI.NS:   {lot_old: 125, lot: 175, margin_pct: 22.33}
-    TATAPOWER.NS:   {lot_old: 1450, lot: 1450, margin_pct: 17.62}
-    TATASTEEL.NS:   {lot_old: 2750, lot: 2750, margin_pct: 18.61}
-    TECHM.NS:       {lot_old: 1200, lot: 1200, margin_pct: 19.24}
-    TIINDIA.NS:     {lot_old: 200, lot: 200, margin_pct: 21.81}
-    TMPV.NS:        {lot_old: 1600, lot: 1750, margin_pct: 21.15}
-    TORNTPHARM.NS:  {lot_old: 125, lot: 125, margin_pct: 17.64}
-    TRENT.NS:       {lot_old: 225, lot: 225, margin_pct: 22.1}
-    TVSMOTOR.NS:    {lot_old: 175, lot: 175, margin_pct: 18.41}
-    UNIONBANK.NS:   {lot_old: 4425, lot: 4425, margin_pct: 21.66}
-    UNOMINDA.NS:    {lot_old: 550, lot: 550, margin_pct: 22.14}
-    UPL.NS:         {lot_old: 1355, lot: 1355, margin_pct: 20.5}
-    VBL.NS:         {lot_old: 1275, lot: 1275, margin_pct: 19.95}
-    VEDL.NS:        {lot_old: 1150, lot: 1975, margin_pct: 22.23}
-    VOLTAS.NS:      {lot_old: 375, lot: 475, margin_pct: 21.22}
-    WIPRO.NS:       {lot_old: 3000, lot: 3000, margin_pct: 17.71}
-    ZYDUSLIFE.NS:   {lot_old: 450, lot: 450, margin_pct: 17.7}
+  margin_pct:
+    360ONE.NS:      20.96
+    ABB.NS:         19.95
+    ABCAPITAL.NS:   20.56
+    ADANIENSOL.NS:  40.41
+    ADANIENT.NS:    22.67
+    ADANIGREEN.NS:  26.24
+    ADANIPORTS.NS:  19.25
+    ADANIPOWER.NS:  23.52
+    ALKEM.NS:       17.64
+    AMBER.NS:       26.83
+    AMBUJACEM.NS:   34.01
+    ANGELONE.NS:    25.84
+    APLAPOLLO.NS:   40.91
+    APOLLOHOSP.NS:  17.65
+    ASHOKLEY.NS:    22.07
+    ASIANPAINT.NS:  17.65
+    ASTRAL.NS:      19.59
+    AUBANK.NS:      20.1
+    AUROPHARMA.NS:  17.64
+    AXISBANK.NS:    17.65
+    BAJAJ-AUTO.NS:  17.71
+    BAJAJFINSV.NS:  17.68
+    BAJFINANCE.NS:  19.72
+    BANDHANBNK.NS:  40.24
+    BANKBARODA.NS:  19.26
+    BANKINDIA.NS:   21.86
+    BDL.NS:         24.37
+    BEL.NS:         17.64
+    BHARATFORG.NS:  20.13
+    BHARTIARTL.NS:  17.71
+    BHEL.NS:        23.3
+    BIOCON.NS:      18.49
+    BLUESTARCO.NS:  22.5
+    BOSCHLTD.NS:    19.12
+    BPCL.NS:        18.84
+    BRITANNIA.NS:   17.82
+    BSE.NS:         25.83
+    CAMS.NS:        20.94
+    CANBK.NS:       34.8
+    CDSL.NS:        21.44
+    CGPOWER.NS:     21.83
+    CHOLAFIN.NS:    20.82
+    CIPLA.NS:       17.78
+    COALINDIA.NS:   17.69
+    COCHINSHIP.NS:  25.24
+    COFORGE.NS:     23.94
+    COLPAL.NS:      17.8
+    CONCOR.NS:      18.43
+    CROMPTON.NS:    36.27
+    CUMMINSIND.NS:  20.85
+    DABUR.NS:       17.87
+    DELHIVERY.NS:   19.79
+    DIVISLAB.NS:    17.89
+    DIXON.NS:       25.69
+    DLF.NS:         19.4
+    DMART.NS:       17.84
+    DRREDDY.NS:     17.75
+    EICHERMOT.NS:   17.65
+    ETERNAL.NS:     21.43
+    FEDERALBNK.NS:  17.74
+    FORTIS.NS:      19.58
+    GAIL.NS:        18.21
+    GLENMARK.NS:    34.8
+    GMRAIRPORT.NS:  20.59
+    GODFRYPHLP.NS:  28.53
+    GODREJCP.NS:    18.25
+    GODREJPROP.NS:  22.93
+    GRASIM.NS:      17.69
+    GVT&D.NS:       26.49
+    HAL.NS:         18.87
+    HAVELLS.NS:     17.76
+    HCLTECH.NS:     20.25
+    HDFCAMC.NS:     20.06
+    HDFCBANK.NS:    17.67
+    HDFCLIFE.NS:    17.63
+    HEROMOTOCO.NS:  18.39
+    HINDALCO.NS:    18.27
+    HINDPETRO.NS:   21.16
+    HINDUNILVR.NS:  17.78
+    HINDZINC.NS:    23.31
+    HYUNDAI.NS:     18.75
+    ICICIBANK.NS:   17.64
+    ICICIGI.NS:     17.64
+    IDFCFIRSTB.NS:  34.74
+    INDHOTEL.NS:    17.78
+    INDIANB.NS:     19.98
+    INDIGO.NS:      20.28
+    INDUSINDBK.NS:  21.56
+    INDUSTOWER.NS:  33.04
+    INFY.NS:        19.89
+    IOC.NS:         17.73
+    IRFC.NS:        20.82
+    ITC.NS:         17.76
+    JINDALSTEL.NS:  18.4
+    JIOFIN.NS:      18.76
+    JSWENERGY.NS:   20.89
+    JSWSTEEL.NS:    17.77
+    JUBLFOOD.NS:    20.75
+    KALYANKJIL.NS:  28.98
+    KAYNES.NS:      48.4
+    KEI.NS:         23.62
+    KFINTECH.NS:    24.34
+    KOTAKBANK.NS:   17.65
+    KPITTECH.NS:    25.19
+    LAURUSLABS.NS:  21.92
+    LICHSGFIN.NS:   33.91
+    LICI.NS:        32.83
+    LODHA.NS:       25.02
+    LT.NS:          17.68
+    LTF.NS:         22.12
+    LTM.NS:         20.65
+    LUPIN.NS:       17.82
+    M&M.NS:         18.39
+    MANAPPURAM.NS:  37.98
+    MANKIND.NS:     18.46
+    MARICO.NS:      17.85
+    MARUTI.NS:      17.76
+    MAXHEALTH.NS:   19.54
+    MAZDOCK.NS:     23.89
+    MCX.NS:         24.79
+    MFSL.NS:        19.3
+    MOTHERSON.NS:   22.25
+    MOTILALOFS.NS:  25.66
+    MPHASIS.NS:     20.14
+    MUTHOOTFIN.NS:  22.67
+    NATIONALUM.NS:  25.04
+    NAUKRI.NS:      20.56
+    NBCC.NS:        38.22
+    NESTLEIND.NS:   17.64
+    NHPC.NS:        17.71
+    NMDC.NS:        33.51
+    NTPC.NS:        17.82
+    NYKAA.NS:       18.83
+    OBEROIRLTY.NS:  19.03
+    OFSS.NS:        20.89
+    OIL.NS:         20.15
+    ONGC.NS:        17.65
+    PAGEIND.NS:     18.65
+    PATANJALI.NS:   38.73
+    PAYTM.NS:       26.23
+    PERSISTENT.NS:  22.02
+    PETRONET.NS:    19.27
+    PFC.NS:         34.53
+    PGEL.NS:        43.62
+    PHOENIXLTD.NS:  19.86
+    PIDILITIND.NS:  17.72
+    PIIND.NS:       28.81
+    PNB.NS:         34.37
+    PNBHOUSING.NS:  21.36
+    POLICYBZR.NS:   34.46
+    POLYCAB.NS:     20.13
+    POWERGRID.NS:   17.66
+    POWERINDIA.NS:  27.51
+    PREMIERENE.NS:  23.16
+    PRESTIGE.NS:    23.25
+    RBLBANK.NS:     21.36
+    RECLTD.NS:      19.79
+    RELIANCE.NS:    17.67
+    RVNL.NS:        24.54
+    SAIL.NS:        37.61
+    SBICARD.NS:     18.52
+    SBILIFE.NS:     17.69
+    SBIN.NS:        17.78
+    SHREECEM.NS:    17.89
+    SHRIRAMFIN.NS:  22.67
+    SIEMENS.NS:     20.35
+    SOLARINDS.NS:   22.89
+    SONACOMS.NS:    20.69
+    SRF.NS:         18.33
+    SUNPHARMA.NS:   17.78
+    SUPREMEIND.NS:  19.75
+    SUZLON.NS:      23.26
+    SWIGGY.NS:      28.71
+    TATACONSUM.NS:  17.7
+    TATAELXSI.NS:   22.33
+    TATAPOWER.NS:   17.62
+    TATASTEEL.NS:   18.61
+    TCS.NS:         19.22
+    TECHM.NS:       19.24
+    TIINDIA.NS:     21.81
+    TITAN.NS:       17.63
+    TMPV.NS:        21.15
+    TORNTPHARM.NS:  17.64
+    TRENT.NS:       22.1
+    TVSMOTOR.NS:    18.41
+    ULTRACEMCO.NS:  17.84
+    UNIONBANK.NS:   21.66
+    UNITDSPR.NS:    17.76
+    UNOMINDA.NS:    22.14
+    UPL.NS:         20.5
+    VBL.NS:         19.95
+    VEDL.NS:        22.23
+    VOLTAS.NS:      21.22
+    WAAREEENER.NS:  24.2
+    WIPRO.NS:       17.71
+    YESBANK.NS:     22.27
+    ZYDUSLIFE.NS:   17.7
 
 # What the account trades now, on trial. NOT proven: chosen on 21 Dec 2026 after seeing every
 # past period, so only new trading days can test them. A strategy the lab approves is served
 # before these. (The sector-gap strategy was dropped the same day: it lost on the wider list.)
 plays:
-  - key: learned
-    name: Season, volatility and averages together
+  - key: ranking
+    name: Nightly ranking of every stock
     description: >-
-      A model reads about 35 conditions for every stock each evening (time of year, how jumpy the
-      stock and the market are, distance from its 5-day average, 5-day against 10-day average,
-      dividends, sector, trend, volume) and ranks all of them. What counts changes with the
-      market. It buys the best-ranked stocks, and shorts the worst-ranked only while the Nifty is
-      below its 100-day average. For every past year it was trained only on the years before.
-    family: learned            # app/core/learned.py
-    params: {top: 5}
+      Each evening every liquid stock future is ranked from about 90 readings: price, season,
+      volatility, open interest, options, delivery buying and who holds index futures. Each stock
+      also has its own strategies, picked from about 40,000 tried on that stock's past. The account
+      buys the best ranked and shorts the worst, and closes a trade when its rank fades.
+    family: ranking            # app/core/ranker.py
+    params: {keep_rank: 0.65}  # a long is kept while it ranks in the best 35%, a short in the worst 35%
     stop_atr: 3.0
     target_r: null
-    max_hold: 10
+    max_hold: 20
     priority: 3
-  - key: big_move
-    name: Big move on heavy volume
-    description: When a stock moves at least twice its usual daily range on at least twice its usual volume (often company news), trade in the direction of the move.
-    family: shock_follow
-    params: {atrs: 2.0}
-    stop_atr: 2.0
-    target_r: null
-    max_hold: 5
-    priority: 2
 
 # The daily AI lab under this plan: free models propose long/short ideas from these families.
 lab:
   development_end: 2025-12-09
   final_test_start: 2026-06-16
   alpha: 0.05
-  prior_tests: 225             # setups tried by hand on 21 Dec 2026; they count toward the bar
+  prior_tests: 300             # setups tried by hand on 21 Dec 2026; they count toward the bar
   min_trades: 100
   final_min_trades: 10
   max_approved: 4
+  # Ideas are tested on share prices (long history, no evening files needed), so the futures
+  # premium is charged on top. Measured on 21 Dec 2026: about 8.5% a year.
+  test_account: {max_positions: 4, max_per_side: 2, max_per_sector: 2, carry_pct_per_year: 8.5}
   exits:
     stop_atr: {type: float, min: 1, max: 4}
     target_r: {type: float, min: 1, max: 6}

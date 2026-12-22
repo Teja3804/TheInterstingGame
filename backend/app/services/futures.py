@@ -8,11 +8,10 @@ from __future__ import annotations
 
 import calendar as month_calendar
 import datetime as dt
-import hashlib
 import json
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from typing import Any
 
 import numpy as np
@@ -20,38 +19,24 @@ import pandas as pd
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.config import REPO_ROOT, FuturesConfig, Settings
+from app.config import REPO_ROOT, Settings
 from app.core import futures as engine
-from app.core import learned
-from app.core.futures import LONG, Costs, Params, Play, Quote, Signal
-from app.core.futures_backtest import monthly_profit, run, summary
+from app.core.futures import LONG, SHORT, Play, Quote, Signal
+from app.core.futures_backtest import monthly_profit
 from app.core.futures_strategies import FAMILIES, Panels
-from app.models import CorporateAction, FuturesAccount, LatestQuote, RiskAlert
-from app.services import futures_model as model
+from app.models import FuturesAccount, LatestQuote, RiskAlert, SymbolProfile
 from app.services.analysis import iso_utc
 from app.services.calendars import MarketCalendar
+from app.services.nse_model import FEED, account_params, read_feed
 from app.services.research import MarketResearch, ResearchService, SymbolResearch
 
-JOIN_SESSIONS = 60  # how far back the strategies are replayed when the account opens
-MIN_COVERAGE = 0.9  # share of the stocks that must have a session's candle
-LEARNED = "learned"  # the family whose signals come from stored model scores
-RANDOM_RUNS = 5  # how many times random picks are traded by the same rules, for comparison
 APPROVED_FILE = "futures-approved.json"  # written by `python -m app.lab export`
+RANKING = "ranking"  # the family whose signals come from the nightly feed (app.nse)
+CONTRACT_ROOM = 10  # sessions a contract must have left when a trade opens
 SEVERITIES = ("CRITICAL", "HIGH", "MEDIUM", "INFO")
 
 
-def params_from(cfg: FuturesConfig) -> Params:
-    return Params(
-        capital=cfg.capital,
-        margin_cap=cfg.margin_cap,
-        notional_cap=cfg.notional_cap,
-        max_positions=cfg.max_positions,
-        max_per_side=cfg.max_per_side,
-        max_per_sector=cfg.max_per_sector,
-        month_loss_limit=cfg.risk.month_loss_limit,
-        total_loss_limit=cfg.risk.total_loss_limit,
-        costs=Costs(**cfg.costs.model_dump()),
-    )
+params_from = account_params
 
 
 def stocks_of(market: MarketResearch) -> dict[str, SymbolResearch]:
@@ -71,12 +56,12 @@ def panels_from(market: MarketResearch) -> Panels:
     return Panels.build(frames, market.benchmark.adjusted["close"], sectors)
 
 
-def contract_values(cfg: FuturesConfig, panels: Panels) -> dict[str, float]:
+def contract_values(lots: Mapping[str, int], panels: Panels) -> dict[str, float]:
     """One contract's value today, for the stocks that have both a price and a contract."""
     last = panels.close.ffill().iloc[-1]
     return {
-        s: c.lot * float(last[s])
-        for s, c in cfg.contracts.stocks.items()
+        s: lot * float(last[s])
+        for s, lot in lots.items()
         if s in last.index and math.isfinite(float(last[s]))
     }
 
@@ -92,8 +77,6 @@ class FuturesService:
         self._research = research
         self.cfg = settings.futures
         self.params = params_from(self.cfg)
-        self._features: learned.Features | None = None  # only while an update runs
-        self._family: dict[str, str] = {}
 
     # -- data --------------------------------------------------------------------------------
 
@@ -128,24 +111,24 @@ class FuturesService:
             out.append((play, p.family, dict(p.params), "trial"))
         return out
 
-    def strengths(
-        self, panels: Panels, scores: pd.DataFrame | None = None
-    ) -> list[tuple[Play, pd.DataFrame]]:
-        """Each strategy's signals. The learned one needs its stored scores; days without a
-        score have no signal."""
-        out: list[tuple[Play, pd.DataFrame]] = []
-        for play, family, args, _ in self.book():
-            if family != LEARNED:
-                out.append((play, FAMILIES[family](panels, args)))
-            elif scores is not None and not scores.empty:
-                out.append((play, self._picks(panels, scores, args)))
-        return out
+    def feed(self) -> dict[str, Any] | None:
+        """The nightly ranking: real futures prices, ranks and signals of the last sessions."""
+        return read_feed(REPO_ROOT / "data" / FEED)
 
-    def _picks(
-        self, panels: Panels, scores: pd.DataFrame, args: Mapping[str, float]
-    ) -> pd.DataFrame:
-        known = scores.reindex(columns=panels.close.columns)
-        return learned.picks(panels, known, int(args["top"]), list(self.cfg.contracts.stocks))
+    def lots(self) -> dict[str, int]:
+        """Shares per contract of the last listed contract, for the stocks that may be traded."""
+        feed = self.feed()
+        if feed is None:
+            return {}
+        quotes = feed["days"][feed["day"]]["quotes"]
+        return {
+            s: int(q["contracts"][max(q["contracts"])][4])
+            for s, q in quotes.items()
+            if s in self.cfg.contracts.margin_pct
+        }
+
+    def _keep(self) -> dict[str, float]:
+        return {p.key: a["keep_rank"] for p, f, a, _ in self.book() if f == RANKING}
 
     def _calendar(self) -> MarketCalendar:
         market = self._settings.markets[self.cfg.market]
@@ -168,167 +151,118 @@ class FuturesService:
                 return found
             year, month = (year + 1, 1) if month == 12 else (year, month + 1)
 
-    def lot(self, symbol: str, expiry: dt.date) -> int:
-        stock = self.cfg.contracts.stocks[symbol]
-        new = expiry.strftime("%Y-%m") >= self.cfg.contracts.first_new_lot_month
-        return stock.lot if new else stock.lot_old
-
-    def _quotes(self, db: Session, market: MarketResearch, day: dt.date) -> dict[str, Quote]:
-        """Traded (split-adjusted) prices for the day; ATR is rescaled to them."""
-        dividends = {
-            row.symbol: row.value
-            for row in db.scalars(
-                select(CorporateAction).where(
-                    CorporateAction.date == day, CorporateAction.action_type == "dividend"
-                )
-            )
-        }
+    def _quotes(
+        self, db: Session, today: Mapping[str, Any], day: dt.date, state: engine.State
+    ) -> dict[str, Quote]:
+        """The day's futures prices: the contract held or ordered, otherwise the one a new trade
+        would use. No carry and no dividends: real futures prices already hold both."""
+        using = {o.symbol: o.contract for o in state.pending}
+        using |= {p.symbol: p.contract for p in state.positions.values()}
+        rows = db.execute(select(SymbolProfile.symbol, SymbolProfile.sector)).all()
+        sectors: dict[str, str | None] = {row[0]: row[1] for row in rows}
+        target = self.expiry(day, CONTRACT_ROOM).isoformat()
         out: dict[str, Quote] = {}
-        items = stocks_of(market)
-        for symbol, stock in self.cfg.contracts.stocks.items():
-            item = items.get(symbol)
-            if item is None or day not in item.data.frame.index or day not in item.frame.index:
+        for symbol, q in today["quotes"].items():
+            contracts, margin = q["contracts"], self.cfg.contracts.margin_pct.get(symbol)
+            wanted = using.get(symbol) or target
+            if wanted not in contracts:
+                # NSE moved the expiry by a day or two for a holiday: take the nearest one.
+                near = [c for c in contracts if c[:7] == wanted[:7]]
+                if not near:
+                    continue
+                wanted = near[0]
+            if margin is None:
                 continue
-            raw: Any = item.data.frame.loc[day]
-            adjusted: Any = item.frame.loc[day]
-            prices = [float(raw[c]) for c in ("open", "high", "low", "close")]
-            if not all(math.isfinite(v) and v > 0 for v in prices):
-                continue
-            atr = float(adjusted["atr"]) * prices[3] / float(adjusted["close"])
+            o, h, low, c, lot = contracts[wanted]
             out[symbol] = Quote(
-                open=prices[0],
-                high=prices[1],
-                low=prices[2],
-                close=prices[3],
-                atr=atr,
-                lot=stock.lot,
-                margin_pct=stock.margin_pct,
-                sector=item.sector,
-                dividend=float(dividends.get(symbol, 0.0)),
+                o, h, low, c, q["atr_pct"] * c / 100, lot, margin, sectors.get(symbol)
             )
         return out
 
-    def _signals(self, book: Sequence[tuple[Play, pd.DataFrame]], day: dt.date) -> list[Signal]:
+    def _signals(
+        self, feed: Mapping[str, Any], day: dt.date, extra: Sequence[tuple[Play, pd.DataFrame]]
+    ) -> list[Signal]:
+        today = feed["days"][day.isoformat()]
         out: list[Signal] = []
-        for play, strength in book:
+        for play, family, _, _ in self.book():
+            if family != RANKING:
+                continue
+            for symbol, v in today["signals"].items():
+                side = LONG if v > 0 else SHORT
+                rank = today["ranks"].get(symbol)
+                place = f"rank {rank:.0%}" if rank is not None else "ranked"
+                why = feed["reasons"].get(symbol) if day.isoformat() == feed["day"] else None
+                out.append(Signal(symbol, side, abs(v), play, place + (f": {why}" if why else "")))
+        for play, strength in extra:
             if day not in strength.index:
                 continue
             row: Any = strength.loc[day]
             for symbol, value in row.items():
                 v = float(value)
-                if math.isfinite(v) and v != 0 and str(symbol) in self.cfg.contracts.stocks:
-                    out.append(
-                        Signal(
-                            str(symbol),
-                            LONG if v > 0 else engine.SHORT,
-                            abs(v),
-                            play,
-                            self._why(play, str(symbol), v, day),
-                        )
-                    )
+                if math.isfinite(v) and v != 0 and symbol in self.cfg.contracts.margin_pct:
+                    side = LONG if v > 0 else SHORT
+                    out.append(Signal(str(symbol), side, abs(v), play, f"{play.name} signal"))
         return out
 
-    def _why(self, play: Play, symbol: str, value: float, day: dt.date) -> str:
-        family = self._family.get(play.key, "")
-        if family == LEARNED:
-            side = LONG if value > 0 else engine.SHORT
-            if self._features is None:
-                return f"among the {'best' if value > 0 else 'worst'} scores"
-            return learned.describe(learned.conditions(self._features, symbol, day), side)
-        if family == "shock_follow":
-            return (
-                f"moved {abs(value):.1f} times its usual daily range "
-                f"{'up' if value > 0 else 'down'} on heavy volume"
-            )
-        if family == "sector_spread":
-            return (
-                f"{abs(value):.1f} points {'behind' if value > 0 else 'ahead of'} its sector "
-                "peers over two weeks"
-            )
-        return f"{play.name} signal"
+    def _lab_strengths(self, db: Session, now: dt.datetime) -> list[tuple[Play, pd.DataFrame]]:
+        """Signals of strategies the AI lab approved, from share prices."""
+        plays = [(p, f, a) for p, f, a, _ in self.book() if f != RANKING]
+        market = self._market(db, now) if plays else None
+        if market is None:
+            return []
+        panels = panels_from(market)
+        return [(p, FAMILIES[f](panels, a)) for p, f, a in plays]
 
     # -- moving the account -------------------------------------------------------------------
 
     def _account(self, db: Session) -> FuturesAccount | None:
         return db.scalar(select(FuturesAccount).where(FuturesAccount.key == self.cfg.account_key))
 
-    def _ready(self, market: MarketResearch, day: dt.date, needed: set[str]) -> bool:
-        items = stocks_of(market)
-        have = {s for s, item in items.items() if day in item.data.frame.index}
-        if day not in market.benchmark.adjusted.index:
-            return False
-        return needed <= have and len(have) / len(items) >= MIN_COVERAGE
-
     def _step(
         self,
         db: Session,
-        market: MarketResearch,
+        feed: Mapping[str, Any],
         state: engine.State,
-        book: Sequence[tuple[Play, pd.DataFrame]],
         day: dt.date,
+        extra: Sequence[tuple[Play, pd.DataFrame]],
     ) -> engine.StepResult:
-        hold = max(play.max_hold for play, _ in book)
-        expiry = self.expiry(day, hold)
-        quotes = {
-            s: replace(q, lot=self.lot(s, expiry)) for s, q in self._quotes(db, market, day).items()
-        }
-
-        def contract(_day: dt.date, _hold: int) -> str:
-            return expiry.isoformat()
-
-        return engine.step(self.params, state, day, quotes, self._signals(book, day), contract)
-
-    def _join_open_trades(
-        self,
-        db: Session,
-        market: MarketResearch,
-        state: engine.State,
-        book: Sequence[tuple[Play, pd.DataFrame]],
-        days: Sequence[dt.date],
-    ) -> list[str]:
-        """On opening: the strategies are replayed over the last sessions, and trades they
-        would hold now with at least half their time left are entered at the next open, with a
-        fresh stop and only the time that is left. Orders already decided come first."""
-        shadow = engine.new_state(self.params)
-        for day in days[-JOIN_SESSIONS:]:
-            self._step(db, market, shadow, book, day)
-        plays = {play.key: play for play, _ in book}
-        quotes = self._quotes(db, market, days[-1])
-        expiry = self.expiry(days[-1], max(play.max_hold for play, _ in book))
-        leaving = {o.symbol for o in shadow.pending if o.action == "close"}
-        joined: list[str] = []
-        for p in sorted(shadow.positions.values(), key=lambda x: x.sessions / x.max_hold):
-            left = p.max_hold - p.sessions
-            taken = {o.symbol for o in state.pending}
-            if (
-                2 * left < p.max_hold
-                or p.symbol in taken | leaving
-                or len(taken) >= self.params.max_positions
-                or sum(o.side == p.side for o in state.pending) >= self.params.max_per_side
-            ):
-                continue
-            quote, play = quotes[p.symbol], plays[p.strategy]
-            lot = self.lot(p.symbol, expiry)
-            lots = engine.lots_for(self.params, quote.close, lot, quote.margin_pct)
-            if lots <= 0:
-                continue
-            state.pending.append(
-                engine.Order(
-                    p.symbol,
-                    "open",
-                    p.side,
-                    lots,
-                    lot,
-                    play.stop_atr * quote.atr,
-                    play.target_r,
-                    left,
-                    p.strategy,
-                    f"{p.reason}; joining the trade this strategy opened on {p.entry_date}",
-                    expiry.isoformat(),
+        today = feed["days"][day.isoformat()]
+        for position in state.positions.values():
+            factor = (today["quotes"].get(position.symbol) or {}).get("factor") or 1.0
+            if factor != 1.0:
+                engine.split(position, factor)
+        quotes = self._quotes(db, today, day, state)
+        held = dict(state.positions)
+        for o in state.pending:  # opened this morning: checked at tonight's close too
+            if o.action == "open" and o.symbol not in held:
+                held[o.symbol] = engine.Position(
+                    o.symbol, o.side, o.lots, 0, "", 0, 0, None, 0, o.strategy, "", 0
                 )
+        leave = engine.out_of_favour(held, today["ranks"], self._keep())
+        calendar = self._calendar()
+        for symbol, contract in {
+            **{o.symbol: o.contract for o in state.pending},
+            **{p.symbol: p.contract for p in state.positions.values()},
+        }.items():
+            end = dt.date.fromisoformat(contract) if contract else None
+            if end and len(calendar.sessions_between(day + dt.timedelta(days=1), end)) <= 2:
+                leave[symbol] = "contract about to expire"
+        expiry = self.expiry(day, CONTRACT_ROOM).isoformat()
+        result = engine.step(
+            self.params,
+            state,
+            day,
+            quotes,
+            self._signals(feed, day, extra),
+            lambda _day, _hold: expiry,
+            leave,
+        )
+        missing = sorted(set(state.positions) - set(quotes))
+        if missing:
+            result.notes.append(
+                ("No futures price today for " + ", ".join(missing), "kept at the last price")
             )
-            joined.append(p.symbol)
-        return joined
+        return result
 
     def _before_next_open(self, day: dt.date, now: dt.datetime) -> bool:
         calendar = self._calendar()
@@ -340,39 +274,30 @@ class FuturesService:
     def _change_strategies(
         self,
         db: Session,
-        market: MarketResearch,
+        feed: Mapping[str, Any],
         state: engine.State,
         history: dict[str, Any],
-        book: Sequence[tuple[Play, pd.DataFrame]],
+        extra: Sequence[tuple[Play, pd.DataFrame]],
         day: dt.date,
-    ) -> bool:
-        """When strategies were added or dropped after `day` was processed and the next session
-        has not opened yet: orders of dropped strategies are cancelled, and the new ones use
-        `day`'s close to fill the free places. Open positions are never touched."""
-        keys = {play.key for play, _ in book}
+    ) -> None:
+        """Strategies were added or dropped after `day` was processed and the next session has
+        not opened yet: orders of dropped strategies are cancelled, and the new ones use `day`'s
+        close to fill the free places. Open positions are never touched."""
+        keys = {play.key for play, *_ in self.book()}
         known = set(history.get("plays") or [])
-        if not known:  # accounts opened before the list was kept
-            known = {o.strategy for o in state.pending} | {f["strategy"] for f in history["fills"]}
-        if keys == known:
-            return False
         history["plays"] = sorted(keys)
         dropped = [o for o in state.pending if o.action == "open" and o.strategy not in keys]
         state.pending = [o for o in state.pending if o not in dropped]
         before = {o.symbol for o in state.pending}
         if not state.stopped and state.halted_month != day.isoformat()[:7]:
-            hold = max(play.max_hold for play, _ in book)
-            expiry = self.expiry(day, hold)
-            quotes = {
-                s: replace(q, lot=self.lot(s, expiry))
-                for s, q in self._quotes(db, market, day).items()
-            }
+            expiry = self.expiry(day, CONTRACT_ROOM).isoformat()
             engine.enter(
                 self.params,
                 state,
                 day,
-                quotes,
-                self._signals([x for x in book if x[0].key not in known], day),
-                lambda _day, _hold: expiry.isoformat(),
+                self._quotes(db, feed["days"][day.isoformat()], day, state),
+                [x for x in self._signals(feed, day, extra) if x.play.key not in known],
+                lambda _day, _hold: expiry,
             )
         added = [f"{o.side} {o.symbol}" for o in state.pending if o.symbol not in before]
         detail = []
@@ -393,35 +318,13 @@ class FuturesService:
                 "detail": ". ".join(detail) + ".",
             }
         )
-        return True
-
-    def _learn(
-        self, db: Session, market: MarketResearch, day: dt.date
-    ) -> tuple[Panels, pd.DataFrame]:
-        """Prices up to `day` and the learned strategy's scores for them (if it is in use)."""
-        panels = panels_from(market).until(day)
-        self._family = {play.key: family for play, family, _, _ in self.book()}
-        if LEARNED not in self._family.values():
-            return panels, pd.DataFrame()
-        paid = model.dividends(db, panels)
-        scores = model.update_scores(db, panels, paid)
-        self._features = learned.features(panels, paid, 10)
-        return panels, scores
 
     def update(self, db: Session, now: dt.datetime) -> dict[str, Any]:
-        """Process every completed session not yet processed. The first run opens the account at
-        the latest completed close and decides the first orders there."""
-        market = self._market(db, now)
-        if market is None or market.last_completed is None:
-            return {"processed": [], "note": "no market data yet"}
-        try:
-            return self._update(db, now, market, market.last_completed)
-        finally:
-            self._features = None
-
-    def _update(
-        self, db: Session, now: dt.datetime, market: MarketResearch, last: dt.date
-    ) -> dict[str, Any]:
+        """Process every session in the nightly feed that is not yet processed. The first run
+        opens the account at the feed's last close and decides the first orders there."""
+        feed = self.feed()
+        if feed is None:
+            return {"processed": [], "note": "no nightly ranking yet"}
         account = self._account(db)
         if account is None:
             state = engine.new_state(self.params)
@@ -429,202 +332,83 @@ class FuturesService:
         else:
             state = engine.State.from_json(json.loads(account.state_json))
             history = json.loads(account.history_json)
-        keys = {play.key for play, *_ in self.book()}
-        every = [d for d in market.benchmark.adjusted.index if d <= last]
+        every = [dt.date.fromisoformat(d) for d in sorted(feed["days"])]
         days = every[-1:] if account is None else [d for d in every if d > account.last_session]
-        ready: list[dt.date] = []
-        note = None
-        for day in days:
-            needed = set(state.positions) | {o.symbol for o in state.pending}
-            if not self._ready(market, day, needed):
-                note = f"waiting for the {day.isoformat()} candles"
-                break
-            ready.append(day)
+        keys = {play.key for play, *_ in self.book()}
         changed = (
             account is not None
+            and account.last_session in every
             and set(history.get("plays") or []) != keys
             and self._before_next_open(account.last_session, now)  # else the next close does it
         )
+        extra = self._lab_strengths(db, now) if days or changed else []
+        if account is not None and changed:
+            self._change_strategies(db, feed, state, history, extra, account.last_session)
         processed: list[str] = []
-        if ready or changed:
-            assert ready or account is not None
-            until = ready[-1] if ready else account.last_session  # type: ignore[union-attr]
-            panels, scores = self._learn(db, market, until)
-            book = self.strengths(panels, scores)
-            if account is not None and changed:
-                changed = self._change_strategies(
-                    db, market, state, history, book, account.last_session
+        for day in days:
+            result = self._step(db, feed, state, day, extra)
+            if account is None:
+                history["notes"].append(
+                    {
+                        "date": day.isoformat(),
+                        "title": "Futures paper account opened",
+                        "detail": f"{self.cfg.capital:,.0f} INR of simulated money, at most "
+                        f"{self.cfg.margin_cap:,.0f} of it used as margin.",
+                    }
                 )
-            for day in ready:
-                needed = set(state.positions) | {o.symbol for o in state.pending}
-                if not self._ready(market, day, needed):
-                    note = f"waiting for the {day.isoformat()} candles"
-                    break
-                result = self._step(db, market, state, book, day)
-                if account is None:
-                    history["notes"].append(
-                        {
-                            "date": day.isoformat(),
-                            "title": "Futures paper account opened",
-                            "detail": f"{self.cfg.capital:,.0f} INR of simulated money, at most "
-                            f"{self.cfg.margin_cap:,.0f} of it used as margin.",
-                        }
-                    )
-                    account = FuturesAccount(
-                        key=self.cfg.account_key,
-                        opened_session=day,
-                        last_session=day,
-                        state_json="",
-                        history_json="",
-                        updated_at=now,
-                    )
-                    db.add(account)
-                    joined = self._join_open_trades(db, market, state, book, every)
-                    if joined:
-                        history["notes"].append(
-                            {
-                                "date": day.isoformat(),
-                                "title": "Joined open trades: " + ", ".join(joined),
-                                "detail": "Trades these strategies already had open, with at "
-                                "least half their time left, are entered at the next open.",
-                            }
-                        )
-                history["plays"] = sorted(keys)
-                history["fills"] += [asdict(f) for f in result.fills]
-                history["notes"] += [
-                    {"date": day.isoformat(), "title": t, "detail": d} for t, d in result.notes
-                ]
-                assert result.point is not None
-                history["days"].append(asdict(result.point))
-                account.last_session = day
-                processed.append(day.isoformat())
-            if account is not None and (processed or changed):
-                account.state_json = json.dumps(state.to_json())
-                account.history_json = json.dumps(history)
-                account.updated_at = (
-                    now.astimezone(dt.UTC).replace(tzinfo=None) if now.tzinfo else now
+                account = FuturesAccount(
+                    key=self.cfg.account_key,
+                    opened_session=day,
+                    last_session=day,
+                    state_json="",
+                    history_json="",
+                    updated_at=now,
                 )
-                db.commit()
-            if self._features is not None:
-                view = model.outlook(
-                    panels, self._features, scores, list(self.cfg.contracts.stocks)
-                )
-                model.write(db, "outlook", learned.VERSION, json.dumps(view).encode())
-        self.tests(db, market)
+                db.add(account)
+            history["plays"] = sorted(keys)
+            history["fills"] += [asdict(f) for f in result.fills]
+            history["notes"] += [
+                {"date": day.isoformat(), "title": t, "detail": d} for t, d in result.notes
+            ]
+            assert result.point is not None
+            history["days"].append(asdict(result.point))
+            account.last_session = day
+            processed.append(day.isoformat())
+        if account is not None and (processed or changed):
+            account.state_json = json.dumps(state.to_json())
+            account.history_json = json.dumps(history)
+            account.updated_at = now.astimezone(dt.UTC).replace(tzinfo=None) if now.tzinfo else now
+            db.commit()
+        last = self._calendar().last_completed_session(now)
+        waiting = last is not None and account is not None and last > account.last_session
         return {
             "processed": processed,
-            "strategies_changed": bool(changed),
+            "strategies_changed": changed,
             "orders": [f"{o.action} {o.side} {o.symbol} x{o.lots}" for o in state.pending],
-            "note": note,
+            "note": f"waiting for NSE's evening files for {last}" if waiting else None,
         }
-
-    # -- past results --------------------------------------------------------------------------
-
-    def tests(self, db: Session, market: MarketResearch) -> dict[str, Any]:
-        """The account's exact rules over the past (BACKTEST). Worked out once per session and
-        set of rules, then stored."""
-        rules = (learned.VERSION, market.last_completed, self.book(), self.params)
-        text = repr(
-            (*rules, self.cfg.contracts, self.cfg.target_per_month, sorted(stocks_of(market)))
-        )
-        version = hashlib.sha256(text.encode()).hexdigest()
-        stored = model.read_json(db, "tests", version)
-        if stored is None:
-            stored = self._run_tests(db, market)
-            model.write(db, "tests", version, json.dumps(stored).encode())
-        return stored
-
-    def _run_tests(self, db: Session, market: MarketResearch) -> dict[str, Any]:
-        panels = panels_from(market)
-        values = contract_values(self.cfg, panels)
-        margins = {s: c.margin_pct for s, c in self.cfg.contracts.stocks.items()}
-        scores = model.stored_scores(db)
-        strengths = self.strengths(panels, scores)
-        # The learned strategy has scores only from its first tested year: measure all from there.
-        start = None if scores.empty else scores.index[0]
-
-        def measure(book: Sequence[tuple[Play, pd.DataFrame]]) -> tuple[dict[str, Any], Any]:
-            points, fills = run(self.params, panels, book, values, margins, start)
-            result = summary(points, fills, self.cfg.capital, self.cfg.target_per_month)
-            return result, points
-
-        total, points = measure(strengths)
-        months = monthly_profit(points, self.cfg.capital)
-        years: dict[str, float] = {}
-        for month, profit in months.items():
-            years[month[:4]] = years.get(month[:4], 0.0) + profit
-        plays = (
-            {play.key: measure([(play, strength)])[0] for play, strength in strengths}
-            if len(strengths) > 1
-            else {play.key: total for play, _ in strengths}
-        )
-        return {
-            "from": points[0].date if points else None,
-            "to": points[-1].date if points else None,
-            "book": total,
-            "plays": plays,
-            "stocks": len(values),
-            "compare": self._compare(panels, scores, measure, list(months)),
-            "years": [
-                {"year": y, "profit": round(p), "pct": round(100 * p / self.cfg.capital, 1)}
-                for y, p in sorted(years.items())
-            ],
-            "months": [
-                {"month": m, "profit": round(p), "pct": round(100 * p / self.cfg.capital, 2)}
-                for m, p in list(months.items())[-24:]
-            ],
-            "label": "BACKTEST",
-        }
-
-    def _compare(
-        self, panels: Panels, scores: pd.DataFrame, measure: Any, months: Sequence[str]
-    ) -> dict[str, Any]:
-        """What the Nifty did over the same months, and the learned strategy's own rules with
-        randomly picked stocks. The random picks carry the same bias from today's stock list, so
-        only the difference to them says anything about the picking."""
-        index = panels.index.copy()
-        index.index = pd.PeriodIndex(pd.to_datetime(list(index.index)), freq="M")
-        change = index.groupby(level=0).last().pct_change(fill_method=None) * 100
-        change = change[[str(p) in set(months) for p in change.index]].dropna()
-        out: dict[str, Any] = {
-            "index_month_pct": _r(float(change.mean())) if len(change) else None,
-        }
-        entry = next(((p, a) for p, f, a, _ in self.book() if f == LEARNED), None)
-        if entry is None or scores.empty:
-            return out
-        play, args = entry
-        rng = np.random.default_rng(0)
-        averages = []
-        for _ in range(RANDOM_RUNS):
-            noise = pd.DataFrame(rng.random(scores.shape), scores.index, scores.columns)
-            noise = noise.where(scores.notna())
-            averages.append(measure([(play, self._picks(panels, noise, args))])[0]["avg_month_pct"])
-        found = [a for a in averages if a is not None]
-        if found:
-            out |= {
-                "random_month_pct": _r(sum(found) / len(found)),
-                "random_best_pct": _r(max(found)),
-                "random_runs": len(found),
-            }
-        return out
 
     # -- the page ----------------------------------------------------------------------------
 
-    def _live(self, db: Session, last: dt.date) -> dict[str, tuple[float, str]]:
-        """Delayed quotes newer than the last processed close."""
+    def _live(self, db: Session, feed: Mapping[str, Any]) -> dict[str, tuple[float, str]]:
+        """How far the share itself has moved since the last processed close (ratio, time), from
+        delayed quotes. Futures move with it closely; the evening file settles the difference."""
+        last = dt.date.fromisoformat(feed["day"])
+        quotes = feed["days"][feed["day"]]["quotes"]
         tz = self._calendar().tz
         out: dict[str, tuple[float, str]] = {}
         for row in db.scalars(select(LatestQuote).where(LatestQuote.market == self.cfg.market)):
-            if row.price is None or row.market_time is None:
+            spot = (quotes.get(row.symbol) or {}).get("spot")
+            if row.price is None or row.market_time is None or not spot:
                 continue
             when = row.market_time.replace(tzinfo=dt.UTC)
             if when.astimezone(tz).date() > last:
-                out[row.symbol] = (row.price, iso_utc(row.market_time) or "")
+                out[row.symbol] = (row.price / spot, iso_utc(row.market_time) or "")
         return out
 
     def payload(self, db: Session, now: dt.datetime) -> dict[str, Any]:
         cfg = self.cfg
-        market = self._market(db, now)
+        feed = self.feed()
         base: dict[str, Any] = {
             "plan": "futures",
             "label": "PAPER",
@@ -637,12 +421,14 @@ class FuturesService:
             "rules": self.rules(),
             "contracts_as_of": cfg.contracts.as_of.isoformat(),
         }
-        if market is None:
-            return base | {"unavailable_reason": "No stored market data yet."}
+        if feed is None:
+            return base | {"unavailable_reason": "The nightly ranking has not run yet."}
         names = {play.key: (play, status) for play, _, _, status in self.book()}
-        tests = self.tests(db, market)
-        base["stocks"] = len(set(self.cfg.contracts.stocks) & set(stocks_of(market)))
-        base["outlook"] = model.read_json(db, "outlook", learned.VERSION) or None
+        tests = feed["tests"]
+        base["stocks"] = len(self.lots())
+        base["outlook"] = feed["outlook"]
+        base["own_strategies"] = feed["own_strategies"]
+        base["ranking_made_utc"] = feed["made_at_utc"]
         base["backtest"] = tests
         base["plays"] = [
             {
@@ -664,11 +450,12 @@ class FuturesService:
             return base | {"unavailable_reason": "The account opens at the next update."}
         state = engine.State.from_json(json.loads(account.state_json))
         history = json.loads(account.history_json)
-        live = self._live(db, account.last_session)
+        live = self._live(db, feed) if feed["day"] == account.last_session.isoformat() else {}
         positions: list[dict[str, Any]] = []
         live_change = 0.0
         for p in state.positions.values():
-            price, as_of = live.get(p.symbol, (p.mark, None))
+            moved, as_of = live.get(p.symbol, (1.0, None))
+            price = p.mark * moved
             change = p.sign * (price - p.mark) * p.shares
             live_change += change
             pnl = p.sign * (price - p.entry_price) * p.shares + p.dividends - p.paid
@@ -802,13 +589,16 @@ class FuturesService:
             f"Goal: {c.target_per_month:,.0f} INR a month ({100 * c.target_per_month / c.capital:g}% "
             f"of {c.capital:,.0f}). Sizes never grow to chase it.",
             f"At most {c.margin_cap:,.0f} INR is used as futures margin; the rest is backup.",
-            f"Up to {c.max_positions} stocks at once out of {len(c.contracts.stocks)}, at most {c.max_per_side} long and "
+            f"Up to {c.max_positions} stocks at once, at most {c.max_per_side} long and "
             f"{c.max_per_side} short.",
-            "Every trade has a stop from the start and closes at its time limit.",
+            "Every trade has a stop from the start, and closes when its rank fades or at its time "
+            "limit.",
+            "The 50 most traded names are always allowed; others only when their swings are moderate "
+            "or high.",
             f"Down {c.risk.month_loss_limit:,.0f} INR in a month: everything closes until next month. "
             f"Down {c.risk.total_loss_limit:,.0f} INR in total: trading stops until you decide.",
-            "Simulated. Prices are the shares' own delayed prices plus the usual futures premium; "
-            "real futures prices are not in the free data.",
+            "Simulated, on NSE's own end-of-day futures prices. During the day, open trades are "
+            "shown with the share's delayed price.",
         ]
 
     # -- the risk desk -------------------------------------------------------------------------
@@ -889,6 +679,18 @@ class FuturesService:
                 f"These rules averaged {average:+.2f}% a month ({average / 100 * c.capital:,.0f} INR) and "
                 f"reached the goal in {100 * (book.get('months_at_target') or 0):.0f}% of months.",
                 "Treat the goal as a goal. Do not add size to chase it.",
+            )
+        typical = ((body.get("backtest") or {}).get("shaken") or {}).get("worst_fall_pct")
+        limit = 100 * c.risk.total_loss_limit / c.capital
+        if typical is not None and typical > limit:
+            add(
+                "fut_falls",
+                "MEDIUM",
+                "BACKTEST",
+                "Past falls were bigger than the total loss limit",
+                f"In past tests the account fell about {typical:.0f}% from a high at worst. Trading "
+                f"stops at a loss of {limit:.0f}%.",
+                "Expect the limit to be reached in some years, even if the strategy works.",
             )
         if any(p["status"] == "trial" for p in body.get("plays", [])):
             add(

@@ -317,16 +317,9 @@ class FuturesCostsConfig(BaseModel):
     carry_pct_per_year: float
 
 
-class FuturesStockConfig(BaseModel):
-    lot_old: int = Field(gt=0)
-    lot: int = Field(gt=0)
-    margin_pct: float = Field(gt=0, le=100)
-
-
 class FuturesContractsConfig(BaseModel):
     as_of: dt.date
-    first_new_lot_month: str  # YYYY-MM: contracts expiring from this month use `lot`
-    stocks: dict[str, FuturesStockConfig]
+    margin_pct: dict[str, float]  # per stock; one without a rate is never traded
 
 
 class FuturesPlayConfig(BaseModel):
@@ -352,6 +345,13 @@ class FuturesFamilyConfig(BaseModel):
     params: dict[str, FuturesRange] = Field(default_factory=dict)
 
 
+class FuturesLabAccount(BaseModel):
+    max_positions: int = Field(ge=1)
+    max_per_side: int = Field(ge=1)
+    max_per_sector: int = Field(ge=1)
+    carry_pct_per_year: float
+
+
 class FuturesLabConfig(BaseModel):
     development_end: dt.date
     final_test_start: dt.date
@@ -360,6 +360,7 @@ class FuturesLabConfig(BaseModel):
     min_trades: int = Field(ge=1)
     final_min_trades: int = Field(ge=1)
     max_approved: int = Field(ge=1)
+    test_account: FuturesLabAccount
     exits: dict[str, FuturesRange]
     families: dict[str, FuturesFamilyConfig]
 

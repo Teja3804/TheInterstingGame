@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from app.config import FuturesConfig, FuturesRange, get_settings
-from app.core.futures import Play
+from app.core.futures import Params, Play
 from app.core.futures_backtest import monthly_profit, run, summary
 from app.core.futures_strategies import FAMILIES, Panels
 from app.core.riskdesk import trial_z
@@ -75,9 +75,26 @@ class Universe:
         return Universe(self.panels.only(keep), values, self.margins, self.core)
 
 
-def universe_from(cfg: FuturesConfig, panels: Panels, core: Sequence[str] = ()) -> Universe:
-    margins = {s: c.margin_pct for s, c in cfg.contracts.stocks.items()}
-    return Universe(panels, contract_values(cfg, panels), margins, list(core))
+def lab_params(cfg: FuturesConfig) -> Params:
+    """The rules ideas are tested under: they do not change when the account's limits do, so old
+    and new ideas stay comparable."""
+    rules = cfg.lab.test_account
+    p = params_from(cfg)
+    return dataclasses.replace(
+        p,
+        max_positions=rules.max_positions,
+        max_per_side=rules.max_per_side,
+        max_per_sector=rules.max_per_sector,
+        costs=dataclasses.replace(p.costs, carry_pct_per_year=rules.carry_pct_per_year),
+    )
+
+
+def universe_from(
+    cfg: FuturesConfig, panels: Panels, lots: Mapping[str, int], core: Sequence[str] = ()
+) -> Universe:
+    values = contract_values(lots, panels)
+    margins = {s: cfg.contracts.margin_pct[s] for s in values}
+    return Universe(panels, values, margins, list(core))
 
 
 # -- ideas ------------------------------------------------------------------------------------
@@ -137,7 +154,7 @@ def evaluate(idea: Mapping[str, Any], cfg: FuturesConfig, uni: Universe) -> dict
     periods. `final` is for the gate only and is never shown to a model."""
     strength = FAMILIES[idea["family"]](uni.panels, idea["params"])
     points, fills = run(
-        params_from(cfg),
+        lab_params(cfg),
         uni.panels,
         [(play_of(idea, "idea", "idea"), strength)],
         uni.values,
