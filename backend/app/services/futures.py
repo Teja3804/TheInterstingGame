@@ -24,7 +24,7 @@ from app.core import futures as engine
 from app.core.futures import LONG, SHORT, Play, Quote, Signal
 from app.core.futures_backtest import monthly_profit
 from app.core.futures_strategies import FAMILIES, Panels
-from app.models import FuturesAccount, LatestQuote, RiskAlert, SymbolProfile
+from app.models import FuturesAccount, FuturesFeed, LatestQuote, RiskAlert, SymbolProfile
 from app.services.analysis import iso_utc
 from app.services.calendars import MarketCalendar
 from app.services.nse_model import FEED, account_params, read_feed
@@ -114,6 +114,22 @@ class FuturesService:
     def feed(self) -> dict[str, Any] | None:
         """The nightly ranking: real futures prices, ranks and signals of the last sessions."""
         return read_feed(REPO_ROOT / "data" / FEED)
+
+    def keep_feed(self, db: Session) -> None:
+        """Copy the ranking into the database, or bring it back when only the database is here."""
+        path = REPO_ROOT / "data" / FEED
+        row = db.get(FuturesFeed, 1)
+        if not path.exists():
+            if row is not None:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(row.data, encoding="utf-8")
+            return
+        text = path.read_text(encoding="utf-8")
+        if row is None:
+            db.add(FuturesFeed(id=1, data=text))
+        elif row.data != text:
+            row.data = text
+        db.commit()
 
     def lots(self) -> dict[str, int]:
         """Shares per contract of the last listed contract, for the stocks that may be traded."""
