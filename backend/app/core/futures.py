@@ -304,8 +304,10 @@ def step(
     quotes: Mapping[str, Quote],
     signals: Sequence[Signal],
     contract_for: Callable[[dt.date, int], str] | None = None,
+    leave: Mapping[str, str] | None = None,
 ) -> StepResult:
-    """Process one completed session. `signals` are read at this session's close."""
+    """Process one completed session. `signals` are read at this session's close; `leave` names
+    held stocks to close at the next open, with the reason."""
     out = StepResult()
     today = day.isoformat()
     slip = params.costs.slippage_bps / 10_000.0
@@ -455,6 +457,8 @@ def step(
         reason = "risk limit" if blocked else None
         if reason is None and position.sessions >= position.max_hold:
             reason = "time limit"
+        if reason is None and leave:
+            reason = leave.get(position.symbol)
         if reason is not None:
             leaving.add(position.symbol)
             state.pending.append(
@@ -485,3 +489,30 @@ def step(
         sum(p.side == SHORT for p in held_now),
     )
     return out
+
+
+def out_of_favour(
+    positions: Mapping[str, Position], ranks: Mapping[str, float], keep: Mapping[str, float]
+) -> dict[str, str]:
+    """Held stocks the ranking no longer supports. `keep` maps a strategy to the rank (0..1) a
+    long must stay above; a short must stay below one minus it."""
+    out: dict[str, str] = {}
+    for symbol, p in positions.items():
+        limit = keep.get(p.strategy)
+        if limit is None:
+            continue
+        rank = ranks.get(symbol)
+        if rank is None or not math.isfinite(rank):
+            out[symbol] = "left the ranking"
+        elif (p.side == LONG and rank < limit) or (p.side == SHORT and rank > 1 - limit):
+            out[symbol] = "no longer ranked well"
+    return out
+
+
+def split(position: Position, factor: float) -> None:
+    """A split or bonus before the open: the price is multiplied by `factor`, shares divided."""
+    position.shares /= factor
+    for name in ("entry_price", "stop", "mark"):
+        setattr(position, name, getattr(position, name) * factor)
+    if position.target is not None:
+        position.target *= factor

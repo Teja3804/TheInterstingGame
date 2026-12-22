@@ -53,6 +53,7 @@ jobs:
     outputs:
       started: ${{ steps.start.outputs.started }}
       lab_due: ${{ steps.labdue.outputs.due }}
+      rank_due: ${{ steps.rankdue.outputs.due }}
     steps:
       - id: start
         run: echo "started=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
@@ -89,6 +90,14 @@ jobs:
           python -m app.cli 2>fetch-errors.log | tee fetch-report.txt || true
           echo "---- provider messages (last 40 lines) ----"
           tail -n 40 fetch-errors.log || true
+
+      - name: Take the nightly ranking
+        run: bash .github/scripts/restore-feed.sh
+
+      - name: Is a new ranking due (a finished Indian session without one)?
+        id: rankdue
+        working-directory: backend
+        run: echo "due=$(python -m app.nse due --feed ../data/futures-model.json)" >> "$GITHUB_OUTPUT"
 
       - name: Take the strategy lab's results for the paper account
         # Judge-promoted ideas join the weekly strategy choice; a rule change the judge applied
@@ -175,6 +184,17 @@ jobs:
       contents: write
     uses: ./.github/workflows/strategy-lab.yml
     secrets: inherit
+
+  # The evening ranking of all stock futures. It publishes the site again when it is done.
+  ranking:
+    needs: build
+    if: >-
+      needs.build.outputs.rank_due == 'yes' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      contents: write
+      actions: write
+    uses: ./.github/workflows/ranking.yml
 
   deploy:
     needs: build

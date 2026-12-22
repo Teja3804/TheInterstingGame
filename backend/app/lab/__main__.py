@@ -30,8 +30,6 @@ from typing import Any
 
 from app.api.deps import get_futures, get_research
 from app.config import FuturesConfig
-from app.core.futures_backtest import run as run_futures
-from app.core.futures_backtest import summary
 from app.council.clients import OpenRouterAccount, OpenRouterParticipant, load_api_key
 from app.council.config import OpenRouterSettings, load_council_config
 from app.council.protocol import plan_free_seats
@@ -51,9 +49,8 @@ from app.lab.data import load_desk, load_universe
 from app.lab.evaluate import evaluate
 from app.lab.ledger import Ledger, LedgerError
 from app.lab.specs import BASELINE
-from app.services import futures_model
 from app.services.calendars import utc_now
-from app.services.futures import panels_from, params_from
+from app.services.futures import panels_from
 
 README = """# Strategy lab results (research branch)
 
@@ -110,22 +107,14 @@ def _futures_universe(cfg: FuturesConfig) -> tuple[futures_lab.Universe, dict[st
     init_db()
     service = get_futures()
     assert service is not None
+    feed = service.feed()
+    if feed is None:
+        raise SystemExit("the nightly ranking has not run yet: no contract sizes")
     with get_session_factory()() as db:
         research = get_research()
         market = research.add_research_symbols(db, research.build(db, utc_now())[cfg.market])
-        scores = futures_model.stored_scores(db)
-    panels = panels_from(market)
-    uni = futures_lab.universe_from(cfg, panels, list(market.symbols))
-    points, fills = run_futures(
-        params_from(cfg),
-        panels,
-        service.strengths(panels, scores),
-        uni.values,
-        uni.margins,
-        start=None if scores.empty else scores.index[0],
-        end=cfg.lab.development_end,
-    )
-    return uni, summary(points, fills, cfg.capital, cfg.target_per_month)
+    uni = futures_lab.universe_from(cfg, panels_from(market), service.lots(), list(market.symbols))
+    return uni, dict(feed["tests"]["development"])
 
 
 def futures_command(cfg: FuturesConfig, args: argparse.Namespace, root: Path) -> int:
@@ -142,6 +131,10 @@ def futures_command(cfg: FuturesConfig, args: argparse.Namespace, root: Path) ->
         return cmd_judge(state, args.day, args.file)
     if command not in ("due", "daily", "verify"):
         print(f"{command} belongs to the share plan and is off while the futures plan is on.")
+        return 0
+    service = get_futures()
+    if command == "due" and (service is None or service.feed() is None):
+        print("no")  # the nightly ranking, which holds the contract sizes, has not run yet
         return 0
     uni, current = _futures_universe(cfg)
     if command == "verify":

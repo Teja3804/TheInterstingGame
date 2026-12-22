@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Puts the nightly ranking (branch nse-model) at data/futures-model.json, from the repository
+# root. No branch yet: nothing is written, and the account waits.
+set -eu
+mkdir -p data
+state=$(bash .github/scripts/branch-state.sh nse-model)
+if [ "$state" = present ]; then
+  bash .github/scripts/fetch-branch.sh nse-model
+  git show FETCH_HEAD:futures-model.json > data/futures-model.json
+  echo "restored the nightly ranking ($(du -h data/futures-model.json | cut -f1))"
+else
+  echo "no nightly ranking yet"
+fi
