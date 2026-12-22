@@ -27,7 +27,12 @@ Run on GitHub: the first ranking (21 Dec close, 3 minutes) and the switch of the
 the 22 Dec open: long APOLLOHOSP; short POLICYBZR, MAZDOCK, MARUTI, BDL (about ₹28 lakh of contracts;
 the other top buys have contracts too large for one place).
 
-Not yet run: the first fills (22 Dec open) and the first judge run under this plan.
+**One-off, at the owner's request (22 Dec, about an hour after the open):** these orders were entered
+at the 21 Dec close instead of the 22 Dec open (`python -m app.paper enter-at-close`, publish
+workflow switch). The fills and the account log say they are backdated, and the next evening's log
+records what that changed in rupees. Later orders fill at the next open as before.
+
+Not yet run: the first normal fills and the first judge run under this plan.
 
 ## 2026-12-21 night: strategies that change with season and volatility
 

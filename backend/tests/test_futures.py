@@ -485,6 +485,32 @@ def test_orders_of_a_dropped_strategy_are_replaced_before_the_open(
         assert not service.update(db, evening)["strategies_changed"]
 
 
+def test_waiting_orders_can_be_entered_at_the_close(
+    panels: Panels, account: tuple[FuturesService, Path, Any]
+) -> None:
+    service, path, db_engine = account
+    now = dt.datetime(2026, 12, 22, 5, tzinfo=dt.UTC)
+    with Session(db_engine) as db:
+        assert service.enter_at_close(db, now)["entered"] == []
+        nse_model.write_feed(path, make_feed(panels, 5, -1))
+        service.update(db, now)
+        waiting = len(service.payload(db, now)["orders"])
+        assert waiting and len(service.enter_at_close(db, now)["entered"]) == waiting
+        assert service.enter_at_close(db, now)["entered"] == []  # never twice
+        body = service.payload(db, now)
+        assert body["orders"] == [] and len(body["positions"]) == waiting
+        day = service.feed()["day"]  # type: ignore[index]
+        for f in body["fills"]:
+            quote = service.feed()["days"][day]["quotes"][f["symbol"]]  # type: ignore[index]
+            assert f["price"] == pytest.approx(next(iter(quote["contracts"].values()))[3], rel=1e-3)
+            assert f["date"] == day and "at your request" in f["reason"]
+        assert body["account"]["total_pnl"] < 0  # only charges and slippage so far
+        nse_model.write_feed(path, make_feed(panels, 5))
+        service.update(db, now)
+        titles = [n["title"] for n in service.payload(db, now)["notes"]]
+        assert any("changed the result by" in t for t in titles)
+
+
 def test_the_ranking_comes_back_from_the_database(
     panels: Panels, account: tuple[FuturesService, Path, Any]
 ) -> None:
