@@ -124,8 +124,8 @@ export function App() {
         </div>
         <p className="standing-note">
           <SiteNote status={status.data} zone={zone} />
-          Prices are delayed data from Yahoo Finance (yfinance, unofficial); indicators and
-          suggestions use completed daily candles only. Decision support only, not financial advice.
+          Prices are delayed data from Yahoo Finance (unofficial); open paper trades follow its live
+          price stream. Indicators and suggestions use completed daily candles only. Decision support only, not financial advice.
           This tool never places orders.
         </p>
       </header>

@@ -530,6 +530,11 @@ class FuturesService:
         state = engine.State.from_json(json.loads(account.state_json))
         history = json.loads(account.history_json)
         live = self._live(db, feed) if feed["day"] == account.last_session.isoformat() else {}
+        # The ranking of the last processed close; share prices only when it is the feed's last.
+        today = feed["days"].get(account.last_session.isoformat()) or {}
+        ranks, keep = today.get("ranks", {}), self._keep()
+        current = feed["day"] == account.last_session.isoformat()
+        spots = {s: q["spot"] for s, q in today.get("quotes", {}).items()} if current else {}
         positions: list[dict[str, Any]] = []
         live_change = 0.0
         for p in state.positions.values():
@@ -560,6 +565,14 @@ class FuturesService:
                     "strategy": p.strategy,
                     "strategy_name": self._name(names, p.strategy),
                     "reason": p.reason,
+                    # What the page needs to follow the share live (frontend/src/live.ts).
+                    "close_price": p.mark,
+                    "close_spot": spots.get(p.symbol),
+                    "close_pnl": round(
+                        p.sign * (p.mark - p.entry_price) * p.shares + p.dividends - p.paid, 2
+                    ),
+                    "rank": ranks.get(p.symbol),
+                    "keep_rank": keep.get(p.strategy),
                 }
             )
         value = state.cash + live_change
@@ -671,13 +684,13 @@ class FuturesService:
             f"Up to {c.max_positions} stocks at once, at most {c.max_per_side} long and "
             f"{c.max_per_side} short.",
             "Every trade has a stop from the start, and closes when its rank fades or at its time "
-            "limit.",
+            "limit. There is no fixed profit target.",
             "The 50 most traded names are always allowed; others only when their swings are moderate "
             "or high.",
             f"Down {c.risk.month_loss_limit:,.0f} INR in a month: everything closes until next month. "
             f"Down {c.risk.total_loss_limit:,.0f} INR in total: trading stops until you decide.",
-            "Simulated, on NSE's own end-of-day futures prices. During the day, open trades are "
-            "shown with the share's delayed price.",
+            "Simulated, on NSE's own end-of-day futures prices. During the day, open trades follow "
+            "the share's price; the evening file sets the final figures.",
         ]
 
     # -- the risk desk -------------------------------------------------------------------------

@@ -1,11 +1,22 @@
 // The long/short futures plan (PAPER): account, risk limits and strategies. Display only: every
-// figure comes from the backend (paper.json while config/futures.yaml is enabled).
-import { useState } from "react";
+// figure comes from the backend (paper.json while config/futures.yaml is enabled), except the
+// live profit of open trades, which ../live works out from the price stream.
+import { useEffect, useState } from "react";
 import type { FuturesOutlook, FuturesResponse, FuturesTest, OutlookRow, SeasonRow } from "../api";
 import { BacktestTag, pct, Section, signed, Stat, Warnings } from "../components/bits";
-import { formatDate, formatInstant, formatNumber, signClass } from "../format";
+import { formatDate, formatNumber, signClass } from "../format";
+import { useTicks, withLive } from "../live";
 
 const ZONE = "Asia/Kolkata";
+
+const priceTime = new Intl.DateTimeFormat("en-IN", {
+  timeZone: ZONE,
+  hour: "numeric",
+  minute: "2-digit",
+  second: "2-digit",
+});
+const exact = (value: number) =>
+  `₹${value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const inr = (value: number | null | undefined, sign = false) => {
   if (value === null || value === undefined) return "–";
@@ -70,6 +81,50 @@ function Orders({ data }: { data: FuturesResponse }) {
   );
 }
 
+type Position = NonNullable<FuturesResponse["positions"]>[number];
+
+/** When a trade ends without a stop: by its place in the nightly ranking, not at a price. */
+function RankExit({ p }: { p: Position }) {
+  if (p.rank === null || p.rank === undefined || !p.keep_rank) return null;
+  const long = p.side === "long";
+  const end = long ? "top" : "bottom";
+  const place = Math.max(1, Math.round(100 * (long ? 1 - p.rank : p.rank)));
+  return (
+    <div className="sub">
+      ranks in the {end} {place}%, closes outside {Math.round(100 * (1 - p.keep_rank))}%
+    </div>
+  );
+}
+
+function pastStop(p: Position) {
+  return p.side === "long" ? p.price <= p.stop : p.price >= p.stop;
+}
+
+/** Whether the figures are moving with the market, and as of when. */
+function LiveNote({ last, open }: { last: number | null; open: boolean }) {
+  const [started] = useState(() => Date.now());
+  const [now, setNow] = useState(started);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 5000);
+    return () => window.clearInterval(timer);
+  }, []);
+  if (!open) return null;
+  if (last !== null && now - last < 3 * 60 * 1000)
+    return (
+      <p className="live-note" role="status">
+        <span className="live-dot" aria-hidden="true" /> Live. Last price{" "}
+        {priceTime.format(last)} India time.
+      </p>
+    );
+  return (
+    <p className="live-note" role="status">
+      {last === null && now - started < 15_000
+        ? "Connecting to live prices…"
+        : "Not moving now: the market is closed or the live prices are not reachable."}
+    </p>
+  );
+}
+
 function Positions({ data }: { data: FuturesResponse }) {
   const rows = data.positions ?? [];
   if (rows.length === 0)
@@ -80,12 +135,12 @@ function Positions({ data }: { data: FuturesResponse }) {
         <thead>
           <tr>
             <th>Stock</th>
+            <th className="num">Profit / loss</th>
+            <th className="num">Price</th>
             <th>Side</th>
             <th className="num">Entry</th>
-            <th className="num">Price</th>
-            <th className="num">Profit / loss</th>
             <th className="num">Stop</th>
-            <th className="num">Target</th>
+            <th>Target</th>
             <th className="num">Margin used</th>
             <th>Closes by</th>
           </tr>
@@ -99,26 +154,32 @@ function Positions({ data }: { data: FuturesResponse }) {
                   {p.lots} {p.lots === 1 ? "lot" : "lots"}, {formatNumber(p.shares, 0)} shares
                 </div>
               </td>
+              <td className={`num strong ${signClass(p.pnl)}`}>{inr(p.pnl, true)}</td>
+              <td className="num">
+                {exact(p.price)}
+                <div className="sub">
+                  {p.price_as_of_utc ? priceTime.format(Date.parse(p.price_as_of_utc)) : "last close"}
+                </div>
+              </td>
               <td>
                 <SideChip side={p.side} />
-                <div className="sub">{p.strategy_name}</div>
               </td>
               <td className="num">
-                {inr(p.entry_price)}
+                {exact(p.entry_price)}
                 <div className="sub">{formatDate(p.entry_date)}</div>
               </td>
               <td className="num">
-                {inr(p.price)}
+                {exact(p.stop)}
                 <div className="sub">
-                  {p.price_as_of_utc ? formatInstant(p.price_as_of_utc, ZONE) : "last close"}
+                  {pastStop(p)
+                    ? "reached: closes in tonight's update"
+                    : `${inr(p.loss_at_stop, true)} if hit`}
                 </div>
               </td>
-              <td className={`num strong ${signClass(p.pnl)}`}>{inr(p.pnl, true)}</td>
-              <td className="num">
-                {inr(p.stop)}
-                <div className="sub">{inr(p.loss_at_stop, true)} if hit</div>
+              <td>
+                {p.target === null ? "none" : exact(p.target)}
+                <RankExit p={p} />
               </td>
-              <td className="num">{p.target === null ? "none" : inr(p.target)}</td>
               <td className="num">{inr(p.margin)}</td>
               <td>
                 day {p.sessions} of {p.max_hold}
@@ -166,7 +227,9 @@ function MonthTable({
   );
 }
 
-export function FuturesAccount({ data }: { data: FuturesResponse }) {
+export function FuturesAccount({ data: published }: { data: FuturesResponse }) {
+  const { ticks, last } = useTicks((published.positions ?? []).map((p) => p.symbol));
+  const data = withLive(published, ticks);
   const a = data.account;
   if (!a)
     return <p className="notice notice-warn">{data.unavailable_reason ?? "No account yet."}</p>;
@@ -188,11 +251,12 @@ export function FuturesAccount({ data }: { data: FuturesResponse }) {
             Paused until next month: this month&apos;s loss limit was reached.
           </p>
         )}
+        <LiveNote last={last} open={(data.positions?.length ?? 0) > 0} />
         <div className="stat-row">
           <Stat
             label="Account value"
             value={inr(a.value)}
-            hint={`${a.live ? "with live delayed prices" : `at the ${formatDate(a.as_of)} close`}`}
+            hint={a.live ? "with today's prices" : `at the ${formatDate(a.as_of)} close`}
           />
           <Stat
             label="This month"
