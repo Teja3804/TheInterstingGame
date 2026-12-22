@@ -384,10 +384,31 @@
  ],
  "trials_total": 6,
  "tests_counted": 131,
- "status": "awaiting judge",
+ "status": "judged",
  "requests": {
   "lab_used": 14,
   "left_before": 42,
   "left_after": 40
+ },
+ "verdict": {
+  "verdict": "Six ideas from two members; C and D were rate-limited and gave nothing. The gate screened out all six: nothing was approved, waiting or a copy, so nothing new trades in PAPER. At 131 counted tests the bar was 3.37 standard errors, and the best candidate, T0002 shock_follow, had a lower bound of -0.183% a month (BACKTEST) with only 24 validation trades. T0001 sector_spread fell from +0.731% a month in development to -1.273% in validation (BACKTEST).\n\n**Verify moved two results.** Re-running today, T0001 went from 0.731% to 0.402% a month and T0004 from -0.061% to 0.244% a month (BACKTEST). Only the two sector_spread ideas moved by more than 0.1 points; the cause was not traced. Neither would pass either way, but these two stored figures do not reproduce.\n\nEvery idea except T0002 lost money on the short side in development (BACKTEST), as expected on a list of today's large companies. Member B read the numbers correctly and rightly called T0002's validation too thin. Member A read the smaller validation trade counts as data snooping, but validation covers 7 months against 217, so the trade rate is about the same.",
+  "message": "PAPER account opened 21 Dec: 5 ranking trades (4 short, 1 long) entered at the 21 Dec close, backdated at your request. None has closed, so nothing yet to measure against the 2 lakh goal. Lab's first futures day: 6 ideas, none passed the gate; the best validation, shock_follow at +1.245% a month, rests on 24 trades (BACKTEST). Two of four models were rate-limited. Weak: short sides lose in 5 of 6 ideas (BACKTEST); two sector_spread results did not reproduce.",
+  "retire": [],
+  "ratings": {
+   "A": {
+    "score": 2,
+    "caught_errors": 0,
+    "fabrications": 0,
+    "note": "Numbers quoted correctly, but called T0002's validation 'solid and consistent' on 24 trades with t 1.12, and read the drop from 1852 to 54 trades as data snooping when validation is only 7 of 224 months."
+   },
+   "B": {
+    "score": 4,
+    "caught_errors": 1,
+    "fabrications": 0,
+    "note": "Careful, correct side-by-side numbers; caught that T0002's validation return rests on 24 trades and the short side alone; rejected its own three ideas honestly."
+   }
+  },
+  "bench": [],
+  "unbench": []
  }
 }

@@ -38,4 +38,12 @@ Free OpenRouter requests: the lab used 14 today; 40 of the day's allowance left 
 
 ## Judge's verdict
 
-_Awaiting the judge._
+Six ideas from two members; C and D were rate-limited and gave nothing. The gate screened out all six: nothing was approved, waiting or a copy, so nothing new trades in PAPER. At 131 counted tests the bar was 3.37 standard errors, and the best candidate, T0002 shock_follow, had a lower bound of -0.183% a month (BACKTEST) with only 24 validation trades. T0001 sector_spread fell from +0.731% a month in development to -1.273% in validation (BACKTEST).
+
+**Verify moved two results.** Re-running today, T0001 went from 0.731% to 0.402% a month and T0004 from -0.061% to 0.244% a month (BACKTEST). Only the two sector_spread ideas moved by more than 0.1 points; the cause was not traced. Neither would pass either way, but these two stored figures do not reproduce.
+
+Every idea except T0002 lost money on the short side in development (BACKTEST), as expected on a list of today's large companies. Member B read the numbers correctly and rightly called T0002's validation too thin. Member A read the smaller validation trade counts as data snooping, but validation covers 7 months against 217, so the trade rate is about the same.
+
+Promoted to PAPER: none · Retired: none
+
+Members (revealed): A = openrouter/nvidia/nemotron-3.5-lightning:free, B = openrouter/nvidia/nemotron-3.5-super-vl:free, C = openrouter/google/gemma-4-31b-it:free, D = openrouter/z-ai/glm-5.3:free
