@@ -32,6 +32,17 @@ at the 21 Dec close instead of the 22 Dec open (`python -m app.paper enter-at-cl
 workflow switch). The fills and the account log say they are backdated, and the next evening's log
 records what that changed in rupees. Later orders fill at the next open as before.
 
+**Live profit and loss (22 Dec):** while the paper page is open, open trades follow Yahoo's public price
+stream (unofficial, free, no key), read by the browser (`frontend/src/live.ts`). Measured from the
+site's address on 22 Dec during the session: about 1.5 seconds behind the trade. The futures price is
+estimated from the share's move since the last close; nothing live is stored and no decision uses
+it. If the stream is unreachable, the 15-minute figures stay. This is a second place where the page
+does arithmetic (with `positionMath.ts`), because the prices never pass through the backend.
+
+**Why there is no profit target** (BACKTEST, 6 shaken runs each, average month): none +1.72%; at 0.5,
+1, 1.5, 2 and 3 times the risk +1.66%, +1.81%, +1.95%, +1.76%, +1.72%. The runs of each overlap, so the
+differences are luck-sized. Nothing was changed.
+
 Not yet run: the first normal fills and the first judge run under this plan.
 
 ## 2026-12-21 night: strategies that change with season and volatility

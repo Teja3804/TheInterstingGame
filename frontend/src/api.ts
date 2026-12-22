@@ -955,7 +955,13 @@ export interface FuturesResponse {
     loss_at_stop: number;
     sessions: number;
     max_hold: number;
+    strategy: string;
     strategy_name: string;
+    close_price: number;
+    close_spot: number | null;
+    close_pnl: number;
+    rank?: number | null;
+    keep_rank?: number | null;
   }[];
   orders?: {
     symbol: string;
