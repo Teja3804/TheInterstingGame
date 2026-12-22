@@ -56,4 +56,12 @@ Free OpenRouter requests: the lab used 16 today; 43 of the day's allowance left 
 
 ## Judge's verdict
 
-_Awaiting the judge._
+Twelve ideas from all four members; B's review was lost to a rate limit. The gate screened out all twelve: nothing was approved, waiting or a copy, so the PAPER account still trades only the nightly ranking. All results reproduce on re-run, and the gate looks right. At 318 counted tests the bar is 3.60 standard errors, and the best lower bound was -0.475% a month (T0017, BACKTEST).
+
+Three members voted for T0013 momentum_skip. Its validation was +1.106% a month with both sides profitable, but on 41 trades (t 0.47). Development was only +0.243% a month, and it failed "most years positive" (BACKTEST). T0012's +0.442% validation rests on 18 trades, and T0007's +0.702% on 33 (BACKTEST). 11 of 12 ideas lost money on the short side in development (BACKTEST).
+
+The report's "on trial" line, +1.889% a month (BACKTEST), is the ranking on real futures prices since 2012. It is not under the lab's share-price test rules, so the two cannot be compared directly. A and C read T0008's market=0 as "calm", but it means any market. C reviewed most carefully. D believed T0012 and T0018 on thin, one-sided validation.
+
+Promoted to PAPER: none · Retired: none
+
+Members (revealed): A = openrouter/nvidia/nemotron-3-ultra-550b-a55b:free, B = openrouter/google/gemma-4-31b-it:free, C = openrouter/nvidia/nemotron-3.5-super-vl:free, D = openrouter/nvidia/nemotron-3.5-lightning:free

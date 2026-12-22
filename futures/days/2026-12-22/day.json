@@ -894,10 +894,43 @@
  ],
  "trials_total": 18,
  "tests_counted": 318,
- "status": "awaiting judge",
+ "status": "judged",
  "requests": {
   "lab_used": 16,
   "left_before": 50,
   "left_after": 43
+ },
+ "verdict": {
+  "verdict": "Twelve ideas from all four members; B's review was lost to a rate limit. The gate screened out all twelve: nothing was approved, waiting or a copy, so the PAPER account still trades only the nightly ranking. All results reproduce on re-run, and the gate looks right. At 318 counted tests the bar is 3.60 standard errors, and the best lower bound was -0.475% a month (T0017, BACKTEST).\n\nThree members voted for T0013 momentum_skip. Its validation was +1.106% a month with both sides profitable, but on 41 trades (t 0.47). Development was only +0.243% a month, and it failed \"most years positive\" (BACKTEST). T0012's +0.442% validation rests on 18 trades, and T0007's +0.702% on 33 (BACKTEST). 11 of 12 ideas lost money on the short side in development (BACKTEST).\n\nThe report's \"on trial\" line, +1.889% a month (BACKTEST), is the ranking on real futures prices since 2012. It is not under the lab's share-price test rules, so the two cannot be compared directly. A and C read T0008's market=0 as \"calm\", but it means any market. C reviewed most carefully. D believed T0012 and T0018 on thin, one-sided validation.",
+  "message": "PAPER, 21 Dec close: 5 open ranking trades (4 short, 1 long), down 2,603 INR on entry costs. On 22 Dec's delayed prices they were up about 4,465 INR (0.09%) against the 2 lakh monthly goal. No trade has closed yet. Lab: 18 ideas in two days, none passed the gate. The best validation, momentum_skip at +1.106% a month, rests on 41 trades (BACKTEST). Weak: short sides lose in development (BACKTEST), and rate limits silenced models on both days.",
+  "retire": [],
+  "ratings": {
+   "A": {
+    "score": 3,
+    "caught_errors": 1,
+    "fabrications": 0,
+    "note": "Numbers quoted correctly; rightly called T0012's 18 validation trades meaningless. But read market=0 as 'calm' for its own T0008, mislabelled a 126-session skip as '12-1' momentum, and promoted its own T0007 on 33 validation trades (t 0.5)."
+   },
+   "B": {
+    "score": 3,
+    "caught_errors": 0,
+    "fabrications": 0,
+    "note": "Proposals only (review rate-limited). Correctly read that the trial's shorts out-earned its longs and cited earlier results accurately; the ideas themselves were plain one-factor tests."
+   },
+   "C": {
+    "score": 4,
+    "caught_errors": 1,
+    "fabrications": 0,
+    "note": "Every figure checked out; caught that T0007's 'symmetric' claim fails in development (shorts -2.64M) and flagged thin validation samples; honest caveats on its own T0013. Repeated the 'calm' misreading of market=0."
+   },
+   "D": {
+    "score": 2,
+    "caught_errors": 0,
+    "fabrications": 0,
+    "note": "Figures quoted correctly, but called T0012 the only symmetric idea after saying T0007 and T0013 were too, gave T0012 T0008's rationale, and believed T0012 and T0018 on 18 and 31 validation trades despite a 78% development fall for T0018."
+   }
+  },
+  "bench": [],
+  "unbench": []
  }
 }
