@@ -485,6 +485,21 @@ def test_orders_of_a_dropped_strategy_are_replaced_before_the_open(
         assert not service.update(db, evening)["strategies_changed"]
 
 
+def test_the_ranking_comes_back_from_the_database(
+    panels: Panels, account: tuple[FuturesService, Path, Any]
+) -> None:
+    service, path, db_engine = account
+    with Session(db_engine) as db:
+        service.keep_feed(db)  # nothing anywhere: nothing happens
+        assert service.feed() is None
+        nse_model.write_feed(path, make_feed(panels, 3))
+        service.keep_feed(db)
+        before = path.read_text(encoding="utf-8")
+        path.unlink()
+        service.keep_feed(db)
+        assert path.read_text(encoding="utf-8") == before
+
+
 def test_a_split_leaves_the_position_worth_the_same() -> None:
     p = opened(LONG).positions["A"]
     value, risk = p.mark * p.shares, (p.entry_price - p.stop) * p.shares

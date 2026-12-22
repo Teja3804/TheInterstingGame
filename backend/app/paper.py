@@ -29,6 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     if futures is not None:
         # The futures plan replaces the share account, which stays stored as it was.
         with get_session_factory()() as db:
+            futures.keep_feed(db)
             report = futures.update(db, utc_now())
             report["risk_desk"] = futures.risk_update(db, utc_now())
         print(json.dumps(report, indent=2))

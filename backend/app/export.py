@@ -65,6 +65,7 @@ def export(output: Path, sessions: int, scheduled: bool = False) -> int:
         _write(output / "strategies.json", routes.strategy_comparison(db, research))
         futures = get_futures()
         if futures is not None:
+            futures.keep_feed(db)
             _write(output / "paper.json", futures.payload(db, utc_now()))
             _write(output / "riskdesk.json", futures.risk_payload(db, utc_now()))
         else:

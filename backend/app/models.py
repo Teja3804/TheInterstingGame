@@ -232,6 +232,16 @@ class FuturesAccount(Base):
     updated_at: Mapped[dt.datetime] = mapped_column(DateTime)
 
 
+class FuturesFeed(Base):
+    """A copy of the latest nightly ranking, so the database file alone is enough to rebuild the
+    account's page (the daily risk alerts task restores only the database)."""
+
+    __tablename__ = "futures_feed"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    data: Mapped[str] = mapped_column(Text)
+
+
 class RiskAlert(Base):
     """The risk desk's alerts, one row per alert key while it stays active (deduplicated).
 
