@@ -297,6 +297,96 @@ def enter(
             sectors[quote.sector] = sectors.get(quote.sector, 0) + 1
 
 
+def _open(
+    params: Params,
+    state: State,
+    order: Order,
+    today: str,
+    raw: float,
+    margin_pct: float,
+    out: StepResult,
+) -> None:
+    """Fill an opening order at `raw` plus slippage."""
+    if order.symbol in state.positions:
+        return
+    sign = 1 if order.side == LONG else -1
+    price = raw * (1 + sign * params.costs.slippage_bps / 10_000.0)
+    shares = order.lots * order.lot
+    margin = price * shares * margin_pct / 100.0
+    if sum(p.margin for p in state.positions.values()) + margin > params.margin_cap:
+        out.notes.append((f"{order.symbol}: order dropped", "not enough margin"))
+        return
+    charge = params.costs.charges(price * shares, selling=order.side == SHORT)
+    state.cash -= charge
+    risk = order.risk
+    state.positions[order.symbol] = Position(
+        order.symbol,
+        order.side,
+        order.lots,
+        shares,
+        today,
+        price,
+        price - sign * risk,
+        price + sign * order.target_r * risk if order.target_r else None,
+        margin,
+        order.strategy,
+        order.reason,
+        order.max_hold,
+        mark=price,
+        paid=charge,
+        contract=order.contract,
+    )
+    out.fills.append(
+        Fill(
+            today,
+            order.symbol,
+            "open",
+            order.side,
+            order.lots,
+            shares,
+            price,
+            charge,
+            None,
+            order.strategy,
+            order.reason,
+            order.contract,
+        )
+    )
+
+
+def _point(state: State, today: str) -> DayPoint:
+    held = list(state.positions.values())
+    return DayPoint(
+        today,
+        state.cash,
+        sum(p.margin for p in held),
+        sum(p.mark * p.shares for p in held),
+        sum(p.side == LONG for p in held),
+        sum(p.side == SHORT for p in held),
+    )
+
+
+def enter_at_close(
+    params: Params, state: State, day: dt.date, quotes: Mapping[str, Quote]
+) -> StepResult:
+    """Fill the waiting opening orders at `day`'s close, the close they were decided on. A real
+    order could not get that price: the decision is made after the close."""
+    out = StepResult()
+    today = day.isoformat()
+    for order in [o for o in state.pending if o.action == "open"]:
+        quote = quotes.get(order.symbol)
+        if quote is None:
+            continue  # stays an order for the next open
+        _open(params, state, order, today, quote.close, quote.margin_pct, out)
+        state.pending.remove(order)
+        position = state.positions.get(order.symbol)
+        if position is not None:  # valued at the close, so slippage shows at once
+            state.cash += position.sign * (quote.close - position.mark) * position.shares
+            position.mark = quote.close
+    out.point = _point(state, today)
+    return out
+
+
 def step(
     params: Params,
     state: State,
@@ -354,51 +444,8 @@ def step(
         close(held, quote.open, order.reason)
     for order in [o for o in state.pending if o.action == "open"]:
         quote = quotes.get(order.symbol)
-        if quote is None or order.symbol in state.positions:
-            continue  # an entry without a price that day is dropped
-        sign = 1 if order.side == LONG else -1
-        price = quote.open * (1 + sign * slip)
-        shares = order.lots * order.lot
-        margin = price * shares * quote.margin_pct / 100.0
-        if sum(p.margin for p in state.positions.values()) + margin > params.margin_cap:
-            out.notes.append((f"{order.symbol}: order dropped", "not enough margin at the open"))
-            continue
-        charge = params.costs.charges(price * shares, selling=order.side == SHORT)
-        state.cash -= charge
-        risk = order.risk
-        state.positions[order.symbol] = Position(
-            order.symbol,
-            order.side,
-            order.lots,
-            shares,
-            today,
-            price,
-            price - sign * risk,
-            price + sign * order.target_r * risk if order.target_r else None,
-            margin,
-            order.strategy,
-            order.reason,
-            order.max_hold,
-            mark=price,
-            paid=charge,
-            contract=order.contract,
-        )
-        out.fills.append(
-            Fill(
-                today,
-                order.symbol,
-                "open",
-                order.side,
-                order.lots,
-                shares,
-                price,
-                charge,
-                None,
-                order.strategy,
-                order.reason,
-                order.contract,
-            )
-        )
+        if quote is not None:  # an entry without a price that day is dropped
+            _open(params, state, order, today, quote.open, quote.margin_pct, out)
     state.pending = waiting
 
     # 2. Stops and targets on the day's range, then settlement at the close.
@@ -479,15 +526,7 @@ def step(
     if not blocked:
         enter(params, state, day, quotes, signals, contract_for)
 
-    held_now = list(state.positions.values())
-    out.point = DayPoint(
-        today,
-        state.cash,
-        sum(p.margin for p in held_now),
-        sum(p.mark * p.shares for p in held_now),
-        sum(p.side == LONG for p in held_now),
-        sum(p.side == SHORT for p in held_now),
-    )
+    out.point = _point(state, today)
     return out
 
 

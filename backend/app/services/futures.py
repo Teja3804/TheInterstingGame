@@ -287,6 +287,67 @@ class FuturesService:
         )
         return bool(upcoming) and now < calendar.session_open_utc(upcoming[0])
 
+    def enter_at_close(self, db: Session, now: dt.datetime) -> dict[str, Any]:
+        """One-off, at the owner's request: the orders waiting for the next open are entered at
+        the close they were decided on instead. Every fill and the log say so, and the next
+        processed session records what the choice changed."""
+        feed, account = self.feed(), self._account(db)
+        if feed is None or account is None or account.last_session.isoformat() not in feed["days"]:
+            return {"entered": [], "note": "no account or no prices for its last session"}
+        day = account.last_session
+        state = engine.State.from_json(json.loads(account.state_json))
+        history = json.loads(account.history_json)
+        for o in state.pending:
+            if o.action == "open":
+                o.reason += f" (entered at the {day:%d %b} close at your request)"
+        result = engine.enter_at_close(
+            self.params, state, day, self._quotes(db, feed["days"][day.isoformat()], day, state)
+        )
+        if not result.fills:
+            return {"entered": [], "note": "no orders are waiting"}
+        assert result.point is not None
+        names = ", ".join(f"{f.side} {f.symbol}" for f in result.fills)
+        history["fills"] += [asdict(f) for f in result.fills]
+        history["days"][-1] = asdict(result.point)
+        history["at_close"] = [
+            {"symbol": f.symbol, "side": f.side, "shares": f.shares, "price": f.price}
+            for f in result.fills
+        ]
+        history["notes"].append(
+            {
+                "date": day.isoformat(),
+                "title": f"Entered at the {day:%d %b} closing price, at your request",
+                "detail": f"{names}. Backdated on {now:%d %b %Y %H:%M} UTC: the ranking is made "
+                "after the close, so a real order would have filled at the next open.",
+            }
+        )
+        account.state_json, account.history_json = json.dumps(state.to_json()), json.dumps(history)
+        account.updated_at = now.astimezone(dt.UTC).replace(tzinfo=None) if now.tzinfo else now
+        db.commit()
+        return {"entered": [f"{f.side} {f.symbol} at {f.price:.2f}" for f in result.fills]}
+
+    def _backdating_effect(
+        self, history: dict[str, Any], quotes: Mapping[str, Quote], day: dt.date
+    ) -> None:
+        """What entering at the close instead of this morning's open was worth."""
+        entries = history.pop("at_close", None)
+        if not entries:
+            return
+        slip, gain = self.params.costs.slippage_bps / 10_000.0, 0.0
+        for e in entries:
+            quote = quotes.get(e["symbol"])
+            if quote is None:
+                continue
+            sign = 1 if e["side"] == LONG else -1
+            gain += sign * (quote.open * (1 + sign * slip) - e["price"]) * e["shares"]
+        history["notes"].append(
+            {
+                "date": day.isoformat(),
+                "title": f"Entering at the earlier close changed the result by {gain:+,.0f} INR",
+                "detail": "Compared with filling the same orders at this session's open.",
+            }
+        )
+
     def _change_strategies(
         self,
         db: Session,
@@ -362,6 +423,8 @@ class FuturesService:
             self._change_strategies(db, feed, state, history, extra, account.last_session)
         processed: list[str] = []
         for day in days:
+            today = feed["days"][day.isoformat()]
+            self._backdating_effect(history, self._quotes(db, today, day, state), day)
             result = self._step(db, feed, state, day, extra)
             if account is None:
                 history["notes"].append(

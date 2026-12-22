@@ -1,7 +1,7 @@
 """Move the paper account forward from the command line.
 
     python -m app.paper
-    python -m app.paper enter-at-close   (one-off: see PaperService.enter_at_close)
+    python -m app.paper enter-at-close   (one-off: see enter_at_close in the services)
 
 With config/futures.yaml enabled it moves the long/short futures account
 (app.services.futures) instead of the share account.
@@ -30,6 +30,9 @@ def main(argv: list[str] | None = None) -> int:
         # The futures plan replaces the share account, which stays stored as it was.
         with get_session_factory()() as db:
             futures.keep_feed(db)
+            if args[:1] == ["enter-at-close"]:
+                print(json.dumps(futures.enter_at_close(db, utc_now()), indent=2))
+                return 0
             report = futures.update(db, utc_now())
             report["risk_desk"] = futures.risk_update(db, utc_now())
         print(json.dumps(report, indent=2))
