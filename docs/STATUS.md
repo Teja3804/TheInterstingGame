@@ -16,12 +16,16 @@ or liquid midcap stock. Results and limits: `docs/FUTURES_PLAN.md`.
   earlier the same evening would have made about 0.5% to 0.8% a month, not the 0.96% reported.
 - **New ranking** (`core/nse_panels.py`, `core/ranker.py`, `services/nse_model.py`, `app/nse.py`,
   workflow `ranking.yml`, branch `nse-model`): about 40,000 rules tried per stock, then one model over
-  everything. BACKTEST 2012 to 2026: +1.78% a month, about +1.0% since 2024; random picks −0.45%.
+  everything. BACKTEST 2012 to 2026: +1.78% a month, about +0.8% since 2024; random picks −0.45%.
 - The account trades up to 8 stocks at real futures prices and closes a trade when its rank fades.
   The season/volatility model (`core/learned.py`) and big move were replaced.
 - A bug found by a test before release: training on every second row skipped the same stocks each
   day. Fixed and everything re-scored.
 - Site: candidates with reasons, each stock's own strategies, comparison with luck and random picks.
+
+Run on GitHub: the first ranking (21 Dec close, 3 minutes) and the switch of the account. Orders for
+the 22 Dec open: long APOLLOHOSP; short POLICYBZR, MAZDOCK, MARUTI, BDL (about ₹28 lakh of contracts;
+the other top buys have contracts too large for one place).
 
 Not yet run: the first fills (22 Dec open) and the first judge run under this plan.
 

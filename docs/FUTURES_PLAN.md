@@ -12,7 +12,9 @@ bans on live trading, broker APIs, options, averaging down and automatic rotatio
 
 **Limits widened by the owner, 21 Dec 2026:** any Nifty 100, Bank Nifty or well-known midcap stock,
 as many positions as fit. The money limits stay: ₹10 lakh margin, ₹50 lakh of contracts, ₹2 lakh loss
-a month, ₹5 lakh in total. Up to 8 stocks (4 long, 4 short); contract sizes make it 6 or 7.
+a month, ₹5 lakh in total. Up to 8 stocks (4 long, 4 short); contract sizes make it 6 or 7 on average (about
+₹40 lakh of contracts). A stock whose single contract needs more than about ₹1.56 lakh of margin is
+skipped, so some evenings fill fewer places or lean to one side.
 
 ## How it trades (`app/core/futures.py`, the same code for backtest and paper)
 
@@ -54,8 +56,8 @@ Results, BACKTEST, 2012 to 18 Dec 2026, real futures prices, after charges:
 | Same rules, random stocks (5 tries) | −0.45% | | |
 | Holding Nifty futures | +0.64% | | |
 
-14 of 15 years were positive (2019 lost 5.8%). **Since 2024 it is about +1.0% a month**, and that is
-the fairer guide. In stress tests of the research version (about +1.5% a month): filled at the
+14 of 15 years were positive (2019 lost 5.8%). **Since 2024 it is about +0.8% a month**
+(+0.6% to +1.2% over 8 shaken repeats), and that is the fairer guide. In stress tests of the research version (about +1.5% a month): filled at the
 day's average price instead of the open, +1.15%; orders a full day late, +0.99%; only the 75 most
 traded stocks, +1.09%; prices alone without options, open interest and delivery, +0.79%.
 Stocks with bigger swings earned more: the calmest third of stocks made little.
