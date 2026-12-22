@@ -1,0 +1,903 @@
+{
+ "plan": "futures",
+ "day": "2026-12-22",
+ "data_last_candle": "2026-12-22",
+ "stocks": [
+  "ABB.NS",
+  "ADANIENSOL.NS",
+  "ADANIENT.NS",
+  "ADANIGREEN.NS",
+  "ADANIPORTS.NS",
+  "ADANIPOWER.NS",
+  "ALKEM.NS",
+  "AMBER.NS",
+  "AMBUJACEM.NS",
+  "APOLLOHOSP.NS",
+  "ASHOKLEY.NS",
+  "ASIANPAINT.NS",
+  "ASTRAL.NS",
+  "AUBANK.NS",
+  "AUROPHARMA.NS",
+  "AXISBANK.NS",
+  "BAJAJ-AUTO.NS",
+  "BAJAJFINSV.NS",
+  "BAJAJHLDNG.NS",
+  "BAJFINANCE.NS",
+  "BANDHANBNK.NS",
+  "BANKBARODA.NS",
+  "BEL.NS",
+  "BHARATFORG.NS",
+  "BHARTIARTL.NS",
+  "BHEL.NS",
+  "BIOCON.NS",
+  "BLUESTARCO.NS",
+  "BOSCHLTD.NS",
+  "BPCL.NS",
+  "BRITANNIA.NS",
+  "BSE.NS",
+  "CANBK.NS",
+  "CGPOWER.NS",
+  "CHOLAFIN.NS",
+  "CIPLA.NS",
+  "COALINDIA.NS",
+  "COFORGE.NS",
+  "COLPAL.NS",
+  "CONCOR.NS",
+  "CROMPTON.NS",
+  "CUMMINSIND.NS",
+  "DABUR.NS",
+  "DIVISLAB.NS",
+  "DIXON.NS",
+  "DLF.NS",
+  "DMART.NS",
+  "DRREDDY.NS",
+  "EICHERMOT.NS",
+  "ENRIN.NS",
+  "ETERNAL.NS",
+  "FEDERALBNK.NS",
+  "GAIL.NS",
+  "GLENMARK.NS",
+  "GODREJCP.NS",
+  "GODREJPROP.NS",
+  "GRASIM.NS",
+  "HAL.NS",
+  "HAVELLS.NS",
+  "HCLTECH.NS",
+  "HDFCAMC.NS",
+  "HDFCBANK.NS",
+  "HDFCLIFE.NS",
+  "HEROMOTOCO.NS",
+  "HINDALCO.NS",
+  "HINDUNILVR.NS",
+  "HINDZINC.NS",
+  "HYUNDAI.NS",
+  "ICICIBANK.NS",
+  "IDEA.NS",
+  "IDFCFIRSTB.NS",
+  "INDHOTEL.NS",
+  "INDIGO.NS",
+  "INDUSINDBK.NS",
+  "INFY.NS",
+  "IOC.NS",
+  "IRFC.NS",
+  "ITC.NS",
+  "JINDALSTEL.NS",
+  "JIOFIN.NS",
+  "JSWSTEEL.NS",
+  "JUBLFOOD.NS",
+  "KALYANKJIL.NS",
+  "KEI.NS",
+  "KOTAKBANK.NS",
+  "LAURUSLABS.NS",
+  "LICHSGFIN.NS",
+  "LODHA.NS",
+  "LT.NS",
+  "LTM.NS",
+  "LUPIN.NS",
+  "M&M.NS",
+  "MANAPPURAM.NS",
+  "MARICO.NS",
+  "MARUTI.NS",
+  "MAXHEALTH.NS",
+  "MAZDOCK.NS",
+  "MOTHERSON.NS",
+  "MPHASIS.NS",
+  "MUTHOOTFIN.NS",
+  "NATIONALUM.NS",
+  "NAUKRI.NS",
+  "NESTLEIND.NS",
+  "NMDC.NS",
+  "NTPC.NS",
+  "OBEROIRLTY.NS",
+  "OFSS.NS",
+  "ONGC.NS",
+  "PAGEIND.NS",
+  "PERSISTENT.NS",
+  "PETRONET.NS",
+  "PFC.NS",
+  "PHOENIXLTD.NS",
+  "PIDILITIND.NS",
+  "PIIND.NS",
+  "PNB.NS",
+  "POLYCAB.NS",
+  "POWERGRID.NS",
+  "POWERINDIA.NS",
+  "PRESTIGE.NS",
+  "RELIANCE.NS",
+  "SAIL.NS",
+  "SBILIFE.NS",
+  "SBIN.NS",
+  "SHREECEM.NS",
+  "SHRIRAMFIN.NS",
+  "SIEMENS.NS",
+  "SOLARINDS.NS",
+  "SRF.NS",
+  "SUNPHARMA.NS",
+  "SUPREMEIND.NS",
+  "TATACAP.NS",
+  "TATACONSUM.NS",
+  "TATAELXSI.NS",
+  "TATAPOWER.NS",
+  "TATASTEEL.NS",
+  "TCS.NS",
+  "TECHM.NS",
+  "TIINDIA.NS",
+  "TITAN.NS",
+  "TMCV.NS",
+  "TMPV.NS",
+  "TORNTPHARM.NS",
+  "TRENT.NS",
+  "TVSMOTOR.NS",
+  "ULTRACEMCO.NS",
+  "UNIONBANK.NS",
+  "UNOMINDA.NS",
+  "UPL.NS",
+  "VAML.NS",
+  "VBL.NS",
+  "VEDL.NS",
+  "VOLTAS.NS",
+  "WIPRO.NS",
+  "ZYDUSLIFE.NS"
+ ],
+ "current": {
+  "months": 168,
+  "avg_month_pct": 1.889,
+  "month_sd_pct": 4.686,
+  "t_stat": 5.23,
+  "months_positive": 0.667,
+  "months_at_target": 0.298,
+  "best_month_pct": 13.53,
+  "worst_month_pct": -8.53,
+  "worst_fall_pct": 28.82,
+  "trades": 3264,
+  "win_rate": 0.556,
+  "avg_trade": 4839,
+  "profit_by_side": {
+   "long": 6922783,
+   "short": 8872570
+  },
+  "charges": 1311323
+ },
+ "new_ideas": [
+  {
+   "id": "T0007",
+   "label": "A",
+   "key": "blend(share=0.15)|stop=2.5ATR|target=3R|hold=15",
+   "hypothesis": "Equal-weight blend of 63/126-session momentum and 5-session reversal rank produces symmetric long/short opportunities because it balances trend persistence with mean-reversion overreaction.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": 0.46,
+    "month_sd_pct": 5.2,
+    "t_stat": 1.3,
+    "months_positive": 0.47,
+    "months_at_target": 0.212,
+    "best_month_pct": 24.07,
+    "worst_month_pct": -8.52,
+    "worst_fall_pct": 65.42,
+    "trades": 1246,
+    "win_rate": 0.482,
+    "avg_trade": 3913,
+    "profit_by_side": {
+     "long": 7518022,
+     "short": -2642640
+    },
+    "charges": 801270
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": 0.702,
+    "month_sd_pct": 3.74,
+    "t_stat": 0.5,
+    "months_positive": 0.714,
+    "months_at_target": 0.143,
+    "best_month_pct": 5.02,
+    "worst_month_pct": -4.9,
+    "worst_fall_pct": 6.37,
+    "trades": 33,
+    "win_rate": 0.545,
+    "avg_trade": 11440,
+    "profit_by_side": {
+     "long": 111579,
+     "short": 265956
+    },
+    "charges": 20031
+   }
+  },
+  {
+   "id": "T0008",
+   "label": "A",
+   "key": "average_gap(follow=0,gap_pct=5,market=0,window=20)|stop=2ATR|target=2.5R|hold=10",
+   "hypothesis": "Stocks >5% from their 20-session average in calm markets revert because institutional rebalancing and liquidity provision create symmetric pressure toward the mean.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": -0.048,
+    "month_sd_pct": 5.111,
+    "t_stat": -0.14,
+    "months_positive": 0.424,
+    "months_at_target": 0.23,
+    "best_month_pct": 25.38,
+    "worst_month_pct": -7.88,
+    "worst_fall_pct": 58.48,
+    "trades": 1748,
+    "win_rate": 0.475,
+    "avg_trade": -307,
+    "profit_by_side": {
+     "long": 4139556,
+     "short": -4676053
+    },
+    "charges": 1100124
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": -2.003,
+    "month_sd_pct": 2.443,
+    "t_stat": -2.17,
+    "months_positive": 0.286,
+    "months_at_target": 0.0,
+    "best_month_pct": 1.52,
+    "worst_month_pct": -5.35,
+    "worst_fall_pct": 21.82,
+    "trades": 61,
+    "win_rate": 0.344,
+    "avg_trade": -12678,
+    "profit_by_side": {
+     "long": -578536,
+     "short": -194810
+    },
+    "charges": 35287
+   }
+  },
+  {
+   "id": "T0009",
+   "label": "A",
+   "key": "trend_pullback(dip=25,trend=126)|stop=2.5ATR|target=3R|hold=18",
+   "hypothesis": "Pullbacks to 3-session RSI extremes in the direction of the 126-session trend capture institutional re-entry points, giving symmetric long/short setups with favorable risk/reward.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": 0.234,
+    "month_sd_pct": 3.785,
+    "t_stat": 0.91,
+    "months_positive": 0.498,
+    "months_at_target": 0.157,
+    "best_month_pct": 14.31,
+    "worst_month_pct": -7.5,
+    "worst_fall_pct": 49.84,
+    "trades": 1051,
+    "win_rate": 0.475,
+    "avg_trade": 2392,
+    "profit_by_side": {
+     "long": 2522065,
+     "short": -8451
+    },
+    "charges": 693651
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": -0.081,
+    "month_sd_pct": 3.211,
+    "t_stat": -0.07,
+    "months_positive": 0.429,
+    "months_at_target": 0.143,
+    "best_month_pct": 4.61,
+    "worst_month_pct": -4.71,
+    "worst_fall_pct": 7.06,
+    "trades": 33,
+    "win_rate": 0.545,
+    "avg_trade": -2916,
+    "profit_by_side": {
+     "long": -16526,
+     "short": -79706
+    },
+    "charges": 21211
+   }
+  },
+  {
+   "id": "T0010",
+   "label": "B",
+   "key": "reversal(lookback=5,share=0.1)|stop=2ATR|target=2.5R|hold=7",
+   "hypothesis": "Short-term overextensions in large caps tend to mean-revert quickly.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": -0.52,
+    "month_sd_pct": 4.73,
+    "t_stat": -1.62,
+    "months_positive": 0.382,
+    "months_at_target": 0.175,
+    "best_month_pct": 16.03,
+    "worst_month_pct": -12.82,
+    "worst_fall_pct": 157.99,
+    "trades": 2335,
+    "win_rate": 0.465,
+    "avg_trade": -2406,
+    "profit_by_side": {
+     "long": 66808,
+     "short": -5684774
+    },
+    "charges": 1468784
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": -1.12,
+    "month_sd_pct": 2.842,
+    "t_stat": -1.04,
+    "months_positive": 0.286,
+    "months_at_target": 0.0,
+    "best_month_pct": 3.2,
+    "worst_month_pct": -4.4,
+    "worst_fall_pct": 11.62,
+    "trades": 68,
+    "win_rate": 0.412,
+    "avg_trade": -5780,
+    "profit_by_side": {
+     "long": -306435,
+     "short": -86592
+    },
+    "charges": 40533
+   }
+  },
+  {
+   "id": "T0011",
+   "label": "B",
+   "key": "trend_pullback(dip=20,trend=126)|stop=2ATR|target=3R|hold=15",
+   "hypothesis": "Buying strength on a temporary weakness provides a better risk-reward ratio than chasing momentum.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": 0.244,
+    "month_sd_pct": 3.758,
+    "t_stat": 0.96,
+    "months_positive": 0.502,
+    "months_at_target": 0.147,
+    "best_month_pct": 13.09,
+    "worst_month_pct": -6.94,
+    "worst_fall_pct": 42.58,
+    "trades": 1279,
+    "win_rate": 0.464,
+    "avg_trade": 2047,
+    "profit_by_side": {
+     "long": 4017586,
+     "short": -1399395
+    },
+    "charges": 842838
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": -3.699,
+    "month_sd_pct": 7.201,
+    "t_stat": -1.36,
+    "months_positive": 0.143,
+    "months_at_target": 0.0,
+    "best_month_pct": 1.09,
+    "worst_month_pct": -19.85,
+    "worst_fall_pct": 28.43,
+    "trades": 48,
+    "win_rate": 0.396,
+    "avg_trade": -25679,
+    "profit_by_side": {
+     "long": -1552422,
+     "short": 319844
+    },
+    "charges": 31365
+   }
+  },
+  {
+   "id": "T0012",
+   "label": "B",
+   "key": "average_gap(follow=0,gap_pct=8,market=1,window=20)|stop=2.5ATR|target=2R|hold=12",
+   "hypothesis": "Stocks that deviate significantly from their monthly average in a calm market tend to return to the mean.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": -0.052,
+    "month_sd_pct": 3.413,
+    "t_stat": -0.22,
+    "months_positive": 0.327,
+    "months_at_target": 0.106,
+    "best_month_pct": 16.61,
+    "worst_month_pct": -7.71,
+    "worst_fall_pct": 40.47,
+    "trades": 724,
+    "win_rate": 0.49,
+    "avg_trade": -912,
+    "profit_by_side": {
+     "long": 2842798,
+     "short": -3503105
+    },
+    "charges": 460917
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": 0.442,
+    "month_sd_pct": 2.732,
+    "t_stat": 0.43,
+    "months_positive": 0.286,
+    "months_at_target": 0.143,
+    "best_month_pct": 4.6,
+    "worst_month_pct": -4.21,
+    "worst_fall_pct": 4.69,
+    "trades": 18,
+    "win_rate": 0.5,
+    "avg_trade": 14068,
+    "profit_by_side": {
+     "long": 205987,
+     "short": 47237
+    },
+    "charges": 10026
+   }
+  },
+  {
+   "id": "T0013",
+   "label": "C",
+   "key": "momentum_skip(lookback=126,share=0.15)|stop=2.5ATR|target=3R|hold=15",
+   "hypothesis": "Stocks ranked by momentum over the last six months excluding the most recent month continue their intermediate trend while avoiding short-term overreaction.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": 0.243,
+    "month_sd_pct": 5.007,
+    "t_stat": 0.72,
+    "months_positive": 0.461,
+    "months_at_target": 0.166,
+    "best_month_pct": 19.94,
+    "worst_month_pct": -8.76,
+    "worst_fall_pct": 46.71,
+    "trades": 1296,
+    "win_rate": 0.448,
+    "avg_trade": 1936,
+    "profit_by_side": {
+     "long": 5777354,
+     "short": -3268882
+    },
+    "charges": 816279
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": 1.106,
+    "month_sd_pct": 6.219,
+    "t_stat": 0.47,
+    "months_positive": 0.714,
+    "months_at_target": 0.143,
+    "best_month_pct": 13.17,
+    "worst_month_pct": -6.26,
+    "worst_fall_pct": 7.86,
+    "trades": 41,
+    "win_rate": 0.512,
+    "avg_trade": 12629,
+    "profit_by_side": {
+     "long": 230561,
+     "short": 287220
+    },
+    "charges": 22641
+   }
+  },
+  {
+   "id": "T0014",
+   "label": "C",
+   "key": "reversal(lookback=10,share=0.15)|stop=2ATR|target=2.5R|hold=10",
+   "hypothesis": "The biggest losers over the last ten sessions bounce and the biggest winners fade as short-term overreaction reverses.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": 0.06,
+    "month_sd_pct": 4.864,
+    "t_stat": 0.18,
+    "months_positive": 0.442,
+    "months_at_target": 0.184,
+    "best_month_pct": 15.2,
+    "worst_month_pct": -10.57,
+    "worst_fall_pct": 56.87,
+    "trades": 1771,
+    "win_rate": 0.481,
+    "avg_trade": 323,
+    "profit_by_side": {
+     "long": 3817543,
+     "short": -3245111
+    },
+    "charges": 1116410
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": -0.599,
+    "month_sd_pct": 3.785,
+    "t_stat": -0.42,
+    "months_positive": 0.429,
+    "months_at_target": 0.143,
+    "best_month_pct": 4.62,
+    "worst_month_pct": -4.71,
+    "worst_fall_pct": 12.54,
+    "trades": 60,
+    "win_rate": 0.35,
+    "avg_trade": -3695,
+    "profit_by_side": {
+     "long": 153696,
+     "short": -375413
+    },
+    "charges": 35985
+   }
+  },
+  {
+   "id": "T0015",
+   "label": "C",
+   "key": "trend_pullback(dip=30,trend=63)|stop=2ATR|target=3R|hold=15",
+   "hypothesis": "Buying pullbacks above the 63-session average and selling rallies below it captures trend continuation at better prices than breakouts.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": 0.148,
+    "month_sd_pct": 3.672,
+    "t_stat": 0.59,
+    "months_positive": 0.484,
+    "months_at_target": 0.129,
+    "best_month_pct": 14.54,
+    "worst_month_pct": -6.08,
+    "worst_fall_pct": 71.93,
+    "trades": 1394,
+    "win_rate": 0.462,
+    "avg_trade": 1138,
+    "profit_by_side": {
+     "long": 2660046,
+     "short": -1073090
+    },
+    "charges": 915316
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": -1.414,
+    "month_sd_pct": 4.404,
+    "t_stat": -0.85,
+    "months_positive": 0.429,
+    "months_at_target": 0.0,
+    "best_month_pct": 2.77,
+    "worst_month_pct": -9.67,
+    "worst_fall_pct": 16.4,
+    "trades": 46,
+    "win_rate": 0.478,
+    "avg_trade": -10117,
+    "profit_by_side": {
+     "long": -812816,
+     "short": 347438
+    },
+    "charges": 28887
+   }
+  },
+  {
+   "id": "T0016",
+   "label": "D",
+   "key": "sector_spread(gap_pct=7,lookback=15)|stop=2.5ATR|target=3R|hold=12",
+   "hypothesis": "Stocks that lag or lead their sector by at least 7 points over 15 sessions will revert toward the sector mean, generating profit on both sides.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": 0.087,
+    "month_sd_pct": 4.31,
+    "t_stat": 0.3,
+    "months_positive": 0.512,
+    "months_at_target": 0.198,
+    "best_month_pct": 13.54,
+    "worst_month_pct": -10.05,
+    "worst_fall_pct": 98.31,
+    "trades": 1494,
+    "win_rate": 0.503,
+    "avg_trade": 581,
+    "profit_by_side": {
+     "long": 6011226,
+     "short": -5143798
+    },
+    "charges": 942745
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": -0.171,
+    "month_sd_pct": 3.341,
+    "t_stat": -0.14,
+    "months_positive": 0.571,
+    "months_at_target": 0.0,
+    "best_month_pct": 3.96,
+    "worst_month_pct": -4.98,
+    "worst_fall_pct": 11.91,
+    "trades": 47,
+    "win_rate": 0.489,
+    "avg_trade": -1258,
+    "profit_by_side": {
+     "long": -173267,
+     "short": 114125
+    },
+    "charges": 28220
+   }
+  },
+  {
+   "id": "T0017",
+   "label": "D",
+   "key": "average_cross(fast=10,follow=1,market=2,slow=30)|stop=2.5ATR|target=3R|hold=12",
+   "hypothesis": "When the 10-session average crosses the 30-session average after at least 10 sessions on the other side, and the market is jumpy (2), the directional follow will produce profitable entries for both longs and shorts.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": 0.117,
+    "month_sd_pct": 2.396,
+    "t_stat": 0.72,
+    "months_positive": 0.217,
+    "months_at_target": 0.041,
+    "best_month_pct": 17.64,
+    "worst_month_pct": -5.8,
+    "worst_fall_pct": 37.43,
+    "trades": 364,
+    "win_rate": 0.522,
+    "avg_trade": 3489,
+    "profit_by_side": {
+     "long": 2522092,
+     "short": -1251978
+    },
+    "charges": 243887
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": -0.765,
+    "month_sd_pct": 1.684,
+    "t_stat": -1.2,
+    "months_positive": 0.286,
+    "months_at_target": 0.0,
+    "best_month_pct": 1.53,
+    "worst_month_pct": -2.53,
+    "worst_fall_pct": 11.56,
+    "trades": 27,
+    "win_rate": 0.444,
+    "avg_trade": -11566,
+    "profit_by_side": {
+     "long": -394902,
+     "short": 82622
+    },
+    "charges": 18957
+   }
+  },
+  {
+   "id": "T0018",
+   "label": "D",
+   "key": "shock_follow(atrs=2.5)|stop=2.5ATR|target=3R|hold=12",
+   "hypothesis": "A one-day move of 2.5\u00d7 ATR on twice-usual volume will be followed by continuation in the same direction, allowing symmetric profit from both long and short entries with tight ATR stops.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": -0.234,
+    "month_sd_pct": 3.482,
+    "t_stat": -0.99,
+    "months_positive": 0.47,
+    "months_at_target": 0.088,
+    "best_month_pct": 14.87,
+    "worst_month_pct": -14.56,
+    "worst_fall_pct": 78.47,
+    "trades": 824,
+    "win_rate": 0.475,
+    "avg_trade": -3140,
+    "profit_by_side": {
+     "long": -3666126,
+     "short": 1079042
+    },
+    "charges": 548689
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": 0.384,
+    "month_sd_pct": 3.853,
+    "t_stat": 0.26,
+    "months_positive": 0.571,
+    "months_at_target": 0.143,
+    "best_month_pct": 5.31,
+    "worst_month_pct": -5.03,
+    "worst_fall_pct": 7.42,
+    "trades": 31,
+    "win_rate": 0.516,
+    "avg_trade": 4159,
+    "profit_by_side": {
+     "long": -37224,
+     "short": 166157
+    },
+    "charges": 19884
+   }
+  }
+ ],
+ "rejected_proposals": [],
+ "votes": {
+  "A": [
+   "T0013",
+   "T0007"
+  ],
+  "C": [
+   "T0013"
+  ],
+  "B": [],
+  "D": [
+   "T0012",
+   "T0013"
+  ]
+ },
+ "gate": [
+  {
+   "id": "T0007",
+   "key": "blend(share=0.15)|stop=2.5ATR|target=3R|hold=15",
+   "z": 3.603,
+   "tests": 318,
+   "avg_month_pct": 0.494,
+   "lower_bound_pct": -0.755,
+   "failed": [
+    "average month minus 3.60 standard errors above zero"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0008",
+   "key": "average_gap(follow=0,gap_pct=5,market=0,window=20)|stop=2ATR|target=2.5R|hold=10",
+   "z": 3.603,
+   "tests": 318,
+   "avg_month_pct": -0.111,
+   "lower_bound_pct": -1.339,
+   "failed": [
+    "average month minus 3.60 standard errors above zero",
+    "profit in the validation period",
+    "most years positive"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0009",
+   "key": "trend_pullback(dip=25,trend=126)|stop=2.5ATR|target=3R|hold=18",
+   "z": 3.603,
+   "tests": 318,
+   "avg_month_pct": 0.229,
+   "lower_bound_pct": -0.684,
+   "failed": [
+    "average month minus 3.60 standard errors above zero",
+    "profit in the validation period"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0010",
+   "key": "reversal(lookback=5,share=0.1)|stop=2ATR|target=2.5R|hold=7",
+   "z": 3.603,
+   "tests": 318,
+   "avg_month_pct": -0.551,
+   "lower_bound_pct": -1.688,
+   "failed": [
+    "average month minus 3.60 standard errors above zero",
+    "profit in the validation period",
+    "most years positive"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0011",
+   "key": "trend_pullback(dip=20,trend=126)|stop=2ATR|target=3R|hold=15",
+   "z": 3.603,
+   "tests": 318,
+   "avg_month_pct": 0.125,
+   "lower_bound_pct": -0.832,
+   "failed": [
+    "average month minus 3.60 standard errors above zero",
+    "profit in the validation period",
+    "most years positive"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0012",
+   "key": "average_gap(follow=0,gap_pct=8,market=1,window=20)|stop=2.5ATR|target=2R|hold=12",
+   "z": 3.603,
+   "tests": 318,
+   "avg_month_pct": -0.037,
+   "lower_bound_pct": -0.862,
+   "failed": [
+    "average month minus 3.60 standard errors above zero",
+    "most years positive"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0013",
+   "key": "momentum_skip(lookback=126,share=0.15)|stop=2.5ATR|target=3R|hold=15",
+   "z": 3.603,
+   "tests": 318,
+   "avg_month_pct": 0.293,
+   "lower_bound_pct": -0.928,
+   "failed": [
+    "average month minus 3.60 standard errors above zero",
+    "most years positive"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0014",
+   "key": "reversal(lookback=10,share=0.15)|stop=2ATR|target=2.5R|hold=10",
+   "z": 3.603,
+   "tests": 318,
+   "avg_month_pct": 0.048,
+   "lower_bound_pct": -1.124,
+   "failed": [
+    "average month minus 3.60 standard errors above zero",
+    "profit in the validation period"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0015",
+   "key": "trend_pullback(dip=30,trend=63)|stop=2ATR|target=3R|hold=15",
+   "z": 3.603,
+   "tests": 318,
+   "avg_month_pct": 0.103,
+   "lower_bound_pct": -0.794,
+   "failed": [
+    "average month minus 3.60 standard errors above zero",
+    "profit in the validation period",
+    "most years positive"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0016",
+   "key": "sector_spread(gap_pct=7,lookback=15)|stop=2.5ATR|target=3R|hold=12",
+   "z": 3.603,
+   "tests": 318,
+   "avg_month_pct": 0.074,
+   "lower_bound_pct": -0.965,
+   "failed": [
+    "average month minus 3.60 standard errors above zero",
+    "profit in the validation period",
+    "most years positive"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0017",
+   "key": "average_cross(fast=10,follow=1,market=2,slow=30)|stop=2.5ATR|target=3R|hold=12",
+   "z": 3.603,
+   "tests": 318,
+   "avg_month_pct": 0.101,
+   "lower_bound_pct": -0.475,
+   "failed": [
+    "average month minus 3.60 standard errors above zero",
+    "profit in the validation period",
+    "most years positive"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0018",
+   "key": "shock_follow(atrs=2.5)|stop=2.5ATR|target=3R|hold=12",
+   "z": 3.603,
+   "tests": 318,
+   "avg_month_pct": -0.216,
+   "lower_bound_pct": -1.062,
+   "failed": [
+    "average month minus 3.60 standard errors above zero",
+    "most years positive"
+   ],
+   "result": "screened out"
+  }
+ ],
+ "members": [
+  "A",
+  "B",
+  "C",
+  "D"
+ ],
+ "trials_total": 18,
+ "tests_counted": 318,
+ "status": "awaiting judge",
+ "requests": {
+  "lab_used": 16,
+  "left_before": 50,
+  "left_after": 43
+ }
+}
