@@ -1,0 +1,730 @@
+{
+ "plan": "futures",
+ "day": "2026-12-23",
+ "data_last_candle": "2026-12-23",
+ "stocks": [
+  "ABB.NS",
+  "ADANIENSOL.NS",
+  "ADANIENT.NS",
+  "ADANIGREEN.NS",
+  "ADANIPORTS.NS",
+  "ADANIPOWER.NS",
+  "ALKEM.NS",
+  "AMBER.NS",
+  "AMBUJACEM.NS",
+  "APOLLOHOSP.NS",
+  "ASHOKLEY.NS",
+  "ASIANPAINT.NS",
+  "ASTRAL.NS",
+  "AUBANK.NS",
+  "AUROPHARMA.NS",
+  "AXISBANK.NS",
+  "BAJAJ-AUTO.NS",
+  "BAJAJFINSV.NS",
+  "BAJAJHLDNG.NS",
+  "BAJFINANCE.NS",
+  "BANDHANBNK.NS",
+  "BANKBARODA.NS",
+  "BEL.NS",
+  "BHARATFORG.NS",
+  "BHARTIARTL.NS",
+  "BHEL.NS",
+  "BIOCON.NS",
+  "BLUESTARCO.NS",
+  "BOSCHLTD.NS",
+  "BPCL.NS",
+  "BRITANNIA.NS",
+  "BSE.NS",
+  "CANBK.NS",
+  "CGPOWER.NS",
+  "CHOLAFIN.NS",
+  "CIPLA.NS",
+  "COALINDIA.NS",
+  "COFORGE.NS",
+  "COLPAL.NS",
+  "CONCOR.NS",
+  "CROMPTON.NS",
+  "CUMMINSIND.NS",
+  "DABUR.NS",
+  "DIVISLAB.NS",
+  "DIXON.NS",
+  "DLF.NS",
+  "DMART.NS",
+  "DRREDDY.NS",
+  "EICHERMOT.NS",
+  "ENRIN.NS",
+  "ETERNAL.NS",
+  "FEDERALBNK.NS",
+  "GAIL.NS",
+  "GLENMARK.NS",
+  "GODREJCP.NS",
+  "GODREJPROP.NS",
+  "GRASIM.NS",
+  "HAL.NS",
+  "HAVELLS.NS",
+  "HCLTECH.NS",
+  "HDFCAMC.NS",
+  "HDFCBANK.NS",
+  "HDFCLIFE.NS",
+  "HEROMOTOCO.NS",
+  "HINDALCO.NS",
+  "HINDUNILVR.NS",
+  "HINDZINC.NS",
+  "HYUNDAI.NS",
+  "ICICIBANK.NS",
+  "IDEA.NS",
+  "IDFCFIRSTB.NS",
+  "INDHOTEL.NS",
+  "INDIGO.NS",
+  "INDUSINDBK.NS",
+  "INFY.NS",
+  "IOC.NS",
+  "IRFC.NS",
+  "ITC.NS",
+  "JINDALSTEL.NS",
+  "JIOFIN.NS",
+  "JSWSTEEL.NS",
+  "JUBLFOOD.NS",
+  "KALYANKJIL.NS",
+  "KEI.NS",
+  "KOTAKBANK.NS",
+  "LAURUSLABS.NS",
+  "LICHSGFIN.NS",
+  "LODHA.NS",
+  "LT.NS",
+  "LTM.NS",
+  "LUPIN.NS",
+  "M&M.NS",
+  "MANAPPURAM.NS",
+  "MARICO.NS",
+  "MARUTI.NS",
+  "MAXHEALTH.NS",
+  "MAZDOCK.NS",
+  "MOTHERSON.NS",
+  "MPHASIS.NS",
+  "MUTHOOTFIN.NS",
+  "NATIONALUM.NS",
+  "NAUKRI.NS",
+  "NESTLEIND.NS",
+  "NMDC.NS",
+  "NTPC.NS",
+  "OBEROIRLTY.NS",
+  "OFSS.NS",
+  "ONGC.NS",
+  "PAGEIND.NS",
+  "PERSISTENT.NS",
+  "PETRONET.NS",
+  "PFC.NS",
+  "PHOENIXLTD.NS",
+  "PIDILITIND.NS",
+  "PIIND.NS",
+  "PNB.NS",
+  "POLYCAB.NS",
+  "POWERGRID.NS",
+  "POWERINDIA.NS",
+  "PRESTIGE.NS",
+  "RELIANCE.NS",
+  "SAIL.NS",
+  "SBILIFE.NS",
+  "SBIN.NS",
+  "SHREECEM.NS",
+  "SHRIRAMFIN.NS",
+  "SIEMENS.NS",
+  "SOLARINDS.NS",
+  "SRF.NS",
+  "SUNPHARMA.NS",
+  "SUPREMEIND.NS",
+  "TATACAP.NS",
+  "TATACONSUM.NS",
+  "TATAELXSI.NS",
+  "TATAPOWER.NS",
+  "TATASTEEL.NS",
+  "TCS.NS",
+  "TECHM.NS",
+  "TIINDIA.NS",
+  "TITAN.NS",
+  "TMCV.NS",
+  "TMPV.NS",
+  "TORNTPHARM.NS",
+  "TRENT.NS",
+  "TVSMOTOR.NS",
+  "ULTRACEMCO.NS",
+  "UNIONBANK.NS",
+  "UNOMINDA.NS",
+  "UPL.NS",
+  "VAML.NS",
+  "VBL.NS",
+  "VEDL.NS",
+  "VOLTAS.NS",
+  "WIPRO.NS",
+  "ZYDUSLIFE.NS"
+ ],
+ "current": {
+  "months": 168,
+  "avg_month_pct": 1.872,
+  "month_sd_pct": 4.566,
+  "t_stat": 5.31,
+  "months_positive": 0.714,
+  "months_at_target": 0.304,
+  "best_month_pct": 13.96,
+  "worst_month_pct": -8.53,
+  "worst_fall_pct": 29.25,
+  "trades": 3257,
+  "win_rate": 0.558,
+  "avg_trade": 4806,
+  "profit_by_side": {
+   "long": 6463596,
+   "short": 9188888
+  },
+  "charges": 1302461
+ },
+ "new_ideas": [
+  {
+   "id": "T0019",
+   "label": "A",
+   "key": "momentum(lookback=63,share=0.1)|stop=2ATR|target=3R|hold=15",
+   "hypothesis": "Intermediate-term relative strength persists in large Indian caps as institutional flows chase recent outperformers.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": -0.526,
+    "month_sd_pct": 4.751,
+    "t_stat": -1.63,
+    "months_positive": 0.396,
+    "months_at_target": 0.175,
+    "best_month_pct": 20.99,
+    "worst_month_pct": -8.73,
+    "worst_fall_pct": 140.68,
+    "trades": 1418,
+    "win_rate": 0.409,
+    "avg_trade": -4086,
+    "profit_by_side": {
+     "long": -1198769,
+     "short": -4595623
+    },
+    "charges": 878034
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": 0.517,
+    "month_sd_pct": 4.415,
+    "t_stat": 0.31,
+    "months_positive": 0.571,
+    "months_at_target": 0.286,
+    "best_month_pct": 5.64,
+    "worst_month_pct": -5.29,
+    "worst_fall_pct": 11.82,
+    "trades": 36,
+    "win_rate": 0.528,
+    "avg_trade": 5015,
+    "profit_by_side": {
+     "long": 343932,
+     "short": -163391
+    },
+    "charges": 20581
+   }
+  },
+  {
+   "id": "T0020",
+   "label": "A",
+   "key": "breakout(window=20)|stop=2ATR|target=3R|hold=10",
+   "hypothesis": "Breaks above or below the prior month's range capture emerging trends in liquid large caps before the broader market reacts.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": -0.733,
+    "month_sd_pct": 4.148,
+    "t_stat": -2.6,
+    "months_positive": 0.369,
+    "months_at_target": 0.12,
+    "best_month_pct": 15.35,
+    "worst_month_pct": -8.1,
+    "worst_fall_pct": 162.81,
+    "trades": 1753,
+    "win_rate": 0.437,
+    "avg_trade": -4517,
+    "profit_by_side": {
+     "long": -5132642,
+     "short": -2786069
+    },
+    "charges": 1147773
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": -0.86,
+    "month_sd_pct": 2.516,
+    "t_stat": -0.9,
+    "months_positive": 0.429,
+    "months_at_target": 0.0,
+    "best_month_pct": 1.69,
+    "worst_month_pct": -4.96,
+    "worst_fall_pct": 10.48,
+    "trades": 51,
+    "win_rate": 0.451,
+    "avg_trade": -6866,
+    "profit_by_side": {
+     "long": -142826,
+     "short": -207354
+    },
+    "charges": 34493
+   }
+  },
+  {
+   "id": "T0021",
+   "label": "A",
+   "key": "season(days=20,market=0,share=0.1)|stop=2.5ATR|target=3R|hold=15",
+   "hypothesis": "Seasonal institutional flows create repeatable relative strength and weakness in large Indian caps at this time of year.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": -0.022,
+    "month_sd_pct": 3.085,
+    "t_stat": -0.1,
+    "months_positive": 0.346,
+    "months_at_target": 0.088,
+    "best_month_pct": 12.14,
+    "worst_month_pct": -6.42,
+    "worst_fall_pct": 36.69,
+    "trades": 963,
+    "win_rate": 0.465,
+    "avg_trade": -241,
+    "profit_by_side": {
+     "long": 2606466,
+     "short": -2838877
+    },
+    "charges": 589782
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": 1.889,
+    "month_sd_pct": 3.553,
+    "t_stat": 1.41,
+    "months_positive": 0.714,
+    "months_at_target": 0.143,
+    "best_month_pct": 8.06,
+    "worst_month_pct": -2.72,
+    "worst_fall_pct": 4.58,
+    "trades": 40,
+    "win_rate": 0.45,
+    "avg_trade": 11006,
+    "profit_by_side": {
+     "long": 426824,
+     "short": 13404
+    },
+    "charges": 22131
+   }
+  },
+  {
+   "id": "T0022",
+   "label": "B",
+   "key": "breakout(window=30)|stop=2.5ATR|target=3R|hold=12",
+   "hypothesis": "Breakouts capture directional conviction from congestion resolution; shorting symmetric breakdowns balances the edge across long and short sides.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": -0.734,
+    "month_sd_pct": 3.963,
+    "t_stat": -2.73,
+    "months_positive": 0.41,
+    "months_at_target": 0.12,
+    "best_month_pct": 12.41,
+    "worst_month_pct": -8.11,
+    "worst_fall_pct": 197.23,
+    "trades": 1405,
+    "win_rate": 0.429,
+    "avg_trade": -5638,
+    "profit_by_side": {
+     "long": -3293664,
+     "short": -4627909
+    },
+    "charges": 922548
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": -0.337,
+    "month_sd_pct": 2.607,
+    "t_stat": -0.34,
+    "months_positive": 0.571,
+    "months_at_target": 0.0,
+    "best_month_pct": 2.17,
+    "worst_month_pct": -4.76,
+    "worst_fall_pct": 10.44,
+    "trades": 38,
+    "win_rate": 0.526,
+    "avg_trade": -6667,
+    "profit_by_side": {
+     "long": -336527,
+     "short": 83195
+    },
+    "charges": 24089
+   }
+  },
+  {
+   "id": "T0023",
+   "label": "B",
+   "key": "macd_turn()|stop=2ATR|target=2.5R|hold=15",
+   "hypothesis": "MACD histogram sign change mechanically identifies momentum shifts, providing a balanced long/short entry point without look-ahead bias.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": -0.4,
+    "month_sd_pct": 3.546,
+    "t_stat": -1.66,
+    "months_positive": 0.442,
+    "months_at_target": 0.115,
+    "best_month_pct": 10.51,
+    "worst_month_pct": -7.45,
+    "worst_fall_pct": 117.25,
+    "trades": 1464,
+    "win_rate": 0.421,
+    "avg_trade": -2977,
+    "profit_by_side": {
+     "long": -264898,
+     "short": -4093644
+    },
+    "charges": 958810
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": -0.206,
+    "month_sd_pct": 2.588,
+    "t_stat": -0.21,
+    "months_positive": 0.571,
+    "months_at_target": 0.0,
+    "best_month_pct": 2.46,
+    "worst_month_pct": -4.81,
+    "worst_fall_pct": 7.03,
+    "trades": 43,
+    "win_rate": 0.395,
+    "avg_trade": -2613,
+    "profit_by_side": {
+     "long": -381862,
+     "short": 269487
+    },
+    "charges": 26838
+   }
+  },
+  {
+   "id": "T0024",
+   "label": "B",
+   "key": "season(days=10,market=0,share=0.15)|stop=2.5ATR|target=3R|hold=12",
+   "hypothesis": "Seasonal tendencies in Indian large-caps cause predictable out/underperformance versus the market at specific times of year, offering a neutral-alpha edge.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": 0.305,
+    "month_sd_pct": 3.363,
+    "t_stat": 1.34,
+    "months_positive": 0.378,
+    "months_at_target": 0.129,
+    "best_month_pct": 19.98,
+    "worst_month_pct": -5.96,
+    "worst_fall_pct": 45.96,
+    "trades": 1159,
+    "win_rate": 0.483,
+    "avg_trade": 2902,
+    "profit_by_side": {
+     "long": 5176264,
+     "short": -1812743
+    },
+    "charges": 715183
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": 2.903,
+    "month_sd_pct": 3.561,
+    "t_stat": 2.16,
+    "months_positive": 0.857,
+    "months_at_target": 0.286,
+    "best_month_pct": 8.96,
+    "worst_month_pct": -2.58,
+    "worst_fall_pct": 4.69,
+    "trades": 47,
+    "win_rate": 0.532,
+    "avg_trade": 15601,
+    "profit_by_side": {
+     "long": 399901,
+     "short": 333364
+    },
+    "charges": 27668
+   }
+  },
+  {
+   "id": "T0025",
+   "label": "C",
+   "key": "season(days=10,market=1,share=0.1)|stop=2.5ATR|target=3R|hold=15",
+   "hypothesis": "Indian calendar effects (budget, monsoon, festivals, earnings) persist when traded only in calm markets that let seasonal flows dominate noise.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": 0.189,
+    "month_sd_pct": 2.136,
+    "t_stat": 1.3,
+    "months_positive": 0.295,
+    "months_at_target": 0.069,
+    "best_month_pct": 8.17,
+    "worst_month_pct": -7.03,
+    "worst_fall_pct": 37.72,
+    "trades": 556,
+    "win_rate": 0.457,
+    "avg_trade": 3830,
+    "profit_by_side": {
+     "long": 4286614,
+     "short": -2157114
+    },
+    "charges": 339094
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": -0.483,
+    "month_sd_pct": 0.644,
+    "t_stat": -1.98,
+    "months_positive": 0.0,
+    "months_at_target": 0.0,
+    "best_month_pct": 0.0,
+    "worst_month_pct": -1.57,
+    "worst_fall_pct": 3.45,
+    "trades": 14,
+    "win_rate": 0.357,
+    "avg_trade": -17973,
+    "profit_by_side": {
+     "long": -92921,
+     "short": -158700
+    },
+    "charges": 6970
+   }
+  },
+  {
+   "id": "T0026",
+   "label": "C",
+   "key": "breakout(window=55)|stop=2.5ATR|target=3R|hold=18",
+   "hypothesis": "Quarterly-range breakouts capture institutional repositioning momentum; symmetric rules ensure shorts contribute equally in downtrends.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": -0.644,
+    "month_sd_pct": 3.823,
+    "t_stat": -2.48,
+    "months_positive": 0.41,
+    "months_at_target": 0.124,
+    "best_month_pct": 11.11,
+    "worst_month_pct": -7.21,
+    "worst_fall_pct": 151.15,
+    "trades": 1012,
+    "win_rate": 0.424,
+    "avg_trade": -6963,
+    "profit_by_side": {
+     "long": -1369183,
+     "short": -5677361
+    },
+    "charges": 666830
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": -1.663,
+    "month_sd_pct": 3.311,
+    "t_stat": -1.33,
+    "months_positive": 0.429,
+    "months_at_target": 0.0,
+    "best_month_pct": 1.77,
+    "worst_month_pct": -5.29,
+    "worst_fall_pct": 15.4,
+    "trades": 37,
+    "win_rate": 0.378,
+    "avg_trade": -14065,
+    "profit_by_side": {
+     "long": -379890,
+     "short": -140530
+    },
+    "charges": 23466
+   }
+  },
+  {
+   "id": "T0027",
+   "label": "C",
+   "key": "average_gap(follow=1,gap_pct=5,market=0,window=20)|stop=2.5ATR|target=3R|hold=15",
+   "hypothesis": "Trend-following extensions (gap from 20-day average in trend direction) exploit institutional chasing and short-covering; symmetric long/short avoids the long-only bias of prior tests.",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": -0.433,
+    "month_sd_pct": 4.458,
+    "t_stat": -1.43,
+    "months_positive": 0.396,
+    "months_at_target": 0.175,
+    "best_month_pct": 12.35,
+    "worst_month_pct": -8.91,
+    "worst_fall_pct": 205.54,
+    "trades": 1229,
+    "win_rate": 0.448,
+    "avg_trade": -3892,
+    "profit_by_side": {
+     "long": 586272,
+     "short": -5369241
+    },
+    "charges": 773360
+   },
+   "validation": {
+    "months": 7,
+    "avg_month_pct": -0.711,
+    "month_sd_pct": 3.644,
+    "t_stat": -0.52,
+    "months_positive": 0.429,
+    "months_at_target": 0.143,
+    "best_month_pct": 5.81,
+    "worst_month_pct": -4.39,
+    "worst_fall_pct": 14.06,
+    "trades": 37,
+    "win_rate": 0.541,
+    "avg_trade": -2843,
+    "profit_by_side": {
+     "long": 195481,
+     "short": -300654
+    },
+    "charges": 22431
+   }
+  }
+ ],
+ "rejected_proposals": [],
+ "votes": {
+  "C": [
+   "T0024"
+  ],
+  "A": [
+   "T0024"
+  ],
+  "B": [
+   "T0024",
+   "T0021"
+  ]
+ },
+ "gate": [
+  {
+   "id": "T0019",
+   "key": "momentum(lookback=63,share=0.1)|stop=2ATR|target=3R|hold=15",
+   "z": 3.61,
+   "tests": 327,
+   "avg_month_pct": -0.49,
+   "lower_bound_pct": -1.643,
+   "failed": [
+    "average month minus 3.61 standard errors above zero",
+    "most years positive"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0020",
+   "key": "breakout(window=20)|stop=2ATR|target=3R|hold=10",
+   "z": 3.61,
+   "tests": 327,
+   "avg_month_pct": -0.733,
+   "lower_bound_pct": -1.731,
+   "failed": [
+    "average month minus 3.61 standard errors above zero",
+    "profit in the validation period",
+    "most years positive"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0021",
+   "key": "season(days=20,market=0,share=0.1)|stop=2.5ATR|target=3R|hold=15",
+   "z": 3.61,
+   "tests": 327,
+   "avg_month_pct": 0.025,
+   "lower_bound_pct": -0.732,
+   "failed": [
+    "average month minus 3.61 standard errors above zero",
+    "most years positive"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0022",
+   "key": "breakout(window=30)|stop=2.5ATR|target=3R|hold=12",
+   "z": 3.61,
+   "tests": 327,
+   "avg_month_pct": -0.729,
+   "lower_bound_pct": -1.683,
+   "failed": [
+    "average month minus 3.61 standard errors above zero",
+    "profit in the validation period",
+    "most years positive"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0023",
+   "key": "macd_turn()|stop=2ATR|target=2.5R|hold=15",
+   "z": 3.61,
+   "tests": 327,
+   "avg_month_pct": -0.401,
+   "lower_bound_pct": -1.258,
+   "failed": [
+    "average month minus 3.61 standard errors above zero",
+    "profit in the validation period",
+    "most years positive"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0024",
+   "key": "season(days=10,market=0,share=0.15)|stop=2.5ATR|target=3R|hold=12",
+   "z": 3.61,
+   "tests": 327,
+   "avg_month_pct": 0.372,
+   "lower_bound_pct": -0.451,
+   "failed": [
+    "average month minus 3.61 standard errors above zero"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0025",
+   "key": "season(days=10,market=1,share=0.1)|stop=2.5ATR|target=3R|hold=15",
+   "z": 3.61,
+   "tests": 327,
+   "avg_month_pct": 0.169,
+   "lower_bound_pct": -0.346,
+   "failed": [
+    "average month minus 3.61 standard errors above zero",
+    "profit in the validation period",
+    "most years positive"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0026",
+   "key": "breakout(window=55)|stop=2.5ATR|target=3R|hold=18",
+   "z": 3.61,
+   "tests": 327,
+   "avg_month_pct": -0.66,
+   "lower_bound_pct": -1.584,
+   "failed": [
+    "average month minus 3.61 standard errors above zero",
+    "profit in the validation period",
+    "most years positive"
+   ],
+   "result": "screened out"
+  },
+  {
+   "id": "T0027",
+   "key": "average_gap(follow=1,gap_pct=5,market=0,window=20)|stop=2.5ATR|target=3R|hold=15",
+   "z": 3.61,
+   "tests": 327,
+   "avg_month_pct": -0.435,
+   "lower_bound_pct": -1.513,
+   "failed": [
+    "average month minus 3.61 standard errors above zero",
+    "profit in the validation period",
+    "most years positive"
+   ],
+   "result": "screened out"
+  }
+ ],
+ "members": [
+  "A",
+  "B",
+  "C",
+  "D"
+ ],
+ "trials_total": 27,
+ "tests_counted": 327,
+ "status": "awaiting judge",
+ "requests": {
+  "lab_used": 15,
+  "left_before": 50,
+  "left_after": 45
+ }
+}

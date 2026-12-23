@@ -1,0 +1,6 @@
+{
+ "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": "C",
+ "openrouter/nvidia/nemotron-3.5-super-vl:free": "A",
+ "openrouter/nvidia/nemotron-3.5-lightning:free": "B",
+ "openrouter/z-ai/glm-5.3:free": "D"
+}
