@@ -1652,25 +1652,25 @@
  ],
  "scorecard": {
   "openrouter/nvidia/nemotron-3.5-lightning:free": {
-   "councils": 2.0,
-   "score_total": 4.0,
-   "fabrications": 0.0,
+   "councils": 3.0,
+   "score_total": 6.0,
+   "fabrications": 1.0,
    "caught_errors": 0.0,
    "average_score": 2.0
   },
   "openrouter/nvidia/nemotron-3.5-super-vl:free": {
-   "councils": 2.0,
-   "score_total": 8.0,
+   "councils": 3.0,
+   "score_total": 11.0,
    "fabrications": 0.0,
-   "caught_errors": 2.0,
-   "average_score": 4.0
+   "caught_errors": 3.0,
+   "average_score": 3.67
   },
   "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
-   "councils": 1.0,
-   "score_total": 3.0,
+   "councils": 2.0,
+   "score_total": 7.0,
    "fabrications": 0.0,
-   "caught_errors": 1.0,
-   "average_score": 3.0
+   "caught_errors": 3.0,
+   "average_score": 3.5
   },
   "openrouter/google/gemma-4-31b-it:free": {
    "councils": 1.0,
@@ -1689,8 +1689,8 @@
  ],
  "rules": {},
  "message": {
-  "day": "2026-12-22",
-  "text": "PAPER, 21 Dec close: 5 open ranking trades (4 short, 1 long), down 2,603 INR on entry costs. On 22 Dec's delayed prices they were up about 4,465 INR (0.09%) against the 2 lakh monthly goal. No trade has closed yet. Lab: 18 ideas in two days, none passed the gate. The best validation, momentum_skip at +1.106% a month, rests on 41 trades (BACKTEST). Weak: short sides lose in development (BACKTEST), and rate limits silenced models on both days.",
+  "day": "2026-12-23",
+  "text": "PAPER, settled at the 22 Dec close: 5 ranking trades open (4 short, 1 long), up 10,947 INR (0.22%) against the 2 lakh monthly goal; on 23 Dec's delayed prices about 26,196 INR (0.52%). No trade has closed, so nothing is proven yet. Lab: 27 ideas in three days, none passed the gate. Today's best, a seasonal rule at +2.9% a month, rests on 7 months (BACKTEST). Weak: all nine of today's ideas lost on shorts in development (BACKTEST).",
   "recommend": null,
   "applied": null
  },

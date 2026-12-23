@@ -721,10 +721,37 @@
  ],
  "trials_total": 27,
  "tests_counted": 327,
- "status": "awaiting judge",
+ "status": "judged",
  "requests": {
   "lab_used": 15,
   "left_before": 50,
   "left_after": 45
+ },
+ "verdict": {
+  "verdict": "Nine ideas from A, B and C; D's proposal was lost to a rate limit (HTTP 429) and D wrote no review. The gate screened out all nine: nothing was approved, waiting or a copy, so the PAPER account still trades only the nightly ranking. All results reproduce on re-run and the gate looks right: at 327 counted tests z is 3.61, and T0024's lower bound of -0.451% a month (BACKTEST) follows from its 224 months.\n\nAll three members voted for T0024 season(10). Its validation was +2.903% a month with both sides profitable (BACKTEST), but on 7 months and 47 trades (t 2.16), far short of the bar; development was only +0.305% a month with shorts losing 1,812,743 INR (BACKTEST). T0021's validation short profit was 13,404 INR (BACKTEST), effectively nothing, as C said. All nine ideas lost on the short side in development, and six had development worst falls above 100% of test capital (BACKTEST), which would have ruined the account.\n\nA and B read market=0 as \"calm\"; it means any market, and B built its case for T0024 on that. C read most carefully.",
+  "message": "PAPER, settled at the 22 Dec close: 5 ranking trades open (4 short, 1 long), up 10,947 INR (0.22%) against the 2 lakh monthly goal; on 23 Dec's delayed prices about 26,196 INR (0.52%). No trade has closed, so nothing is proven yet. Lab: 27 ideas in three days, none passed the gate. Today's best, a seasonal rule at +2.9% a month, rests on 7 months (BACKTEST). Weak: all nine of today's ideas lost on shorts in development (BACKTEST).",
+  "retire": [],
+  "ratings": {
+   "A": {
+    "score": 3,
+    "caught_errors": 1,
+    "fabrications": 0,
+    "note": "Figures quoted correctly, rejected its own T0019/T0020 plainly, called 140-205% worst falls unbearable, and rejected B's 'symmetric breakdown' claim for T0022 with numbers. But again read market=0 as a calm-market filter, and called T0024 'not a tweak' though it is a near copy of its own T0021 (season 10 vs 20 days)."
+   },
+   "B": {
+    "score": 2,
+    "caught_errors": 0,
+    "fabrications": 1,
+    "note": "Side profits quoted correctly and honest about its own T0022/T0023. But argued T0024's edge comes from a 'calm-market filter (market=0)' that does not exist (market=0 is any market), guessed market=1 is 'noisy', called a 4.69% fall 'excellent risk control' because it is near the 4% goal, and claimed 'highest probability' and 'not overfitting' from 7 validation months."
+   },
+   "C": {
+    "score": 4,
+    "caught_errors": 2,
+    "fabrications": 0,
+    "note": "Every figure checked out; read market=1 correctly as calm; caught that T0021's shorts add only 13k in validation and that B's 'balanced' claims for T0022/T0023 fail (longs lose in one, shorts in the other); rejected all three of its own ideas. Overstated T0024 as surviving the many-tests filter, which it did not."
+   }
+  },
+  "bench": [],
+  "unbench": []
  }
 }
