@@ -69,6 +69,13 @@ Stocks with bigger swings earned more: the calmest third of stocks made little.
 - Trading any one idea alone (moving-average gaps, crosses, seasons, dividends): the edge is about
   the size of the costs. They only pay together.
 - Closing on a fixed day instead of when the rank fades: about a third less.
+- **Entering or leaving in the middle of the day** (tested 23 Dec 2026 at the owner's request; hourly
+  share prices of 240 stocks, 728 sessions from Jan 2024, BACKTEST, before charges). New picks move
+  0.09% in our favour by 10:15 and 0.10% by 12:15, so waiting gives that up. Same-day trades: the best
+  model made 0.07% a trade by the close, a round trip costs about 0.16%. Mixing the day's moves into
+  the ranking at 10:15 only matched entering at the open (0.37% a trade over 5 sessions, both).
+  Leaving at the open or later when a rank fades: no difference. Cutting trades that are far down by
+  12:15: no reliable gain. Stops do act during the day.
 
 ## The AI lab under this plan (`app/lab/futures_lab.py`)
 
