@@ -580,20 +580,29 @@ def run_day(
     first = first_prompt(cfg, current, base, study, verdict, ledger["trials"], lessons)
     # Until the requests run out (a last word is kept for everyone) or two rounds bring nothing.
     started, patience = time.monotonic(), 60 * lab.answer_minutes
-    while turn < lab.max_rounds and seated and dry < 2 and (turn == 0 or left() >= 2 * len(seated)):
+    while (
+        turn < lab.max_rounds
+        and seated
+        and dry < 2
+        and (turn == 0 or left() >= 2 * max(2, len(said)))
+    ):
         if time.monotonic() - started > 60 * lab.debate_minutes:
             notes.append(f"stopped after round {turn}: out of time")
             break
         turn += 1
+        # Those who answered before go first; busy ones get what is left beyond the last words.
+        seated.sort(key=lambda m: labels[m.name] not in said)
+        room = left() - len(said)
+        asking = seated if room >= len(seated) else seated[: max(1, int(room))]
         tests = len(ledger["trials"]) + lab.prior_tests
         fresh = untested(cfg, ledger["trials"])
         asked = {
             m.name: first
             if not said
             else debate_prompt(cfg, labels[m.name], current, study, today, said, tests, fresh)
-            for m in seated
+            for m in asking
         }
-        replies = _ask(seated, asked, patience)
+        replies = _ask(asking, asked, patience)
         answers = {labels[n]: r.text for n, r in replies.items() if r.text}
         transcript.append(answers)
         said |= answers
@@ -601,7 +610,8 @@ def run_day(
             if not r.text:
                 again = "asked again next round" if _busy(r.error) else "left the debate"
                 notes.append(f"round {turn}: {n} gave {_short_error(r.error)}, {again}")
-        seated = [m for m in seated if replies[m.name].text or _busy(replies[m.name].error)]
+        gone = {n for n, r in replies.items() if not r.text and not _busy(r.error)}
+        seated = [m for m in seated if m.name not in gone]
         found = take(replies, labels, turn)
         dry = 0 if found else dry + 1
         print(
