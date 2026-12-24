@@ -478,6 +478,9 @@ function TestTable({ data }: { data: FuturesResponse }) {
     ...(recent ? ([[`Since ${recent.from.slice(0, 4)}`, recent]] as [string, FuturesTest][]) : []),
     [`Since ${test.from.slice(0, 4)}`, test.book],
   ];
+  // One run can be lucky; the average of the repeats is the fairer figure.
+  const typical = (t: FuturesTest) =>
+    t === recent ? recent.shaken_avg_pct : test.shaken.avg_month_pct;
   const line = (label: string, cell: (t: FuturesTest) => string) => (
     <tr>
       <td>{label}</td>
@@ -503,8 +506,9 @@ function TestTable({ data }: { data: FuturesResponse }) {
             </tr>
           </thead>
           <tbody>
-            {line("Average month", (t) => signed(t.avg_month_pct, 2))}
-            {line("In rupees", (t) => inr(((t.avg_month_pct ?? 0) / 100) * data.capital, true))}
+            {line("Average month, all repeats", (t) => signed(typical(t), 2))}
+            {line("In rupees", (t) => inr((typical(t) / 100) * data.capital, true))}
+            {line("Average month, this one run", (t) => signed(t.avg_month_pct, 2))}
             {line("Months at the goal", (t) => pct(t.months_at_target))}
             {line("Months that made money", (t) => pct(t.months_positive))}
             {line("Best month", (t) => signed(t.best_month_pct))}
@@ -516,11 +520,16 @@ function TestTable({ data }: { data: FuturesResponse }) {
           </tbody>
         </table>
       </div>
-      {recent && (
-        <p className="footnote">
-          Repeats with slightly changed scores averaged {signed(recent.shaken_avg_pct, 2)} a month
-          since {recent.from.slice(0, 4)} and {signed(test.shaken.avg_month_pct, 2)} over all years.
-          The recent years are the better guide.
+      <p className="footnote">
+        We repeat the test {test.shaken.runs} times with slightly changed scores, because one run can be
+        lucky. The rows below the first two are for one run. The recent years are the better guide.
+      </p>
+      {test.fresh && test.fresh.accounts > 0 && (
+        <p>
+          The long test keeps going after big losses; the account does not. Of {test.fresh.accounts}{" "}
+          accounts opened at the start of each month since {test.from.slice(0, 4)} with every limit on,{" "}
+          {pct(test.fresh.stopped)} lost ₹5 lakh within a year and were stopped. The average first
+          year made {signed(test.fresh.year_pct, 1)}, the worst {signed(test.fresh.worst_year_pct, 1)}.
         </p>
       )}
     </>

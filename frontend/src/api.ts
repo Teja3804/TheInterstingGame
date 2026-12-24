@@ -1057,6 +1057,8 @@ export interface FuturesResponse {
     book: FuturesTest;
     recent?: FuturesTest & { from: string; shaken_avg_pct: number };
     race?: FuturesRace;
+    /** A new account opened every month and followed for a year, with every limit on. */
+    fresh?: FreshStarts & { recent?: FreshStarts };
     stocks: number;
     ever: number;
     shaken: {
@@ -1087,6 +1089,13 @@ export interface FuturesResponse {
   } | null;
 }
 
+export interface FreshStarts {
+  accounts: number;
+  stopped: number | null;
+  year_pct: number | null;
+  worst_year_pct: number | null;
+}
+
 /** exits.json: the exit department (docs/FUTURES_PLAN.md). */
 export interface StudyCell {
   mean: number | null;
@@ -1094,10 +1103,19 @@ export interface StudyCell {
 }
 export interface ExitStudy {
   exits: number;
+  runs?: number;
   from?: string;
   to?: string;
   horizons?: number[];
-  after?: { group: string; exits: number; moves: StudyCell[] }[];
+  after?: {
+    group: string;
+    exits: number;
+    moves: StudyCell[];
+    /** Percent from the entry while it was held: at best, at worst, at the exit. */
+    best?: number | null;
+    worst?: number | null;
+    made?: number | null;
+  }[];
   swap_horizons?: number[];
   swaps?: {
     group: string;
@@ -1123,6 +1141,13 @@ export interface ExitRow {
   judged_move_pct: number | null;
   result: "waiting" | "too early" | "right" | "no difference";
   replaced_by: string | null;
+  /** The move that counts as a real difference for this stock. */
+  band_pct?: number | null;
+  /** What the replacement made more than keeping this trade would have. */
+  replacement_ahead?: number | null;
+  best_pct?: number | null;
+  worst_pct?: number | null;
+  made_pct?: number | null;
   path: [string, number][];
   price: number | null;
   price_as_of_utc: string | null;
@@ -1173,7 +1198,9 @@ export interface ExitsResponse {
     avg_after_pct: number | null;
     missed: number;
     avoided: number;
-    state: "too few exits" | "too early" | "right" | "no pattern";
+    /** How much more the replacements made than keeping the judged stocks would have. */
+    swaps_ahead?: number;
+    state: "too few exits" | "too early" | "right" | "no pattern" | "worth it";
   } | null;
   debate: {
     day: string;

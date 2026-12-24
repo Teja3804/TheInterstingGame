@@ -44,6 +44,7 @@ function Verdict({ data }: { data: ExitsResponse }) {
     "too few exits": `Too soon to say. ${v.judged} of the ${v.needed} exits needed are old enough to judge.`,
     "too early": "Our exits come too early.",
     right: "Our exits come at the right time.",
+    "worth it": "The stocks we sold went on, but what replaced them did better.",
     "no pattern": "Our exits are neither too early nor too late on average.",
   }[v.state];
   const past = pastSentence(data.study);
@@ -64,8 +65,9 @@ function Verdict({ data }: { data: ExitsResponse }) {
         <Stat label="Made no difference" value={v.no_difference} />
       </div>
       <p className="footnote">
-        Each exit is judged {sessions(data.judge_after)} later. A move under{" "}
-        {formatNumber(data.no_difference_pct, 0)}% either way counts as no difference.
+        Each exit is judged {sessions(data.judge_after)} later. A move counts only when it is more
+        than a quarter of what that stock usually moves in that time, and at least{" "}
+        {formatNumber(data.no_difference_pct, 0)}%.
       </p>
     </Section>
   );
@@ -94,9 +96,9 @@ function Exited({ data }: { data: ExitsResponse }) {
                 <th className="num">Exit price</th>
                 <th className="num">Price now</th>
                 <th className="num">Profit we took</th>
+                <th className="num">Best and worst while held</th>
                 <th>Since the exit</th>
                 <th>Replaced by</th>
-                <th>Why we left</th>
               </tr>
             </thead>
             <tbody>
@@ -104,7 +106,9 @@ function Exited({ data }: { data: ExitsResponse }) {
                 <tr key={e.key}>
                   <td>
                     <span className="strong">{name(e.symbol)}</span> <SideChip side={e.side} />
-                    <div className="sub">{formatDate(e.closed)}</div>
+                    <div className="sub">
+                      {formatDate(e.closed)}, {e.reason}
+                    </div>
                   </td>
                   <td className={`num ${signClass(e.kept_gain)}`}>
                     <span className="strong">{inr(e.kept_gain, true)}</span>
@@ -117,9 +121,22 @@ function Exited({ data }: { data: ExitsResponse }) {
                   </td>
                   <td className="num">{e.price === null ? "–" : exact(e.price)}</td>
                   <td className={`num ${signClass(e.pnl)}`}>{inr(e.pnl, true)}</td>
+                  <td className="num">
+                    {e.best_pct == null || e.worst_pct == null
+                      ? "–"
+                      : `${signed(e.best_pct, 1)} / ${signed(e.worst_pct, 1)}`}
+                    {e.made_pct != null && <div className="sub">sold at {signed(e.made_pct, 1)}</div>}
+                  </td>
                   <td>{e.path.length > 1 ? <Spark values={e.path.map((p) => p[1])} /> : "–"}</td>
-                  <td>{e.replaced_by ? name(e.replaced_by) : "nothing yet"}</td>
-                  <td>{e.reason}</td>
+                  <td>
+                    {e.replaced_by ? name(e.replaced_by) : "nothing yet"}
+                    {e.replacement_ahead != null && (
+                      <div className="sub">
+                        {inr(Math.abs(e.replacement_ahead))}{" "}
+                        {e.replacement_ahead >= 0 ? "better" : "worse"} than keeping it
+                      </div>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -386,8 +403,36 @@ function Study({ study }: { study: ExitStudy }) {
           </tbody>
         </table>
       </div>
+      {study.after?.some((g) => g.best != null) && (
+        <>
+          <h3>How far trades went while we held them</h3>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Why we sold</th>
+                  <th className="num">At best</th>
+                  <th className="num">At worst</th>
+                  <th className="num">At the exit</th>
+                </tr>
+              </thead>
+              <tbody>
+                {study.after.map((g) => (
+                  <tr key={g.group}>
+                    <td>{g.group}</td>
+                    <td className="num">{signed(g.best ?? null, 1)}</td>
+                    <td className="num">{signed(g.worst ?? null, 1)}</td>
+                    <td className="num">{signed(g.made ?? null, 1)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
       <p className="footnote">
-        Bold numbers are clear of luck by themselves; grey ones are not. With this many rows a few
+        The averages use {study.runs ?? 1} repeats of the test; the counts are those of one run. Bold
+        numbers are clear of luck by themselves; grey ones are not. With this many rows a few
         bold ones still appear by chance. Before charges.
       </p>
     </Section>
@@ -534,7 +579,9 @@ function Usage({ data }: { data: ExitsResponse }) {
                   <td>
                     {o.exit_check?.past
                       ? `new stock ${signed(o.exit_check.past.better_by_pct, 2)} against the old one after ${o.exit_check.past.sessions} days (BACKTEST)`
-                      : "–"}
+                      : o.exit_check?.replaces
+                        ? "too few to compare"
+                        : "–"}
                   </td>
                 </tr>
               ))}
