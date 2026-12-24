@@ -20,6 +20,11 @@ risk:
 # Charges on stock futures at a discount broker (Zerodha charge list, read 21 Dec 2026).
 # STT 0.05% on the sell side applies since 1 Apr 2026. Slippage is an ESTIMATE.
 costs:
+  # The owner's rates (24 Dec 2026), INR: `first_lot` for the first lot of a trade and `extra_lot`
+  # for each further one, paid on entry; leaving is free. They replace the percentage charges
+  # below, which the AI lab still uses so that its older tests stay comparable.
+  first_lot: 350
+  extra_lot: 200
   brokerage_pct: 0.03
   brokerage_max: 20
   stt_sell_pct: 0.05

@@ -315,6 +315,8 @@ class FuturesCostsConfig(BaseModel):
     gst_pct: float = Field(ge=0)
     slippage_bps: float = Field(ge=0)
     carry_pct_per_year: float
+    first_lot: float | None = Field(default=None, ge=0)
+    extra_lot: float = Field(default=0, ge=0)
 
 
 class FuturesContractsConfig(BaseModel):

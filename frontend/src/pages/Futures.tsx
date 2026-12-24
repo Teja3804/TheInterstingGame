@@ -208,6 +208,85 @@ function Positions({ data }: { data: FuturesResponse }) {
   );
 }
 
+/** The open trades added up. Moves with the live prices, like the table above it. */
+function OpenTotal({ rows }: { rows: Position[] }) {
+  const net = rows.reduce((sum, p) => sum + p.pnl, 0);
+  const charges = rows.reduce((sum, p) => sum + p.charges, 0);
+  const side = (want: Position["side"]) =>
+    rows.filter((p) => p.side === want).reduce((sum, p) => sum + p.pnl, 0);
+  const up = rows.filter((p) => p.pnl > 0).length;
+  const down = rows.filter((p) => p.pnl < 0).length;
+  return (
+    <Section title="Net profit or loss on open trades" aside={<PaperTag />}>
+      <div className="stat-row">
+        <Stat label="Net" value={inr(net, true)} tone={tone(net)} hint="after charges" />
+        <Stat
+          label="Before charges"
+          value={inr(net + charges, true)}
+          tone={tone(net + charges)}
+          hint={`charges ${inr(charges)}`}
+        />
+        <Stat label="Longs" value={inr(side("long"), true)} tone={tone(side("long"))} />
+        <Stat label="Shorts" value={inr(side("short"), true)} tone={tone(side("short"))} />
+        <Stat label="In profit" value={`${up} of ${rows.length}`} hint={`${down} at a loss`} />
+      </div>
+    </Section>
+  );
+}
+
+function Charges({ data }: { data: NonNullable<FuturesResponse["charges"]> }) {
+  const [all, setAll] = useState(false);
+  const rows = all ? data.rows : data.rows.slice(0, 10);
+  return (
+    <Section title="Charges" aside={<PaperTag />}>
+      <div className="stat-row">
+        <Stat label="This month" value={inr(data.month)} />
+        <Stat
+          label="Since it opened"
+          value={inr(data.total)}
+          hint={`${data.trades} ${data.trades === 1 ? "trade" : "trades"}`}
+        />
+      </div>
+      <p className="footnote">
+        {data.first_lot !== null &&
+          `${inr(data.first_lot)} for the first lot and ${inr(data.extra_lot)} for each further lot, paid on entry. No charge on exit. `}
+        Already taken out of every profit on this page.
+      </p>
+      {rows.length > 0 && (
+        <div className="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Trade</th>
+                <th className="num">Lots</th>
+                <th className="num">Charge</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((f) => (
+                <tr key={`${f.date}-${f.symbol}-${f.action}`}>
+                  <td>
+                    <span className="strong">{name(f.symbol)}</span> <SideChip side={f.side} />
+                  </td>
+                  <td className="num">{f.lots}</td>
+                  <td className="num">{inr(f.charges)}</td>
+                  <td>{formatDate(f.date)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {data.rows.length > 10 && (
+        <button type="button" onClick={() => setAll(!all)}>
+          {all ? "Show fewer" : `Show all ${data.rows.length}`}
+        </button>
+      )}
+    </Section>
+  );
+}
+
 function MonthTable({
   rows,
   target,
@@ -296,6 +375,7 @@ export function FuturesAccount({ data: published }: { data: FuturesResponse }) {
       <Section title="Open trades" aside={<PaperTag />}>
         <Positions data={data} />
       </Section>
+      {(data.positions?.length ?? 0) > 0 && <OpenTotal rows={data.positions ?? []} />}
       <Section title="Orders for the next open" aside={<PaperTag />}>
         <Orders data={data} />
       </Section>
@@ -331,6 +411,7 @@ export function FuturesAccount({ data: published }: { data: FuturesResponse }) {
           </div>
         </Section>
       )}
+      {data.charges && <Charges data={data.charges} />}
       {(data.months?.length ?? 0) > 0 && (
         <Section title="Month by month" aside={<PaperTag />}>
           <MonthTable rows={data.months ?? []} target={data.target_per_month} />

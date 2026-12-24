@@ -959,6 +959,7 @@ export interface FuturesResponse {
     max_hold: number;
     strategy: string;
     strategy_name: string;
+    charges: number;
     close_price: number;
     close_spot: number | null;
     close_pnl: number;
@@ -985,6 +986,22 @@ export interface FuturesResponse {
       realised: number;
       open: number;
       total: number;
+    }[];
+  };
+  charges?: {
+    first_lot: number | null;
+    extra_lot: number;
+    total: number;
+    month: number;
+    trades: number;
+    rows: {
+      date: string;
+      symbol: string;
+      action: "open" | "close";
+      side: "long" | "short";
+      lots: number;
+      charges: number;
+      estimate?: boolean | null;
     }[];
   };
   months?: { month: string; profit: number; pct: number | null }[];

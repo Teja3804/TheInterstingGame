@@ -45,6 +45,9 @@ ones as still waiting. The page now estimates the session so far from share pric
 the open, stops reached, the rest at the latest price (`FuturesService._so_far`, fetched with each
 15-minute update; table `session_ranges`). Nothing of the estimate is stored; the evening file decides.
 
+**Charges and net profit (24 Dec):** flat charges at the owner's rates (`first_lot`, `extra_lot` in
+`config/futures.yaml`), a Charges section, and the net result of the open trades, which moves live.
+
 **Why there is no profit target** (BACKTEST, 6 shaken runs each, average month): none +1.72%; at 0.5,
 1, 1.5, 2 and 3 times the risk +1.66%, +1.81%, +1.95%, +1.76%, +1.72%. The runs of each overlap, so the
 differences are luck-sized. Nothing was changed.

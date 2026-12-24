@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import random
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -536,6 +537,44 @@ def test_the_page_shows_todays_fills_before_the_evening_file(
         p = body["positions"][0]
         assert p["price"] == pytest.approx(p["close_spot"], rel=1e-3) and p["price_as_of_utc"]
         assert row.state_json == saved  # an estimate for the page: nothing is stored
+
+
+def test_flat_charges_are_paid_on_entry_only() -> None:
+    c = Costs(0.03, 20, 0.05, 0.00183, 0.0001, 0.002, 18, 5, 0, 350, 200)
+    assert [c.entry(1e6, n, selling=False) for n in (1, 2, 5)] == [350, 550, 1150]
+    assert c.leaving(1e6, selling=True) == 0
+
+
+def test_past_trades_are_charged_again_once_when_the_rates_change(
+    panels: Panels, account: tuple[FuturesService, Path, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    service, path, db_engine = account
+    now = dt.datetime(2026, 12, 21, 16, tzinfo=dt.UTC)
+    flat = service.params
+    assert (flat.costs.first_lot, flat.costs.extra_lot) == (350, 200)
+    nse_model.write_feed(path, make_feed(panels, 5, -10))
+    with Session(db_engine) as db:
+        percent = replace(flat, costs=replace(flat.costs, first_lot=None))
+        monkeypatch.setattr(service, "params", percent)
+        service.update(db, now)
+        nse_model.write_feed(path, make_feed(panels, 15))
+        service.update(db, now)
+        old = service.payload(db, now)
+        assert any(f["action"] == "close" for f in old["fills"])
+        monkeypatch.setattr(service, "params", flat)
+        service.update(db, now)
+        new = service.payload(db, now)
+        entries = [f for f in new["fills"] if f["action"] == "open"]
+        due = sum(350 + 200 * (f["lots"] - 1) for f in entries)
+        assert new["charges"]["total"] == due and len(new["charges"]["rows"]) == len(entries)
+        was = sum(f["charges"] for f in old["fills"])
+        gain = new["account"]["total_pnl"] - old["account"]["total_pnl"]
+        assert gain == pytest.approx(was - due, abs=2)
+        total = new["by_strategy"]["total"]["total"]
+        assert total == pytest.approx(new["account"]["total_pnl"], abs=12)
+        assert new["series"][-1]["value"] == pytest.approx(new["account"]["value"], abs=2)
+        service.update(db, now)
+        assert service.payload(db, now)["account"] == new["account"]  # only once
 
 
 def test_waiting_orders_can_be_entered_at_the_close(

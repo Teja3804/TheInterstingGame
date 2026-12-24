@@ -40,6 +40,18 @@ class Costs:
     gst_pct: float  # on brokerage + exchange + SEBI charges
     slippage_bps: float
     carry_pct_per_year: float  # futures premium over the share price: longs pay it, shorts earn it
+    # The owner's flat rates. When set they replace every percentage charge above: paid once, on
+    # entry; leaving is free.
+    first_lot: float | None = None
+    extra_lot: float = 0.0
+
+    def entry(self, value: float, lots: int, selling: bool) -> float:
+        if self.first_lot is None:
+            return self.charges(value, selling)
+        return self.first_lot + max(0, lots - 1) * self.extra_lot
+
+    def leaving(self, value: float, selling: bool) -> float:
+        return self.charges(value, selling) if self.first_lot is None else 0.0
 
     def charges(self, value: float, selling: bool) -> float:
         brokerage = min(value * self.brokerage_pct / 100.0, self.brokerage_max)
@@ -316,7 +328,7 @@ def _open(
     if sum(p.margin for p in state.positions.values()) + margin > params.margin_cap:
         out.notes.append((f"{order.symbol}: order dropped", "not enough margin"))
         return
-    charge = params.costs.charges(price * shares, selling=order.side == SHORT)
+    charge = params.costs.entry(price * shares, order.lots, selling=order.side == SHORT)
     state.cash -= charge
     risk = order.risk
     state.positions[order.symbol] = Position(
@@ -397,7 +409,7 @@ def trade_session(
 
     def close(position: Position, raw: float, reason: str) -> None:
         price = raw * (1 - position.sign * slip)
-        charge = params.costs.charges(price * position.shares, selling=position.side == LONG)
+        charge = params.costs.leaving(price * position.shares, selling=position.side == LONG)
         state.cash += position.sign * (price - position.mark) * position.shares - charge
         position.paid += charge
         gross = position.sign * (price - position.entry_price) * position.shares
