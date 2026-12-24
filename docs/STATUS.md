@@ -17,7 +17,12 @@ Rules, results and reasons: `docs/FUTURES_PLAN.md`.
 - Margin ₹15 lakh, contracts up to ₹75 lakh, up to 12 stocks. Loss limits unchanged. The strategy lab's
   test account keeps the old limits so its results stay comparable.
 
-Known limits: replacements are matched by rule, since the account does not store which sale paid for
+Verified by running it: unit tests and CI; the page on the live site in a real browser (desktop and phone
+width, prices moving); a real debate (23 Dec candle: 3 of 10 free models answered, 9 rules tested so
+far, none approved, judged); the nightly ranking and its tests with the new code on the stored NSE data.
+Not yet seen in production: the first evening update under the new limits (24 Dec close, for 28 Dec).
+
+Known limits: free models are often busy, so few may answer on a given day; replacements are matched by rule, since the account does not store which sale paid for
 which purchase; exits of the current day are estimates until NSE's evening file; the account's own
 exits need months before they can give a verdict.
 
