@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import random
+import time
 from pathlib import Path
 from typing import Any
 
@@ -368,3 +369,13 @@ def test_every_free_model_gets_a_seat() -> None:
     live = ["~x/latest:free", "new/one:free", "b/known:free", "tiny/m:free", "paid/x"]
     got = exit_lab.seats(["a/gone:free", "b/known:free"], live, ["tiny/m:free"], 12)
     assert got == ["b/known:free", "new/one:free"]
+
+
+def test_a_hanging_model_does_not_hold_up_the_others() -> None:
+    slow, quick = FakeMember("openrouter/s:free", []), FakeMember("openrouter/q:free", ["hello"])
+    slow.ask = lambda _p: time.sleep(5) or Reply("late", None, 5)  # type: ignore[method-assign]
+    start = time.monotonic()
+    out = exit_lab._ask([slow, quick], {slow.name: "", quick.name: ""}, 0.2)
+    assert time.monotonic() - start < 2
+    assert out[slow.name].text is None and out[quick.name].text == "hello"
+    assert exit_lab._busy(out[slow.name].error)

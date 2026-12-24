@@ -374,6 +374,8 @@ class FuturesExitLabConfig(BaseModel):
 
     seats: int = Field(ge=2)
     skip_models: list[str] = Field(default_factory=list)
+    answer_minutes: float = Field(gt=0)
+    debate_minutes: float = Field(gt=0)
     max_rounds: int = Field(ge=1)
     ideas_per_member: int = Field(ge=1)
     keep_requests: int = Field(ge=0)  # free requests left unused at the end of a debate
