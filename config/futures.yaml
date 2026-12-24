@@ -276,6 +276,8 @@ exits:
   lab:
     seats: 12                  # every free model on offer, best known first
     skip_models: ["scaledown/toolcall:free", "liquid/lfm-3-1.7b:free"]  # not made for reasoning
+    answer_minutes: 6          # a slower answer is dropped; the model may try again next round
+    debate_minutes: 60         # no new round after this
     max_rounds: 12             # it normally ends when the day's free requests do
     ideas_per_member: 2
     keep_requests: 1

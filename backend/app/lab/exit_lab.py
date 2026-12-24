@@ -15,6 +15,8 @@ import json
 import random
 import re
 import statistics
+import threading
+import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,7 +34,7 @@ from app.core.futures_strategies import Panels
 from app.core.riskdesk import trial_z
 from app.council.clients import Participant, Reply
 from app.council.protocol import assign_labels
-from app.lab.daily import DAYS_DIR, _ask
+from app.lab.daily import DAYS_DIR
 from app.lab.specs import IdeaError, _number, extract_proposals
 from app.services import nse_model
 from app.services.exit_review import EXITS_FILE, ExitPlan, exit_plan
@@ -482,6 +484,28 @@ def seats(
     return [m for m in [*known, *others] if m.endswith(":free") and m not in skip][:count]
 
 
+def _ask(
+    members: Sequence[Participant], prompts: Mapping[str, str], seconds: float
+) -> dict[str, Reply]:
+    """Every member's answer to its prompt, all at once. A provider can keep a connection open for
+    as long as it likes, so whoever is not done after `seconds` counts as too slow."""
+    out: dict[str, Reply] = {}
+
+    def one(m: Participant) -> None:
+        reply = m.ask(prompts[m.name])
+        out.setdefault(m.name, reply)
+
+    threads = [threading.Thread(target=one, args=(m,), daemon=True) for m in members]
+    end = time.monotonic() + seconds
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(max(0.0, end - time.monotonic()))
+    for m in members:
+        out.setdefault(m.name, Reply(None, "too slow", seconds))
+    return dict(out)
+
+
 def _short_error(error: str | None) -> str:
     """The kind of failure only: provider messages can hold account details."""
     return (error or "no answer").split(":")[0][:40]
@@ -555,7 +579,11 @@ def run_day(
     turn = dry = 0
     first = first_prompt(cfg, current, base, study, verdict, ledger["trials"], lessons)
     # Until the requests run out (a last word is kept for everyone) or two rounds bring nothing.
+    started, patience = time.monotonic(), 60 * lab.answer_minutes
     while turn < lab.max_rounds and seated and dry < 2 and (turn == 0 or left() >= 2 * len(seated)):
+        if time.monotonic() - started > 60 * lab.debate_minutes:
+            notes.append(f"stopped after round {turn}: out of time")
+            break
         turn += 1
         tests = len(ledger["trials"]) + lab.prior_tests
         fresh = untested(cfg, ledger["trials"])
@@ -565,7 +593,7 @@ def run_day(
             else debate_prompt(cfg, labels[m.name], current, study, today, said, tests, fresh)
             for m in seated
         }
-        replies = _ask(seated, asked)
+        replies = _ask(seated, asked, patience)
         answers = {labels[n]: r.text for n, r in replies.items() if r.text}
         transcript.append(answers)
         said |= answers
@@ -574,14 +602,20 @@ def run_day(
                 again = "asked again next round" if _busy(r.error) else "left the debate"
                 notes.append(f"round {turn}: {n} gave {_short_error(r.error)}, {again}")
         seated = [m for m in seated if replies[m.name].text or _busy(replies[m.name].error)]
-        dry = 0 if take(replies, labels, turn) else dry + 1
+        found = take(replies, labels, turn)
+        dry = 0 if found else dry + 1
+        print(
+            f"round {turn}: {len(answers)} of {len(asked)} answered, {found} new rules", flush=True
+        )
 
     tests = len(ledger["trials"]) + lab.prior_tests
     # The last word goes first to those who took part.
     speakers = [m for m in seated if labels[m.name] in said]
     speakers = speakers[: max(0, int(min(left(), len(speakers))))]
     final = _ask(
-        speakers, {m.name: last_prompt(labels[m.name], study, today, tests) for m in speakers}
+        speakers,
+        {m.name: last_prompt(labels[m.name], study, today, tests) for m in speakers},
+        patience,
     )
     ends = {labels[n]: conclusion(r.text) for n, r in final.items() if r.text}
     ends = {k: v for k, v in ends.items() if v}
