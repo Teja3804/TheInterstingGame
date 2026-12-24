@@ -423,7 +423,7 @@ function Debate({ data }: { data: ExitsResponse }) {
               : "No new exit rule passed the checks, so the rule stays as it is."}
           </p>
           <div className="stat-row">
-            <Stat label="Latest debate" value={formatDate(d.day)} hint={`${d.rounds} rounds`} />
+            <Stat label="Latest debate" value={formatDate(d.day)} hint={`${d.rounds} ${d.rounds === 1 ? "round" : "rounds"}`} />
             <Stat
               label="Models that answered"
               value={`${d.models} of ${d.invited}`}

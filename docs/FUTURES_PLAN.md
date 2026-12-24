@@ -99,6 +99,9 @@ Results, BACKTEST, 2012 to 18 Dec 2026, real futures prices, after charges:
 
 | | Average month | Months at 4% | Worst fall |
 |---|---:|---:|---:|
+| **Rules since 24 Dec 2026 (₹15 lakh, 12 stocks)**, to 23 Dec 2026 | **+2.75%** (about ₹1,38,000) | 42% | 25% |
+| 8 repeats with slightly shaken scores | +2.39% to +2.96% | 40% | 27% |
+| Same rules, random stocks (5 tries) | −0.81% | | |
 | Before the limit was raised: the account's rules | **+1.78%** (about ₹89,000) | 32% | 29% |
 | 8 repeats with slightly shaken scores | +1.43% to +1.92% | 31% | 32% |
 | Same rules, random stocks (5 tries) | −0.45% | | |
