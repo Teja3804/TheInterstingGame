@@ -38,4 +38,12 @@ Free OpenRouter requests: the lab used 15 today; 22 of the day's allowance left 
 
 ## Judge's verdict
 
-_Awaiting the judge._
+Six ideas, three from C and three from D; A and B gave no proposal or review because of rate limits (HTTP 429). All results reproduce on re-run. The gate screened out all six at 333 counted tests (z 3.62): nothing was approved, waiting or a copy, so the PAPER account still trades only the nightly ranking. The gate looks right; the best lower bound was T0029's -0.706% a month (BACKTEST).
+
+D voted for T0031 and T0030. T0031's validation was +0.973% a month (BACKTEST) on only 23 trades and 7 months, its development only +0.125% a month with a 61.18% worst fall and shorts losing 723,319 INR (BACKTEST); it also failed 'most years positive'. T0030 lost -0.377% a month in development with an 88.27% worst fall (BACKTEST); its +0.376% validation rests on 60 trades. T0032 is a near copy of T0029 (share 0.15 vs 0.1), as C said. Shorts lost in development in five of six ideas (BACKTEST).
+
+C read the numbers carefully and was hard on its own ideas. D quoted figures correctly but called T0029 a long/short 'flip' when both sides collapsed in validation, and praised its own T0031 while ignoring its development record.
+
+Promoted to PAPER: none · Retired: none
+
+Members (revealed): A = openrouter/google/gemma-4-31b-it:free, B = openrouter/z-ai/glm-5.3:free, C = openrouter/nvidia/nemotron-3.5-super-vl:free, D = openrouter/nvidia/nemotron-3.5-lightning:free

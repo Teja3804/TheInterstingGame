@@ -2015,18 +2015,18 @@
  ],
  "scorecard": {
   "openrouter/nvidia/nemotron-3.5-lightning:free": {
-   "councils": 3.0,
-   "score_total": 6.0,
+   "councils": 4.0,
+   "score_total": 8.0,
    "fabrications": 1.0,
    "caught_errors": 0.0,
    "average_score": 2.0
   },
   "openrouter/nvidia/nemotron-3.5-super-vl:free": {
-   "councils": 3.0,
-   "score_total": 11.0,
+   "councils": 4.0,
+   "score_total": 15.0,
    "fabrications": 0.0,
-   "caught_errors": 3.0,
-   "average_score": 3.67
+   "caught_errors": 5.0,
+   "average_score": 3.75
   },
   "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
    "councils": 2.0,
@@ -2053,8 +2053,8 @@
  ],
  "rules": {},
  "message": {
-  "day": "2026-12-23",
-  "text": "PAPER, settled at the 22 Dec close: 5 ranking trades open (4 short, 1 long), up 10,947 INR (0.22%) against the 2 lakh monthly goal; on 23 Dec's delayed prices about 26,196 INR (0.52%). No trade has closed, so nothing is proven yet. Lab: 27 ideas in three days, none passed the gate. Today's best, a seasonal rule at +2.9% a month, rests on 7 months (BACKTEST). Weak: all nine of today's ideas lost on shorts in development (BACKTEST).",
+  "day": "2026-12-24",
+  "text": "PAPER, on 24 Dec delayed estimates (files settled to 23 Dec): down 9,915 INR (-0.20%) this month, 209,915 INR short of the 2 lakh goal. Three trades closed, two winners, but a YESBANK short hit its stop the day it opened for about -51,764 INR. Seven ranking trades open. Lab: 33 ideas tried, none passed the gate; today's best, T0031 at +0.973% a month, rests on 23 trades (BACKTEST). Weak: shorts lost in development in five of six ideas (BACKTEST).",
   "recommend": null,
   "applied": null
  },

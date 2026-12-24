@@ -542,10 +542,31 @@
  ],
  "trials_total": 33,
  "tests_counted": 333,
- "status": "awaiting judge",
+ "status": "judged",
  "requests": {
   "lab_used": 15,
   "left_before": 25,
   "left_after": 22
+ },
+ "verdict": {
+  "verdict": "Six ideas, three from C and three from D; A and B gave no proposal or review because of rate limits (HTTP 429). All results reproduce on re-run. The gate screened out all six at 333 counted tests (z 3.62): nothing was approved, waiting or a copy, so the PAPER account still trades only the nightly ranking. The gate looks right; the best lower bound was T0029's -0.706% a month (BACKTEST).\n\nD voted for T0031 and T0030. T0031's validation was +0.973% a month (BACKTEST) on only 23 trades and 7 months, its development only +0.125% a month with a 61.18% worst fall and shorts losing 723,319 INR (BACKTEST); it also failed 'most years positive'. T0030 lost -0.377% a month in development with an 88.27% worst fall (BACKTEST); its +0.376% validation rests on 60 trades. T0032 is a near copy of T0029 (share 0.15 vs 0.1), as C said. Shorts lost in development in five of six ideas (BACKTEST).\n\nC read the numbers carefully and was hard on its own ideas. D quoted figures correctly but called T0029 a long/short 'flip' when both sides collapsed in validation, and praised its own T0031 while ignoring its development record.",
+  "message": "PAPER, on 24 Dec delayed estimates (files settled to 23 Dec): down 9,915 INR (-0.20%) this month, 209,915 INR short of the 2 lakh goal. Three trades closed, two winners, but a YESBANK short hit its stop the day it opened for about -51,764 INR. Seven ranking trades open. Lab: 33 ideas tried, none passed the gate; today's best, T0031 at +0.973% a month, rests on 23 trades (BACKTEST). Weak: shorts lost in development in five of six ideas (BACKTEST).",
+  "retire": [],
+  "ratings": {
+   "C": {
+    "score": 4,
+    "caught_errors": 2,
+    "fabrications": 0,
+    "note": "Every figure checked against day.json is right (win rates, side profits, trade counts, 10 lakh test margin). Rejected its own three ideas plainly, flagged T0032 as a tweak of T0029, and disputed D's unsupported 'sustained moves' (T0031) and 'probabilistic edge' (T0033) claims with numbers. Lost a point for not weighing the gate's yearly-consistency test."
+   },
+   "D": {
+    "score": 2,
+    "caught_errors": 0,
+    "fabrications": 0,
+    "note": "Numbers quoted correctly, but misread T0029 as a side flip confirming the short bias when both legs went from profit to loss; called T0028 a 'winning subset' in validation though it lost; praised T0030's 'risk control' and its own T0031's 'very controlled drawdown' on 60 and 23 trades while ignoring 88% and 61% development worst falls. Self-serving vote."
+   }
+  },
+  "bench": [],
+  "unbench": []
  }
 }
