@@ -1,9 +1,25 @@
 # Status
 
-Last updated: 2026-12-21 late night (US time). Futures plan (PAPER) run by a nightly ranking of
+Last updated: 2026-12-24. Futures plan (PAPER) run by a nightly ranking of
 every liquid stock future, on real NSE futures prices. PRs #5 to #25 merged before it.
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-24: exit department and the ₹15 lakh limit
+
+Asked for: a page that follows exited trades and compares them with their replacements, a debate
+between models about our exits, exits feeding into new trades, and ₹15 lakh of margin instead of 10.
+Rules, results and reasons: `docs/FUTURES_PLAN.md`.
+
+- New page **Exit analysis** (`frontend/src/pages/Exits.tsx`, `/api/exits`, `exits.json`), with live prices.
+- Exit rules are one object (`core/exits.py`) shared by the backtest and the account.
+- `python -m app.lab exits` (daily debate) and `exits-judge`; results on the `research` branch in `exits/`.
+- Margin ₹15 lakh, contracts up to ₹75 lakh, up to 12 stocks. Loss limits unchanged. The strategy lab's
+  test account keeps the old limits so its results stay comparable.
+
+Known limits: replacements are matched by rule, since the account does not store which sale paid for
+which purchase; exits of the current day are estimates until NSE's evening file; the account's own
+exits need months before they can give a verdict.
 
 ## 2026-12-21 late night: nightly ranking on real NSE futures data
 
@@ -17,7 +33,7 @@ or liquid midcap stock. Results and limits: `docs/FUTURES_PLAN.md`.
 - **New ranking** (`core/nse_panels.py`, `core/ranker.py`, `services/nse_model.py`, `app/nse.py`,
   workflow `ranking.yml`, branch `nse-model`): about 40,000 rules tried per stock, then one model over
   everything. BACKTEST 2012 to 2026: +1.78% a month, about +0.8% since 2024; random picks −0.45%.
-- The account trades up to 8 stocks at real futures prices and closes a trade when its rank fades.
+- The account trades up to 8 stocks (12 since 24 Dec) at real futures prices and closes a trade when its rank fades.
   The season/volatility model (`core/learned.py`) and big move were replaced.
 - A bug found by a test before release: training on every second row skipped the same stocks each
   day. Fixed and everything re-scored.

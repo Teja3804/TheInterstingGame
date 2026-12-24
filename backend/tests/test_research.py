@@ -216,7 +216,7 @@ def test_export_writes_one_file_per_stock(
     monkeypatch.setattr(module, "get_paper", overrides[deps.get_paper])
     monkeypatch.setattr(module, "get_riskdesk", overrides[deps.get_riskdesk])
     count = export(tmp_path / "snap", 60, scheduled=True)
-    assert count == 7 + 11
+    assert count == 8 + 11
     assert json.loads((tmp_path / "snap" / "riskdesk.json").read_text())["enabled"] is True
     assert json.loads((tmp_path / "snap" / "paper.json").read_text())["label"] == "PAPER"
     assert (tmp_path / "snap" / "symbols" / "AAPL.json").exists()

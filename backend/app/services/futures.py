@@ -22,6 +22,8 @@ from sqlalchemy.orm import Session
 
 from app.config import REPO_ROOT, Settings
 from app.core import futures as engine
+from app.core.exit_review import Trade, judge, kind, replacements, rivals, trades_from
+from app.core.exits import ExitRule, leaving, offers_from, profit_in_risk, resting
 from app.core.futures import LONG, SHORT, Play, Quote, Signal
 from app.core.futures_backtest import monthly_profit
 from app.core.futures_strategies import FAMILIES, Panels
@@ -35,6 +37,7 @@ from app.models import (
 )
 from app.services.analysis import iso_utc
 from app.services.calendars import MarketCalendar
+from app.services.exit_review import ExitPlan, Followed, exit_plan, follow, read_exits, verdict
 from app.services.nse_model import FEED, account_params, read_feed
 from app.services.research import MarketResearch, ResearchService, SymbolResearch
 
@@ -115,6 +118,9 @@ class FuturesService:
             )
             out.append((play, raw["family"], dict(raw["params"]), "approved"))
         for p in self.cfg.plays:
+            if p.family == RANKING:
+                out.append((self.exit_plan().play(p), p.family, dict(p.params), "trial"))
+                continue
             play = Play(p.key, p.name, p.stop_atr, p.target_r, p.max_hold, p.priority)
             out.append((play, p.family, dict(p.params), "trial"))
         return out
@@ -151,8 +157,23 @@ class FuturesService:
             if s in self.cfg.contracts.margin_pct
         }
 
-    def _keep(self) -> dict[str, float]:
-        return {p.key: a["keep_rank"] for p, f, a, _ in self.book() if f == RANKING}
+    def exit_plan(self) -> ExitPlan:
+        """How ranking trades end, with the exit debate's approved change if there is one."""
+        return exit_plan(next(p for p in self.cfg.plays if p.family == RANKING))
+
+    def _exit_rules(self) -> dict[str, ExitRule]:
+        rule = self.exit_plan().rule
+        return {p.key: rule for p in self.cfg.plays if p.family == RANKING}
+
+    def _resting(self, history: Mapping[str, Any], day: dt.date) -> dict[tuple[str, str], int]:
+        """Stocks closed at a loss, by side, with the sessions since."""
+        last = {
+            (f["symbol"], f["side"]): dt.date.fromisoformat(f["date"])
+            for f in history["fills"]
+            if f["pnl"] is not None and f["pnl"] < 0
+        }
+        calendar, one = self._calendar(), dt.timedelta(days=1)
+        return {k: len(calendar.sessions_between(d + one, day)) for k, d in last.items()}
 
     def _calendar(self) -> MarketCalendar:
         market = self._settings.markets[self.cfg.market]
@@ -249,6 +270,7 @@ class FuturesService:
         state: engine.State,
         day: dt.date,
         extra: Sequence[tuple[Play, pd.DataFrame]],
+        history: Mapping[str, Any],
     ) -> engine.StepResult:
         today = feed["days"][day.isoformat()]
         for position in state.positions.values():
@@ -256,13 +278,17 @@ class FuturesService:
             if factor != 1.0:
                 engine.split(position, factor)
         quotes = self._quotes(db, today, day, state)
-        held = dict(state.positions)
-        for o in state.pending:  # opened this morning: checked at tonight's close too
-            if o.action == "open" and o.symbol not in held:
-                held[o.symbol] = engine.Position(
-                    o.symbol, o.side, o.lots, 0, "", 0, 0, None, 0, o.strategy, "", 0
-                )
-        leave = engine.out_of_favour(held, today["ranks"], self._keep())
+        rules = self._exit_rules()
+        lost = self._resting(history, day)
+        signals = [x for x in self._signals(feed, day, extra) if not resting(lost, rules, x)]
+        held = engine.held_tonight(state, quotes)  # this morning's orders are checked too
+        leave = leaving(
+            held,
+            [feed["days"][d]["ranks"] for d in sorted(feed["days"], reverse=True) if d <= str(day)],
+            rules,
+            {s: q.close for s, q in quotes.items()},
+            offers_from(signals, today["ranks"], held),
+        )
         calendar = self._calendar()
         for symbol, contract in {
             **{o.symbol: o.contract for o in state.pending},
@@ -277,7 +303,7 @@ class FuturesService:
             state,
             day,
             quotes,
-            self._signals(feed, day, extra),
+            signals,
             lambda _day, _hold: expiry,
             leave,
         )
@@ -474,7 +500,7 @@ class FuturesService:
         for day in days:
             today = feed["days"][day.isoformat()]
             self._backdating_effect(history, self._quotes(db, today, day, state), day)
-            result = self._step(db, feed, state, day, extra)
+            result = self._step(db, feed, state, day, extra, history)
             if account is None:
                 history["notes"].append(
                     {
@@ -502,7 +528,13 @@ class FuturesService:
             history["days"].append(asdict(result.point))
             account.last_session = day
             processed.append(day.isoformat())
-        if account is not None and (processed or changed or restated):
+        followed = follow(
+            history.setdefault("after", {}),
+            trades_from(history["fills"]),
+            feed["days"],
+            self.cfg.exits.follow_sessions,
+        )
+        if account is not None and (processed or changed or restated or followed):
             account.state_json = json.dumps(state.to_json())
             account.history_json = json.dumps(history)
             account.updated_at = now.astimezone(dt.UTC).replace(tzinfo=None) if now.tzinfo else now
@@ -634,7 +666,7 @@ class FuturesService:
         base["session_seen"] = bool(seen)
         # The ranking of the last processed close; share prices only when it is the feed's last.
         today = feed["days"].get(account.last_session.isoformat()) or {}
-        ranks, keep = today.get("ranks", {}), self._keep()
+        ranks, rules = today.get("ranks", {}), self._exit_rules()
         current = feed["day"] == account.last_session.isoformat()
         spots = {s: q["spot"] for s, q in today.get("quotes", {}).items()} if current else {}
         positions: list[dict[str, Any]] = []
@@ -672,7 +704,9 @@ class FuturesService:
                         p.sign * (p.mark - p.entry_price) * p.shares + p.dividends - p.paid, 2
                     ),
                     "rank": ranks.get(p.symbol),
-                    "keep_rank": keep.get(p.strategy),
+                    "keep_rank": rules[p.strategy].limit(profit_in_risk(p))
+                    if p.strategy in rules
+                    else None,
                 }
             )
         value = state.cash
@@ -724,6 +758,9 @@ class FuturesService:
             "stopped": state.stopped,
         }
         base["positions"] = positions
+        view = self._followed(db, feed, history, today_fills)
+        checks = self._order_checks(view.trades, state, tests, upcoming)
+        base["exit_verdict"] = self._verdict(view)
         base["orders"] = [
             {
                 "symbol": o.symbol,
@@ -735,6 +772,7 @@ class FuturesService:
                 "reason": o.reason,
                 "strategy": o.strategy,
                 "strategy_name": self._name(names, o.strategy),
+                "exit_check": checks.get(o.symbol) if o.action == "open" else None,
             }
             for o in state.pending
         ]
@@ -769,6 +807,203 @@ class FuturesService:
         base["notes"] = list(reversed(history["notes"]))[:50]
         return base
 
+    # -- the exit department ---------------------------------------------------------------------
+
+    def _followed(
+        self,
+        db: Session,
+        feed: Mapping[str, Any],
+        history: Mapping[str, Any],
+        today_fills: Sequence[Mapping[str, Any]],
+    ) -> Followed:
+        """Every trade with the price path after its exit, up to the latest price."""
+        trades = trades_from([*history["fills"], *today_fills])
+        after = dict(history.get("after") or {})
+        last = feed["days"][feed["day"]]["quotes"]
+        for t in trades:
+            # Closed this morning: tonight's file starts its path, until then the last close.
+            contracts = (last.get(t.symbol) or {}).get("contracts", {})
+            if t.closed and t.estimate and t.contract in contracts:
+                price = contracts[t.contract][3]
+                after[t.key] = {"path": [[feed["day"], price, price]]}
+        current = {t.symbol for t in trades if self._up_to_date(after, t, feed["day"])}
+        settled = bool(history["days"]) and history["days"][-1]["date"] == feed["day"]
+        moves = self._live(db, feed) if settled else {}
+        today = next((str(f["date"]) for f in today_fills), None)
+        return Followed(trades, after, {s: v for s, v in moves.items() if s in current}, today)
+
+    @staticmethod
+    def _up_to_date(after: Mapping[str, Any], t: Trade, day: str) -> bool:
+        path = (after.get(t.key) or {}).get("path")
+        return bool(path and path[-1][0] == day)
+
+    def _verdict(self, view: Followed) -> dict[str, Any]:
+        c = self.cfg.exits
+        return verdict(view, c.judge_after, c.no_difference_pct, c.enough_exits)
+
+    def _order_checks(
+        self,
+        trades: Sequence[Trade],
+        state: engine.State,
+        tests: Mapping[str, Any],
+        upcoming: Sequence[dt.date],
+    ) -> dict[str, dict[str, Any]]:
+        """For each waiting order: the stock whose place it takes and how such swaps did."""
+        if not upcoming:
+            return {}
+        day = upcoming[0].isoformat()
+        closing = {o.symbol: o.reason for o in state.pending if o.action == "close"}
+        ahead = [
+            replace(t, closed=day, reason=closing[t.symbol])
+            if t.closed is None and t.symbol in closing
+            else t
+            for t in trades
+        ]
+        ahead += [
+            Trade(o.symbol, o.side, 0, o.lots, day, 0, o.contract, o.strategy)
+            for o in state.pending
+            if o.action == "open"
+        ]
+        by_key = {t.key: t for t in ahead}
+        links = replacements(ahead)
+        swaps = {g["group"]: g for g in (tests.get("exits") or {}).get("swaps", [])}
+        out: dict[str, dict[str, Any]] = {}
+        for t in ahead:
+            if t.opened != day:
+                continue
+            old = by_key.get(links.get(t.key, ""))
+            why = kind(old.reason) if old else None
+            past = swaps.get(why or "") or swaps.get("every swap")
+            out[t.symbol] = {
+                "replaces": old.symbol if old else None,
+                "why_sold": why,
+                "past": None
+                if old is None or past is None
+                else {
+                    "sessions": 10,
+                    "swaps": past["swaps"],
+                    "better_by_pct": past["moves"][1]["mean"],
+                    "t": past["moves"][1]["t"],
+                },
+            }
+        return out
+
+    def exits_payload(self, db: Session, now: dt.datetime) -> dict[str, Any]:
+        """The Exit analysis page."""
+        c, plan, saved = self.cfg.exits, self.exit_plan(), read_exits()
+        body = self.payload(db, now)
+        out: dict[str, Any] = {
+            "label": "PAPER",
+            "generated_at_utc": iso_utc(now),
+            "currency": "INR",
+            "rule": plan.words(),
+            "rule_changed_on": saved.get("approved_on"),
+            "judge_after": c.judge_after,
+            "no_difference_pct": c.no_difference_pct,
+            "follow_sessions": c.follow_sessions,
+            "study": (body.get("backtest") or {}).get("exits") or saved.get("study"),
+            "debate": saved.get("debate"),
+            "verdict": body.get("exit_verdict"),
+            "orders": [o for o in body.get("orders", []) if o["action"] == "open"],
+            "next_open_utc": body.get("next_open_utc"),
+            "exits": [],
+            "comparisons": [],
+        }
+        feed, account = self.feed(), self._account(db)
+        if feed is None or account is None:
+            return out | {"unavailable_reason": body.get("unavailable_reason")}
+        state = engine.State.from_json(json.loads(account.state_json))
+        history = json.loads(account.history_json)
+        out["as_of"] = account.last_session.isoformat()
+        _, today_fills, seen = self._so_far(db, feed, state, account.last_session)
+        view = self._followed(db, feed, history, today_fills)
+        spots = {s: q["spot"] for s, q in feed["days"][feed["day"]]["quotes"].items()}
+        links = replacements(view.trades)
+        taken_by = {old: new for new, old in links.items()}
+        chosen = rivals(view.trades, links, view.gain_while)
+        open_now = {p["symbol"]: p for p in body.get("positions", [])}
+
+        def live(t: Trade) -> dict[str, Any]:
+            """The price now, and the share price it goes with, so the page can keep it moving."""
+            share, as_of = seen.get(t.symbol, (spots.get(t.symbol), None))
+            current = self._up_to_date({t.key: {"path": view.path(t)}}, t, feed["day"])
+            return {
+                "price": _r(view.now(t)),
+                "price_as_of_utc": as_of if current else None,
+                "close_spot": share if current else None,
+            }
+
+        for t in reversed(view.trades):
+            if t.closed is None or not t.exit:
+                continue
+            price, waited = view.now(t), view.sessions(t)
+            at_judge = view.move_after(t, c.judge_after)
+            new = view.by_key.get(taken_by.get(t.key, ""))
+            out["exits"].append(
+                {
+                    "key": t.key,
+                    "symbol": t.symbol,
+                    "side": t.side,
+                    "lots": t.lots,
+                    "shares": t.shares,
+                    "opened": t.opened,
+                    "entry_price": _r(t.entry),
+                    "closed": t.closed,
+                    "exit_price": _r(t.exit),
+                    "pnl": round(t.pnl or 0),
+                    "reason": t.reason,
+                    "estimate": t.estimate,
+                    "sessions": waited,
+                    "following": len(view.path(t)) <= c.follow_sessions,
+                    "kept_gain": None
+                    if price is None
+                    else round(t.sign * (price - t.exit) * t.shares),
+                    "move_pct": None if price is None else _r(100 * t.sign * (price / t.exit - 1)),
+                    "judged_move_pct": _r(at_judge),
+                    "result": judge(at_judge, waited, c.judge_after, c.no_difference_pct),
+                    "replaced_by": new.symbol if new else None,
+                    "path": [
+                        [day, _r(100 * t.sign * (close / t.exit - 1))]
+                        for day, _, close in view.path(t)
+                        if day >= t.closed
+                    ],
+                    **live(t),
+                }
+            )
+        for t in reversed(view.trades):
+            if t.key not in chosen:
+                continue
+            holding = open_now.get(t.symbol) if t.closed is None else None
+            rows = []
+            for key in chosen[t.key]:
+                old = view.by_key[key]
+                start, gain = view.price_on(old, t.opened), view.gain_while(old, t)
+                rows.append(
+                    {
+                        "symbol": old.symbol,
+                        "side": old.side,
+                        "shares": old.shares,
+                        "closed": old.closed,
+                        "direct": key == links[t.key],
+                        "start_price": _r(start),
+                        "gain": None if gain is None else round(gain),
+                        **live(old),
+                    }
+                )
+            out["comparisons"].append(
+                {
+                    "key": t.key,
+                    "symbol": t.symbol,
+                    "side": t.side,
+                    "opened": t.opened,
+                    "closed": t.closed,
+                    "pnl": round(t.pnl or 0) if holding is None else holding["pnl"],
+                    "position": holding,
+                    "rivals": rows,
+                }
+            )
+        return out
+
     def _describe(self, key: str, family: str, args: Mapping[str, float]) -> str:
         own = next((p.description for p in self.cfg.plays if p.key == key), "")
         if own:
@@ -797,7 +1032,8 @@ class FuturesService:
             f"of {c.capital:,.0f}). Sizes never grow to chase it.",
             f"At most {c.margin_cap:,.0f} INR is used as futures margin; the rest is backup.",
             f"Up to {c.max_positions} stocks at once, at most {c.max_per_side} long and "
-            f"{c.max_per_side} short.",
+            f"{c.max_per_side} short, worth at most {c.notional_cap:,.0f} INR together "
+            f"({c.notional_cap / c.capital:g} times the account).",
             "Every trade has a stop from the start, and closes when its rank fades or at its time "
             "limit. There is no fixed profit target.",
             "The 50 most traded names are always allowed; others only when their swings are moderate "
@@ -899,6 +1135,17 @@ class FuturesService:
                 f"In past tests the account fell about {typical:.0f}% from a high at worst. Trading "
                 f"stops at a loss of {limit:.0f}%.",
                 "Expect the limit to be reached in some years, even if the strategy works.",
+            )
+        exits = body.get("exit_verdict") or {}
+        if exits.get("state") == "too early":
+            add(
+                "fut_exits",
+                "HIGH",
+                "PAPER",
+                "Trades are being closed too early",
+                f"After {exits['judged']} exits the stock moved another {exits['avg_after_pct']:+.1f}% "
+                f"our way on average within {exits['wait']} sessions.",
+                "See the Exit analysis page. The exit debate looks for a better rule every day.",
             )
         if any(p["status"] == "trial" for p in body.get("plays", [])):
             add(

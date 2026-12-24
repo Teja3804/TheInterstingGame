@@ -76,7 +76,7 @@ class QuoteService:
         return run
 
     def _traded(self, code: str) -> list[str]:
-        """Stocks the futures PAPER account holds or is about to open."""
+        """Stocks the futures PAPER account holds, is about to open, or sold recently."""
         plan = self._settings.futures
         if plan is None or not plan.enabled or plan.market != code:
             return []
@@ -87,7 +87,13 @@ class QuoteService:
             if account is None:
                 return []
             state = json.loads(account.state_json)
-        return [*state.get("positions", {}), *(o["symbol"] for o in state.get("pending", []))]
+            fills = json.loads(account.history_json).get("fills", [])
+        sold = list(dict.fromkeys(f["symbol"] for f in reversed(fills) if f["action"] == "close"))
+        return [
+            *state.get("positions", {}),
+            *(o["symbol"] for o in state.get("pending", [])),
+            *sold[: plan.exits.live_stocks],
+        ]
 
     def _row(self, db: Session, code: str, symbol: str) -> LatestQuote:
         row = db.scalar(

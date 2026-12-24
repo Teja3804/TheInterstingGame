@@ -39,6 +39,9 @@ jobs:
           mkdir nse-state
           git archive FETCH_HEAD | tar -x -C nse-state
 
+      - name: Take the approved exit rule, so the tests use the account's own rules
+        run: bash .github/scripts/restore-lab.sh
+
       - name: Fetch the new sessions and rank
         id: rank
         working-directory: backend

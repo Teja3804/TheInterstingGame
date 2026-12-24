@@ -131,6 +131,7 @@ class Position:
     paid: float = 0.0  # charges and carry so far
     dividends: float = 0.0
     contract: str = ""
+    best: float = 0.0  # best close so far from the trade's side; 0 = none yet
 
     @property
     def sign(self) -> int:
@@ -477,6 +478,8 @@ def trade_session(
         state.cash += s * (quote.close - position.mark) * position.shares
         position.mark = quote.close
         position.sessions += 1
+        if position.best == 0 or s * (quote.close - position.best) > 0:
+            position.best = quote.close
         carry = s * quote.close * position.shares * params.costs.carry_pct_per_year / 100 / 252
         state.cash -= carry
         position.paid += carry
@@ -551,28 +554,38 @@ def step(
     return out
 
 
-def out_of_favour(
-    positions: Mapping[str, Position], ranks: Mapping[str, float], keep: Mapping[str, float]
-) -> dict[str, str]:
-    """Held stocks the ranking no longer supports. `keep` maps a strategy to the rank (0..1) a
-    long must stay above; a short must stay below one minus it."""
-    out: dict[str, str] = {}
-    for symbol, p in positions.items():
-        limit = keep.get(p.strategy)
-        if limit is None:
+def held_tonight(state: State, quotes: Mapping[str, Quote]) -> dict[str, Position]:
+    """The positions as they will stand at tonight's close, before the session is processed:
+    those held, plus this morning's orders at their opening price."""
+    out = dict(state.positions)
+    for o in state.pending:
+        if o.action != "open" or o.symbol in out:
             continue
-        rank = ranks.get(symbol)
-        if rank is None or not math.isfinite(rank):
-            out[symbol] = "left the ranking"
-        elif (p.side == LONG and rank < limit) or (p.side == SHORT and rank > 1 - limit):
-            out[symbol] = "no longer ranked well"
+        quote = quotes.get(o.symbol)
+        price = quote.open if quote else 0.0
+        sign = 1 if o.side == LONG else -1
+        out[o.symbol] = Position(
+            o.symbol,
+            o.side,
+            o.lots,
+            o.lots * o.lot,
+            "",
+            price,
+            price - sign * o.risk,
+            None,
+            0.0,
+            o.strategy,
+            o.reason,
+            o.max_hold,
+            mark=price,
+        )
     return out
 
 
 def split(position: Position, factor: float) -> None:
     """A split or bonus before the open: the price is multiplied by `factor`, shares divided."""
     position.shares /= factor
-    for name in ("entry_price", "stop", "mark"):
+    for name in ("entry_price", "stop", "mark", "best"):
         setattr(position, name, getattr(position, name) * factor)
     if position.target is not None:
         position.target *= factor

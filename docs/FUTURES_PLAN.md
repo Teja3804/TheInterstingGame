@@ -7,7 +7,7 @@ Everything is simulated: no broker, no real orders. Settings: `config/futures.ya
 
 **A change to the project's rules.** INSTRUCTIONS.md rule A1 says "no leverage". Futures margin is
 leverage on the ₹10 lakh, so the owner's request changes that rule for this paper account only.
-Total contract value is capped at ₹50 lakh, so the account as a whole is never leveraged. Rule A1's
+Since the limit was raised to ₹15 lakh (below), contracts can be worth up to 1.5 times the account. Rule A1's
 bans on live trading, broker APIs, options, averaging down and automatic rotation are unchanged.
 
 **Limits widened by the owner, 21 Dec 2026:** any Nifty 100, Bank Nifty or well-known midcap stock,
@@ -15,6 +15,14 @@ as many positions as fit. The money limits stay: ₹10 lakh margin, ₹50 lakh o
 a month, ₹5 lakh in total. Up to 8 stocks (4 long, 4 short); contract sizes make it 6 or 7 on average (about
 ₹40 lakh of contracts). A stock whose single contract needs more than about ₹1.56 lakh of margin is
 skipped, so some evenings fill fewer places or lean to one side.
+
+**Limit raised by the owner, 24 Dec 2026: ₹15 lakh of margin instead of ₹10 lakh.** The account already
+used ₹9.8 lakh of margin for about ₹46 lakh of contracts, so the old ₹50 lakh cap on contracts would
+have made the higher margin limit nearly useless (BACKTEST +0.1 points a month). The cap is now
+₹75 lakh, **1.5 times the account**, and up to 12 stocks (6 long, 6 short, 4 a sector) at the same size
+each. More stocks did better than bigger trades (+2.66% a month against +2.03%). The loss limits did
+not move: ₹2 lakh a month (reached in 21% of past months, 18% before) and ₹5 lakh in total (reached
+within a year of starting in 13% of cases, as before).
 
 ## How it trades (`app/core/futures.py`, the same code for backtest and paper)
 
@@ -31,6 +39,41 @@ skipped, so some evenings fill fewer places or lean to one side.
   its stop (3 times the usual daily range) or after 20 sessions.
 - Down ₹2 lakh in a calendar month: close everything until next month. Down ₹5 lakh in total:
   stop until the owner decides.
+
+## The exit department (Exit analysis page, since 24 Dec 2026)
+
+Asked for by the owner: follow what we sell, compare it with what replaced it, find out whether we
+leave at the right time, let the models fight over it, and let new trades use the answer.
+
+- **Following** (`core/exit_review.py`, `services/exit_review.py`): every closed trade keeps its price path
+  for 60 sessions, splits undone, chained into the next contract when its own expires. An exit is
+  judged after 10 sessions; under 1% either way is no difference. No verdict on the account's own
+  exits before 30 are judged. A verdict of "too early" raises a HIGH risk alert.
+- **Comparing**: a new trade takes the place of the oldest trade closed in the last week, on the same
+  side if there is one. It is always compared with that trade, and with an earlier one only if that
+  one did better than the trade in between (Reliance, SBI, Tata Motors). Same days, own sizes, INR.
+- **Past exits** (`study` in the nightly tests): what happened after about 5,700 exits and 3,900 swaps.
+- **The debate** (`lab/exit_lab.py`, in `strategy-lab.yml` after the daily lab, once a trading day): up to
+  6 free models use whatever free requests are left. They propose exit rules as numbers from a menu
+  of 12 settings, the code tests each one in the account's engine, and they argue until the requests
+  run out or nobody has anything new. They see statistics only, never stocks, sizes or profits.
+- **The gate**: better than the current rule by more than luck (the bar rises with every rule ever
+  tried), in 3 of 4 periods, not worse since 2024 or in the unseen months, and no clearly bigger fall.
+  An approved rule is used by the account from its next update (`data/futures-exits.json`), and the
+  judge can undo it (`python -m app.lab exits-judge`).
+- **New trades**: every order carries the stock it replaces and how such swaps did before. A fading
+  stock that still ranks in the right half is sold only when its replacement ranks at least 20
+  points better (`swap_lead`); this changed nothing in the past test, so it is a safeguard.
+
+What 15 years of exits say (BACKTEST, about 45 exit rules tried by hand before the first debate):
+
+- On average we do not leave too early: 10 sessions later the replacement was 0.58 points ahead of the
+  sold stock (t 4.3). Since 2024 it was 0.38 ahead, which is not clear of luck (t 1.8).
+- Stocks sold at a profit do go on rising a little (+0.72% in 20 sessions, t 3.0), but keeping winners longer
+  made the account worse (−0.4 to −0.8 points a month), because the money did better elsewhere.
+- One kind of exit did look early: stocks that drop out of the list of 150 (about 4% of exits) gained
+  another 1.7% in 10 sessions. Waiting for them did not improve the account.
+- Waiting for confirmation, resting after a loss, wider or trailing stops: no better, or worse.
 
 ## What it trades: a nightly ranking of every stock (on trial, NOT proven)
 
@@ -55,7 +98,7 @@ Results, BACKTEST, 2012 to 18 Dec 2026, real futures prices, after charges:
 
 | | Average month | Months at 4% | Worst fall |
 |---|---:|---:|---:|
-| The account's rules | **+1.78%** (about ₹89,000) | 32% | 29% |
+| Before the limit was raised: the account's rules | **+1.78%** (about ₹89,000) | 32% | 29% |
 | 8 repeats with slightly shaken scores | +1.43% to +1.92% | 31% | 32% |
 | Same rules, random stocks (5 tries) | −0.45% | | |
 | Holding Nifty futures | +0.64% | | |

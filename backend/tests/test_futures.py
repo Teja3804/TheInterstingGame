@@ -221,9 +221,9 @@ def test_backtest_months_add_up(panels: Panels) -> None:
 
 
 def test_plan_matches_the_owners_numbers(plan: Any) -> None:
-    assert plan.capital == 5_000_000 and plan.margin_cap == 1_000_000
+    assert plan.capital == 5_000_000 and plan.margin_cap == 1_500_000
     assert plan.target_per_month / plan.capital == 0.04
-    assert plan.max_positions == 8 and plan.notional_cap == plan.capital
+    assert plan.max_positions == 12 and plan.notional_cap == 1.5 * plan.capital
     settings = load_settings(REPO_ROOT / "config")
     assert set(settings.markets["IN"].symbols) <= set(plan.contracts.margin_pct)
     assert "HAVELLS.NS" in plan.contracts.margin_pct
@@ -364,6 +364,7 @@ def test_approved_ideas_reach_the_account(
     ledger.save(tmp_path)
     assert futures_lab.export(tmp_path, tmp_path / "data", "a/b") == 1
     monkeypatch.setattr("app.services.futures.REPO_ROOT", tmp_path)
+    monkeypatch.setattr("app.services.exit_review.REPO_ROOT", tmp_path)
     service = FuturesService(load_settings(REPO_ROOT / "config"), research=None)  # type: ignore[arg-type]
     book = service.book()
     assert book[0][0].key == "lab_T0001" and book[0][3] == "approved"
@@ -415,6 +416,7 @@ def make_feed(panels: Panels, count: int, end: int | None = None) -> dict[str, A
 @pytest.fixture
 def account(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[FuturesService, Path, Any]:
     monkeypatch.setattr("app.services.futures.REPO_ROOT", tmp_path)
+    monkeypatch.setattr("app.services.exit_review.REPO_ROOT", tmp_path)
     settings = load_settings(REPO_ROOT / "config")
     service = FuturesService(settings, research=None)  # type: ignore[arg-type]
     monkeypatch.setattr(service, "_index_change", lambda *_: 0.5)
@@ -627,14 +629,6 @@ def test_a_split_leaves_the_position_worth_the_same() -> None:
 
 
 def test_a_trade_closes_when_its_rank_fades() -> None:
-    keep = {"p": 0.65}
-    longs, shorts = opened(LONG).positions, opened(SHORT).positions
-    assert fut.out_of_favour(longs, {"A": 0.7}, keep) == {}
-    assert fut.out_of_favour(longs, {"A": 0.6}, keep) == {"A": "no longer ranked well"}
-    assert fut.out_of_favour(shorts, {"A": 0.3}, keep) == {}
-    assert fut.out_of_favour(shorts, {"A": 0.4}, keep) == {"A": "no longer ranked well"}
-    assert fut.out_of_favour(longs, {}, keep) == {"A": "left the ranking"}
-    assert fut.out_of_favour(longs, {}, {"other": 0.65}) == {}
     state = opened(LONG)
     fut.step(P, state, day(2), {"A": q(100)}, [], leave={"A": "no longer ranked well"})
     assert [(o.action, o.reason) for o in state.pending] == [("close", "no longer ranked well")]

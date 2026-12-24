@@ -15,22 +15,22 @@ const priceTime = new Intl.DateTimeFormat("en-IN", {
   minute: "2-digit",
   second: "2-digit",
 });
-const exact = (value: number) =>
+export const exact = (value: number) =>
   `₹${value.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-const inr = (value: number | null | undefined, sign = false) => {
+export const inr = (value: number | null | undefined, sign = false) => {
   if (value === null || value === undefined) return "–";
   const text = Math.abs(Math.round(value)).toLocaleString("en-IN");
   return `${value < 0 ? "−" : sign && value > 0 ? "+" : ""}₹${text}`;
 };
-const name = (symbol: string) => symbol.replace(".NS", "");
-const tone = (value: number) => (value > 0 ? "up" : value < 0 ? "down" : undefined);
+export const name = (symbol: string) => symbol.replace(".NS", "");
+export const tone = (value: number) => (value > 0 ? "up" : value < 0 ? "down" : undefined);
 
-function PaperTag() {
+export function PaperTag() {
   return <span className="tag tag-paper">PAPER</span>;
 }
 
-function SideChip({ side }: { side: "long" | "short" }) {
+export function SideChip({ side }: { side: "long" | "short" }) {
   return (
     <span
       className={`chip ${side === "long" ? "chip-buy" : "chip-reject"}`}
@@ -87,6 +87,9 @@ function Orders({ data }: { data: FuturesResponse }) {
               <td>
                 {o.strategy_name}
                 <div className="sub">{o.reason}</div>
+                {o.exit_check?.replaces && (
+                  <div className="sub">Takes the place of {name(o.exit_check.replaces)}</div>
+                )}
               </td>
             </tr>
           ))}
@@ -116,7 +119,7 @@ function pastStop(p: Position) {
 }
 
 /** Whether the figures are moving with the market, and as of when. */
-function LiveNote({ last, open }: { last: number | null; open: boolean }) {
+export function LiveNote({ last, open }: { last: number | null; open: boolean }) {
   const [started] = useState(() => Date.now());
   const [now, setNow] = useState(started);
   useEffect(() => {
