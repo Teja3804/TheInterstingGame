@@ -6,7 +6,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import logging
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -34,6 +34,7 @@ TABLES = ("fut", "opt", "dlv", "part")
 FEED = "futures-model.json"
 KEEP_DAYS = 15  # sessions of prices and ranks in the feed
 TOP = 12  # candidates a side: twice the places, so sector limits still leave enough
+TESTS = "2026-12-25"  # raise it when the engine or the tests change, so the feed is made again
 SHAKEN = 8  # repeats with slightly changed scores: how much of a result is luck
 RANDOM_RUNS = 5
 
@@ -153,7 +154,7 @@ def picked_by(cfg: FuturesConfig) -> str:
     """The rules that turn scores into the evening's candidates. A feed made by other rules is
     out of date, even when its day is the latest."""
     own = next(p for p in cfg.plays if p.family == "ranking").params
-    parts = [ranker.VERSION, ROOM_DAYS, TOP, own["swing_tilt"], own["cost_weight"]]
+    parts = [ranker.VERSION, TESTS, ROOM_DAYS, TOP, own["swing_tilt"], own["cost_weight"]]
     return json.dumps(parts)
 
 
@@ -163,7 +164,7 @@ def _dated(frame: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def backtest_panels(data: Nse) -> Panels:
+def backtest_panels(data: Nse, sectors: Mapping[str, str]) -> Panels:
     """A stock that leaves futures keeps its last price for a month, so open trades can close."""
     known = data.close.notna()
     close = data.close.ffill(limit=25)
@@ -182,7 +183,7 @@ def backtest_panels(data: Nse) -> Panels:
         _dated(data.value),
         _dated(data.atr.ffill(limit=25)),
         nifty,
-        {},
+        dict(sectors),
     )
 
 
@@ -194,7 +195,7 @@ def run_tests(
     plan = exit_plan(entry)
     play = plan.play(entry)
     params = account_params(cfg)
-    panels = backtest_panels(data)
+    panels = backtest_panels(data, cfg.contracts.sector_of())
     start = pd.Timestamp(scores.index[0]).date()
     rng = np.random.default_rng(0)
     exits = {play.key: plan.rule}
@@ -208,6 +209,24 @@ def run_tests(
             [(play, signals)],
             start=start,
             ranks=placed,
+            exits=exits,
+            contracts=contracts,
+        )
+
+    own_signals, own_ranks = (
+        _dated(pick(cfg, data, scores, contracts)),
+        _dated(ranker.ranks(scores)),
+    )
+
+    def replay(first: dt.date, last: dt.date) -> tuple[list[DayPoint], list[Fill]]:
+        return run(
+            params,
+            panels,
+            [(play, own_signals)],
+            start=first,
+            end=last,
+            reset_loss_limits=False,
+            ranks=own_ranks,
             exits=exits,
             contracts=contracts,
         )
@@ -257,9 +276,10 @@ def run_tests(
                 float(np.mean([_since(*x, cfg, recent)["avg_month_pct"] for x in repeats])), 2
             ),
         },
+        "fresh": fresh_starts(cfg, replay, [p.date for p in points], recent),
         "race": race(cfg, data, scores, contracts, panels),
         "plays": {},
-        "exits": study(all_fills, panels.close, cfg.exits.recent_from.isoformat()),
+        "exits": study(all_fills, panels.open, panels.close, contracts, recent),
         "stocks": int(data.universe.iloc[-1].sum()),
         "ever": int(data.universe.any().sum()),
         "shaken": {
@@ -285,6 +305,41 @@ def run_tests(
         ],
         "label": "BACKTEST",
     }
+
+
+def fresh_starts(
+    cfg: FuturesConfig,
+    replay: Callable[[dt.date, dt.date], tuple[list[DayPoint], list[Fill]]],
+    days: Sequence[str],
+    recent: str,
+) -> dict[str, Any]:
+    """The long test does not end at the total loss limit, the account does. So: a new account at
+    the start of every month, every limit on, followed for a year."""
+    firsts: dict[str, str] = {}
+    for day in days:
+        firsts.setdefault(day[:7], day)
+    rows: list[tuple[str, bool, float]] = []
+    for first in firsts.values():
+        end = dt.date.fromisoformat(first) + dt.timedelta(days=365)
+        if end.isoformat() > days[-1]:
+            break
+        points, _ = replay(dt.date.fromisoformat(first), end)
+        low = min(p.equity for p in points)
+        stopped = low <= cfg.capital - cfg.risk.total_loss_limit
+        rows.append((first, stopped, 100 * (points[-1].equity / cfg.capital - 1)))
+
+    def of(some: Sequence[tuple[str, bool, float]]) -> dict[str, Any]:
+        if not some:
+            return {"accounts": 0, "stopped": None, "year_pct": None, "worst_year_pct": None}
+        years = [r[2] for r in some]
+        return {
+            "accounts": len(some),
+            "stopped": round(float(np.mean([r[1] for r in some])), 3),
+            "year_pct": round(float(np.mean(years)), 1),
+            "worst_year_pct": round(min(years), 1),
+        }
+
+    return of(rows) | {"recent": of([r for r in rows if r[0] >= recent])}
 
 
 def _since(
@@ -469,7 +524,7 @@ def make_feed(
                         ),
                         int(r.lot),
                         int(r.n > 0 and r.o > 0),
-                        cost(at, symbol, r.exp, float(r.lot * r.s)),
+                        cost(at, symbol, r.exp, float(r.lot * (r.o if r.o > 0 else r.s))),
                     ]
                     for r in rows.itertuples()
                 },

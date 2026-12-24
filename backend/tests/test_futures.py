@@ -400,7 +400,12 @@ def make_feed(panels: Panels, count: int, end: int | None = None) -> dict[str, A
         "reasons": {},
         "outlook": {"day": last},
         "own_strategies": [],
-        "tests": {"book": book, "plays": {}, "shaken": {"worst_fall_pct": 30.0}},
+        "tests": {
+            "book": book,
+            "plays": {},
+            "shaken": {"avg_month_pct": 1.2, "months_at_target": 0.2},
+            "fresh": {"accounts": 50, "stopped": 0.2},
+        },
     }
 
 
@@ -706,3 +711,33 @@ def test_a_ranking_made_by_other_rules_is_out_of_date(
     assert nse.due(path, now)
     nse_model.write_feed(path, feed | {"picked_by": nse_model.picked_by(cfg)})
     assert not nse.due(path, now)
+
+
+def test_every_tradable_stock_has_a_sector() -> None:
+    """The limit per sector passed over 48 stocks, banks among them, that had none on file."""
+    cfg = load_settings(REPO_ROOT / "config").futures
+    assert cfg is not None
+    names = [n for group in cfg.contracts.sectors.values() for n in group]
+    assert len(names) == len(set(names))
+    assert {f"{n}.NS" for n in names} == set(cfg.contracts.margin_pct)
+
+
+def test_trades_from_before_ranges_were_kept_get_them_from_the_feed() -> None:
+    bars = {"2026-01-05": (104, 99), "2026-01-06": (108, 97), "2026-01-07": (103, 90)}
+    days = {
+        d: {"quotes": {"A": {"factor": 1.0, "contracts": {"2026-01-27": [100, h, low, 100, 10]}}}}
+        for d, (h, low) in bars.items()
+    }
+    common = {"symbol": "A", "side": SHORT, "lots": 1, "shares": 10, "contract": "2026-01-27"}
+    history: dict[str, Any] = {
+        "fills": [
+            common | {"action": "open", "date": "2026-01-05", "price": 100.0},
+            common | {"action": "close", "date": "2026-01-07", "price": 98.0},
+        ]
+    }
+    state = fut.new_state(P)
+    fill = FuturesService._earlier_ranges
+    assert fill(state, history, days, "2026-01-07")
+    done = history["fills"][1]  # the day it closed at the open does not count
+    assert (done["best_pct"], done["worst_pct"], done["made_pct"]) == (3, -8, 2)
+    assert not fill(state, history, days, "2026-01-07")

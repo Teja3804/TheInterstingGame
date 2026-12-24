@@ -12,6 +12,7 @@ import datetime as dt
 import math
 import statistics
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -95,7 +96,7 @@ def run(
                 held_to = dt.date.fromisoformat(text).toordinal() if text else None
                 found = contracts.quote(at, col_of[symbol], held_to)
                 if found is not None and math.isfinite(found.atr):
-                    quotes[symbol] = found
+                    quotes[symbol] = replace(found, sector=panels.sectors.get(symbol))
                 if text and contracts.sessions_left(at, dt.date.fromisoformat(text)) <= LEAVE_DAYS:
                     ending[symbol] = futures.EXPIRING
         for symbol in needed if contracts is None else ():

@@ -5,6 +5,28 @@ every liquid stock future, on real NSE futures prices. PRs #5 to #38 merged befo
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
 
+## 2026-12-24 night: a second outside review, 21 claims checked
+
+What was fixed and what it changed: `docs/FUTURES_PLAN.md`, "Corrected again". In short: the exit study was
+wrong since the afternoon (my mistake), smaller gaps between test and account closed, one sector list
+for all 197 stocks, results led by the average of repeats, a test with new accounts and every limit on.
+Exit page: how far each trade went for and against us, what the replacement made against keeping it,
+and a verdict that allows for how jumpy the stock is. New alert when a held stock has no price.
+
+Left as it is, on purpose:
+
+- Charges applied to earlier paper trades: the owner asked for it.
+- Which trade replaced which is worked out by rule (same side, oldest first). Places are not tied to a
+  stock, so there is no truer answer to store.
+- Following a sold stock does not replay a whole account that kept it. Rule changes are decided only by
+  replays of the whole account, which do include places, margin, stops and charges.
+- A stock without any price for 3 sessions is closed at its last price (6 of 5,655 past trades, 5 of them at
+  the end of their contract). Now it raises an alert first.
+- F&O ban days: still not in the test or the account (no data).
+
+Verified by running it: all tests, linters and type checks; the nightly job and the account on copies of
+the live data; every page in a browser at two widths.
+
 ## 2026-12-24 evening: the past test corrected, new trading rules, race against Version 1
 
 An outside review (another model) was checked claim by claim. What was right was fixed, what did not

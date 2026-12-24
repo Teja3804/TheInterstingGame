@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, fields, replace
 from typing import Any
@@ -136,6 +137,11 @@ def follow(
         if track is None:
             track = {"contract": t.contract, "scale": 1.0, "path": []}
             after[t.key] = track
+        if "swing_pct" not in track:  # the stock's usual daily range when it was sold
+            sold = next((d for d in ordered if d >= t.closed), None)
+            swing = (days[sold]["quotes"].get(t.symbol) or {}).get("atr_pct") if sold else None
+            if swing:
+                track["swing_pct"], changed = swing, True
         path = track["path"]
         for k, day in enumerate(ordered):
             if day < t.closed or (path and day <= path[-1][0]) or len(path) > sessions:
@@ -216,6 +222,12 @@ class Followed:
             return None
         return sold.sign * (float(end) - start) * sold.shares
 
+    def band(self, t: Trade, wait: int, least: float, share: float) -> float:
+        """The move that makes a real difference: a share of what this stock usually moves in
+        `wait` sessions, so a jumpy stock needs more than a calm one."""
+        swing = (self._after.get(t.key) or {}).get("swing_pct") or 0.0
+        return max(least, share * float(swing) * math.sqrt(wait))
+
     def move_after(self, t: Trade, ahead: int) -> float | None:
         path = self.path(t)
         if len(path) <= ahead or not t.exit:
@@ -228,14 +240,26 @@ def iso_week(day: str) -> str:
     return f"{year}-{week:02d}"
 
 
-def verdict(view: Followed, wait: int, band: float, enough: int) -> dict[str, Any]:
-    """Do the account's own exits come at the right time? (PAPER)"""
+def verdict(
+    view: Followed,
+    wait: int,
+    band: float,
+    enough: int,
+    share: float = 0.0,
+    ahead: Mapping[str, float] | None = None,
+) -> dict[str, Any]:
+    """Do the account's own exits come at the right time? (PAPER) `ahead` says, per closed trade,
+    how much more its replacement made than keeping it would have, over the same days."""
     done = [t for t in view.trades if t.closed and t.exit]
     scored = [(t, m) for t in done if (m := view.move_after(t, wait)) is not None]
-    marks = [review.judge(m, wait, wait, band) for _, m in scored]
+    marks = [review.judge(m, wait, wait, view.band(t, wait, band, share)) for t, m in scored]
     values = [m for _, m in scored]
     mean, t_stat = review.mean_and_t(values, [iso_week(str(t.closed)) for t, _ in scored])
     kept = [t.sign * (float(view.path(t)[wait][2]) - (t.exit or 0.0)) * t.shares for t, _ in scored]
+    swapped = [ahead[t.key] for t, _ in scored if ahead and t.key in ahead]
+    state = review.timing(mean, t_stat, len(scored), enough)
+    if state == "too early" and swapped and sum(swapped) > 0:
+        state = "worth it"  # the stocks went on, but what replaced them did better still
     return {
         "exits": len(done),
         "judged": len(scored),
@@ -249,6 +273,8 @@ def verdict(view: Followed, wait: int, band: float, enough: int) -> dict[str, An
         "t": None if t_stat is None else round(t_stat, 1),
         "missed": round(sum(v for v in kept if v > 0)),
         "avoided": round(-sum(v for v in kept if v < 0)),
-        "state": review.timing(mean, t_stat, len(scored), enough),
+        "swapped": len(swapped),
+        "swaps_ahead": round(sum(swapped)),
+        "state": state,
         "label": "PAPER",
     }

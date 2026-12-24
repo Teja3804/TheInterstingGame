@@ -57,7 +57,8 @@ leave at the right time, let the models fight over it, and let new trades use th
 
 - **Following** (`core/exit_review.py`, `services/exit_review.py`): every closed trade keeps its price path
   for 60 sessions, splits undone, chained into the next contract when its own expires. An exit is
-  judged after 10 sessions; under 1% either way is no difference. No verdict on the account's own
+  judged after 10 sessions; a move under a quarter of what the stock usually does in that time (at least
+  1%) is no difference. No verdict on the account's own
   exits before 30 are judged. A verdict of "too early" raises a HIGH risk alert.
 - **Comparing**: a new trade takes the place of the oldest trade closed in the last week, on the same
   side if there is one. It is always compared with that trade, and with an earlier one only if that
@@ -78,12 +79,13 @@ leave at the right time, let the models fight over it, and let new trades use th
 
 What 15 years of exits say (BACKTEST, about 45 exit rules tried by hand before the first debate):
 
-- On average we do not leave too early: 10 sessions later the replacement was 0.58 points ahead of the
-  sold stock (t 4.3). Since 2024 it was 0.38 ahead, which is not clear of luck (t 1.8).
-- Stocks sold at a profit do go on rising a little (+0.72% in 20 sessions, t 3.0), but keeping winners longer
+- On average we do not leave too early: 10 sessions later the replacement was 0.43 points ahead of the
+  sold stock (t 4.6); since 2024, 0.32 ahead (t 2.2). (Study corrected on 25 Dec 2026.)
+- Stocks sold at a profit do go on rising a little (+0.47% in 20 sessions, t 2.3), but keeping winners longer
   made the account worse (−0.4 to −0.8 points a month), because the money did better elsewhere.
-- One kind of exit did look early: stocks that drop out of the list of 150 (about 4% of exits) gained
-  another 1.7% in 10 sessions. Waiting for them did not improve the account.
+- After a stop the replacement did no better than the stopped stock (−0.22 points, t −0.6): no pattern.
+- A trade was 4.3% ahead at best and 3.5% behind at worst on average, and closed 0.6% ahead. Rules that
+  protect that best profit (trailing exits, targets) made the account no better.
 - Waiting for confirmation, resting after a loss, wider or trailing stops: no better, or worse.
 
 ## What it trades: a nightly ranking of every stock (on trial, NOT proven)
@@ -109,14 +111,19 @@ survivors, which made them look better than they were.
 
 | | Since 2024 | Since 2012 |
 |---|---:|---:|
-| **Live rules, average month** | **+1.92%** (about ₹96,000) | **+1.86%** (about ₹93,000) |
-| 8 repeats with slightly shaken scores | +2.05% | +1.61% to +2.11% |
-| Months at 4% | 31% | 29% |
-| Worst fall | 6% | 20% (18.5% average of the repeats) |
-| Same rules, random stocks (5 tries) | | −0.80% |
+| **Live rules, average month of 8 repeats** | **+2.02%** (about ₹1,01,000) | **+1.80%** (about ₹90,000) |
+| Range of the repeats | | +1.61% to +1.96% |
+| The one run with unchanged scores | +1.77% | +1.44% |
+| Months at 4%, average of the repeats | | 29% |
+| Worst fall, average of the repeats | | 18% |
+| Same rules, random stocks (5 tries) | | −0.82% |
 | Holding Nifty futures | | +0.63% |
 
-**The 4% goal is not reached on average.** 2023 lost 10%. About 60 more settings were tried on this
+The repeats change every score a little; the site leads with their average, because one run can be lucky.
+Of 168 accounts opened at the start of each month since 2012, with every limit on, 7% lost ₹5 lakh
+within a year and were stopped (none of the 24 opened since 2024). The average first year made 16.8%.
+
+**The 4% goal is not reached on average.** 2023 lost 8%. About 60 more settings were tried on this
 same history on 24 Dec, so expect less than the table.
 
 **The +2.75% published on 24 Dec was too high.** An outside review pointed at several places where the
@@ -132,6 +139,26 @@ The same rules on the corrected test made +1.06% a month (+1.73% since 2024). Th
 the nearest contract with 9 days left (+0.25 points, t 3.0), and choosing by score less cost with 1.5
 instead of 1.25 times the average margin per trade (about +0.35 points over 4 differently trained models,
 next to nothing since 2024, so it may be less).
+
+**Corrected again on 25 Dec 2026** after a second outside review. Together these changed the average of
+the repeats by about −0.03 points a month (1.78% to 1.75% in the same 9 runs); the single run fell
+from +1.86% to +1.44%, which shows how much luck one run holds:
+
+- The exit study compared real contract prices with the long price series, which has another scale (a
+  mistake made on 24 Dec). Its figures on the site were wrong for a few hours. No trade used them and
+  no exit debate ran on them.
+- Slippage and margin at the open used that same day's trading and swings; now the evening before's.
+- The ₹75 lakh cap counted held contracts at the last close; now at the open (passed on 5 of 2,451 days,
+  by 0.3% at most).
+- A contract nobody trades is no longer closed early at a settlement price; it waits, and the exchange
+  settles it on its last day. This had not happened once in 5,655 trades.
+- The limit of 4 stocks a sector was missing from the test. And 48 of the 197 tradable stocks had no
+  sector on file, so the account's own limit passed over them. Both use one full list now (`contracts.sectors`).
+- Stops were left out of the swap study, and orders replacing a stopped stock were shown the average of
+  all swaps instead.
+
+**How much the margin estimate matters:** with past margins 25% higher the average falls to +1.24% a month
+(+1.04% since 2024); 20% lower gives +1.89%. Real past rates are not published in one place.
 
 Tested and rejected on the corrected test: rolling into the next contract at expiry (−0.23, t −2.6), caps
 on the long/short balance, skipping costly contracts, 14 or 16 places, other rank limits, smoothing,

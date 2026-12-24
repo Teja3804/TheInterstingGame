@@ -322,6 +322,11 @@ class FuturesCostsConfig(BaseModel):
 class FuturesContractsConfig(BaseModel):
     as_of: dt.date
     margin_pct: dict[str, float]  # per stock; one without a rate is never traded
+    sectors: dict[str, list[str]] = Field(default_factory=dict)  # group -> NSE names
+
+    def sector_of(self) -> dict[str, str]:
+        """NSE name -> its group."""
+        return {name: group for group, names in self.sectors.items() for name in names}
 
 
 class FuturesPlayConfig(BaseModel):
@@ -392,6 +397,7 @@ class FuturesExitsConfig(BaseModel):
     follow_sessions: int = Field(ge=10)
     judge_after: int = Field(ge=1)
     no_difference_pct: float = Field(ge=0)
+    no_difference_share: float = Field(default=0.25, ge=0)
     enough_exits: int = Field(ge=3)
     live_stocks: int = Field(ge=0)
     recent_from: dt.date

@@ -34,7 +34,6 @@ from app.models import (
     LatestQuote,
     RiskAlert,
     SessionRange,
-    SymbolProfile,
 )
 from app.services.analysis import iso_utc
 from app.services.calendars import MarketCalendar
@@ -203,8 +202,7 @@ class FuturesService:
         would use. No carry and no dividends: real futures prices already hold both."""
         using = {o.symbol: o.contract for o in state.pending}
         using |= {p.symbol: p.contract for p in state.positions.values()}
-        rows = db.execute(select(SymbolProfile.symbol, SymbolProfile.sector)).all()
-        sectors: dict[str, str | None] = {row[0]: row[1] for row in rows}
+        sectors = self.cfg.contracts.sector_of()
         target = self.expiry(day).isoformat()
         out: dict[str, Quote] = {}
         for symbol, q in today["quotes"].items():
@@ -228,7 +226,7 @@ class FuturesService:
                 q["atr_pct"] * c / 100,
                 lot,
                 margin,
-                sectors.get(symbol),
+                sectors.get(symbol.removesuffix(".NS")),
                 traded=bool(traded),
                 slippage_bps=cost,
             )
@@ -306,7 +304,7 @@ class FuturesService:
                 end
                 and len(calendar.sessions_between(day + dt.timedelta(days=1), end)) <= LEAVE_DAYS
             ):
-                leave[symbol] = engine.EXPIRING
+                leave.setdefault(symbol, engine.EXPIRING)  # a faded rank stays the reason
         return quotes, signals, leave
 
     def _step(
@@ -427,6 +425,62 @@ class FuturesService:
             )
         return True
 
+    @staticmethod
+    def _earlier_ranges(
+        state: engine.State, history: dict[str, Any], days: Mapping[str, Any], last: str
+    ) -> bool:
+        """How far trades went for and against us, for days before the account recorded it. Uses
+        the feed's sessions; a trade with a split or a missing session among them is left out."""
+
+        def reach(p: engine.Position, until: str) -> bool:
+            inside = [d for d in sorted(days) if p.entry_date <= d <= until]
+            rows = [days[d]["quotes"].get(p.symbol) or {} for d in inside]
+            bars = [(r.get("contracts") or {}).get(p.contract) for r in rows]
+            split = any((r.get("factor") or 1) != 1 for r in rows)
+            if not inside or inside[0] != p.entry_date or split or not all(bars):
+                return False
+            for bar in bars:
+                if bar is not None:
+                    p.reach(bar[1])
+                    p.reach(bar[2])
+            return True
+
+        changed = False
+        for p in state.positions.values():
+            if p.high == 0 and p.entry_date <= last:
+                changed = reach(p, last) or changed
+        entries: dict[str, dict[str, Any]] = {}
+        for f in history["fills"]:
+            if f["action"] == "open":
+                entries[f["symbol"]] = f
+                continue
+            first = entries.pop(f["symbol"], None)
+            if first is None or f.get("made_pct") is not None or f["date"] < first["date"]:
+                continue
+            p = engine.Position(
+                symbol=f["symbol"],
+                side=f["side"],
+                lots=f["lots"],
+                shares=f["shares"],
+                entry_date=first["date"],
+                entry_price=first["price"],
+                stop=0.0,
+                target=None,
+                margin=0.0,
+                strategy="",
+                reason="",
+                max_hold=0,
+                contract=f.get("contract") or "",
+            )
+            before = max((d for d in days if d < f["date"]), default="")
+            if f["date"] == first["date"] or (before and reach(p, before)):
+                p.reach(first["price"])
+                p.reach(f["price"])
+                f |= {"best_pct": p.pct(p.high), "worst_pct": p.pct(p.low)}
+                f["made_pct"] = p.pct(f["price"])
+                changed = True
+        return changed
+
     def _backdating_effect(
         self, history: dict[str, Any], quotes: Mapping[str, Quote], day: dt.date
     ) -> None:
@@ -525,6 +579,8 @@ class FuturesService:
         def words(orders: set[tuple[str, str, str]]) -> str:
             return ", ".join(" ".join(o) for o in sorted(orders)) or "none"
 
+        if old == new:
+            return
         history["notes"].append(
             {
                 "date": day.isoformat(),
@@ -572,6 +628,9 @@ class FuturesService:
             self._decide_again(db, feed, state, history, extra, account.last_session)
         if ours and (days or again):
             history["rules"] = rules
+        ranged = account is not None and self._earlier_ranges(
+            state, history, feed["days"], account.last_session.isoformat()
+        )
         processed: list[str] = []
         for day in days:
             today = feed["days"][day.isoformat()]
@@ -610,7 +669,9 @@ class FuturesService:
             feed["days"],
             self.cfg.exits.follow_sessions,
         )
-        if account is not None and (processed or changed or again or restated or followed):
+        if account is not None and (
+            processed or changed or again or restated or followed or ranged
+        ):
             account.state_json = json.dumps(state.to_json())
             account.history_json = json.dumps(history)
             account.updated_at = now.astimezone(dt.UTC).replace(tzinfo=None) if now.tzinfo else now
@@ -771,6 +832,7 @@ class FuturesService:
                     "charges": round(p.paid, 2),
                     "loss_at_stop": round(p.sign * (p.stop - p.entry_price) * p.shares - p.paid),
                     "sessions": p.sessions,
+                    "no_price": p.missing,
                     "max_hold": p.max_hold,
                     "strategy": p.strategy,
                     "strategy_name": self._name(names, p.strategy),
@@ -840,7 +902,7 @@ class FuturesService:
         base["positions"] = positions
         view = self._followed(db, feed, history, today_fills)
         checks = self._order_checks(view.trades, state, tests, upcoming)
-        base["exit_verdict"] = self._verdict(view)
+        base["exit_verdict"] = self._verdict(view, {p["symbol"]: p["pnl"] for p in positions})
         base["orders"] = [
             {
                 "symbol": o.symbol,
@@ -917,9 +979,30 @@ class FuturesService:
         path = (after.get(t.key) or {}).get("path")
         return bool(path and path[-1][0] == day)
 
-    def _verdict(self, view: Followed) -> dict[str, Any]:
+    def _verdict(self, view: Followed, open_pnl: Mapping[str, float]) -> dict[str, Any]:
         c = self.cfg.exits
-        return verdict(view, c.judge_after, c.no_difference_pct, c.enough_exits)
+        return verdict(
+            view,
+            c.judge_after,
+            c.no_difference_pct,
+            c.enough_exits,
+            c.no_difference_share,
+            self._ahead(view, open_pnl),
+        )
+
+    @staticmethod
+    def _ahead(view: Followed, open_pnl: Mapping[str, float]) -> dict[str, float]:
+        """Closed trade -> what its replacement made more than keeping it would have."""
+        out: dict[str, float] = {}
+        for new_key, old_key in replacements(view.trades).items():
+            new, old = view.by_key.get(new_key), view.by_key.get(old_key)
+            if new is None or old is None:
+                continue
+            made = new.pnl if new.closed else open_pnl.get(new.symbol)
+            kept = view.gain_while(old, new)
+            if made is not None and kept is not None:
+                out[old.key] = made - kept
+        return out
 
     def _order_checks(
         self,
@@ -953,7 +1036,7 @@ class FuturesService:
                 continue
             old = by_key.get(links.get(t.key, ""))
             why = kind(old.reason) if old else None
-            past = swaps.get(why or "") or swaps.get("every swap")
+            past = swaps.get(why or "")  # no similar swaps in the test: say nothing
             out[t.symbol] = {
                 "replaces": old.symbol if old else None,
                 "why_sold": why,
@@ -1013,9 +1096,13 @@ class FuturesService:
                 "close_spot": share if current else None,
             }
 
+        ahead = self._ahead(view, {s: p["pnl"] for s, p in open_now.items()})
+        way = {(f["symbol"], f["date"]): f for f in body.get("fills", []) if f["pnl"] is not None}
         for t in reversed(view.trades):
             if t.closed is None or not t.exit:
                 continue
+            band = view.band(t, c.judge_after, c.no_difference_pct, c.no_difference_share)
+            fill = way.get((t.symbol, t.closed)) or {}
             price, waited = view.now(t), view.sessions(t)
             at_judge = view.move_after(t, c.judge_after)
             new = view.by_key.get(taken_by.get(t.key, ""))
@@ -1040,8 +1127,12 @@ class FuturesService:
                     else round(t.sign * (price - t.exit) * t.shares),
                     "move_pct": None if price is None else _r(100 * t.sign * (price / t.exit - 1)),
                     "judged_move_pct": _r(at_judge),
-                    "result": judge(at_judge, waited, c.judge_after, c.no_difference_pct),
+                    "result": judge(at_judge, waited, c.judge_after, band),
+                    "band_pct": _r(band, 1),
                     "replaced_by": new.symbol if new else None,
+                    "replacement_ahead": round(ahead[t.key]) if t.key in ahead else None,
+                    # Percent from the entry while it was held: at best, at worst, at the exit.
+                    **{k: fill.get(k) for k in ("best_pct", "worst_pct", "made_pct")},
                     "path": [
                         [day, _r(100 * t.sign * (close / t.exit - 1))]
                         for day, _, close in view.path(t)
@@ -1196,7 +1287,20 @@ class FuturesService:
                     f"Price {p['price']}, stop {p['stop']}.",
                     f"Expect it to close for about {p['loss_at_stop']:,} INR.",
                 )
-        average = book.get("avg_month_pct")
+            if p["no_price"]:
+                add(
+                    f"fut_price_{p['symbol']}",
+                    "HIGH",
+                    "PAPER",
+                    f"{p['symbol']} had no futures price at the last close",
+                    f"Missing for {p['no_price']} session(s), so its profit or loss is the last "
+                    "known one and it cannot be closed.",
+                    "Check whether NSE suspended it. After 3 such sessions it is closed at its last "
+                    "price, which can hide a loss.",
+                )
+        repeats = (body.get("backtest") or {}).get("shaken") or {}  # one run can be lucky
+        average = repeats.get("avg_month_pct", book.get("avg_month_pct"))
+        reached = repeats.get("months_at_target", book.get("months_at_target")) or 0
         if average is not None and average < 100 * c.target_per_month / c.capital:
             add(
                 "fut_goal",
@@ -1204,21 +1308,20 @@ class FuturesService:
                 "BACKTEST",
                 "The monthly goal is far above past results",
                 f"These rules averaged {average:+.2f}% a month ({average / 100 * c.capital:,.0f} INR) and "
-                f"reached the goal in {100 * (book.get('months_at_target') or 0):.0f}% of months.",
+                f"reached the goal in {100 * reached:.0f}% of months.",
                 "Treat the goal as a goal. Do not add size to chase it.",
             )
-        typical = ((body.get("backtest") or {}).get("shaken") or {}).get("worst_fall_pct")
-        limit = 100 * c.risk.total_loss_limit / c.capital
-        if typical is not None and typical > limit:
+        fresh = (body.get("backtest") or {}).get("fresh") or {}
+        if (fresh.get("stopped") or 0) >= 0.05:
             add(
                 "fut_falls",
                 "MEDIUM",
                 "BACKTEST",
-                "Past falls were bigger than the total loss limit",
-                f"In past tests the account fell about {typical:.0f}% from a high at worst (average of the "
-                "repeated tests). Trading "
-                f"stops at a loss of {limit:.0f}%.",
-                "Expect the limit to be reached in some years, even if the strategy works.",
+                "The total loss limit can be reached",
+                f"Of {fresh['accounts']} accounts opened at the start of each month since 2012, "
+                f"{100 * fresh['stopped']:.0f}% lost {c.risk.total_loss_limit:,.0f} INR within a year "
+                "and were stopped.",
+                "Trading stops there until you decide, even if the strategy works in the long run.",
             )
         exits = body.get("exit_verdict") or {}
         if exits.get("state") == "too early":
