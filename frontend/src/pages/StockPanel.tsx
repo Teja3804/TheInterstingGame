@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { screens, type Insight, type SymbolBundle } from "../api";
+import { asFutures, screens, type Insight, type SymbolBundle } from "../api";
 import { ActionChip, BacktestTag, pct, r, ScoreMeter, Section } from "../components/bits";
 import { LatestPrice } from "../components/LatestPrice";
 import { Price } from "../components/Price";
@@ -17,6 +17,30 @@ import { viewPosition } from "../positionMath";
 import { newId, positionStore, type Position, type StoreKind } from "../positions";
 import { useQuote } from "../quotes";
 import { useLoad } from "../useLoad";
+
+/** This page's score and the paper account's ranking are two separate systems: say so. */
+function PaperPlace({ symbol }: { symbol: string }) {
+  const paper = asFutures(useLoad(screens.account, "stock-paper").data);
+  if (!paper?.ranks) return null;
+  const rank = paper.ranks[symbol];
+  const held = paper.positions?.find((p) => p.symbol === symbol);
+  const order = paper.orders?.find((o) => o.symbol === symbol && o.action === "open");
+  return (
+    <p className="footnote">
+      The score below judges buying the share. The paper account uses a separate ranking of futures,
+      so the two can disagree. There, {symbol}{" "}
+      {rank === undefined
+        ? "is not ranked"
+        : `ranks better than ${formatNumber(100 * rank, 0)}% of the stocks`}
+      {held
+        ? ` and the account is ${held.side} in it`
+        : order
+          ? ` and a ${order.side} order is waiting`
+          : ""}
+      .
+    </p>
+  );
+}
 
 const STORE_TEXT: Record<StoreKind, string> = {
   hosted: "Saved with this page, so it is there on your other devices too.",
@@ -431,6 +455,7 @@ export function StockPanel({
             <Price value={indicators.snapshot.last_close} from={indicators} />
           </div>
         </div>
+        <PaperPlace symbol={symbol} />
         <div className="verdict">
           <ActionChip action={insight.suggestion.action} large />
           <ul className="reasons">
@@ -478,7 +503,7 @@ export function StockPanel({
       <ScoreBreakdown insight={insight} currency={indicators.currency} />
       <Plan insight={insight} currency={indicators.currency} />
 
-      <Section title="Stronger alternatives right now">
+      <Section title="Best-scoring other stocks right now">
         {insight.alternatives.length === 0 ? (
           <p className="muted">None: no other stock in this market passes the rejection rules.</p>
         ) : (

@@ -26,6 +26,7 @@ SEEDS = (1, 2)
 RULE_HOLDS = (5, 10, 20)
 RULES_KEPT = 200
 MIN_CASES = 60
+USUAL_SWING = 0.02  # a typical stock's daily swing
 
 Array = np.ndarray
 
@@ -247,11 +248,22 @@ def ranks(scores: pd.DataFrame) -> pd.DataFrame:
 
 
 def strengths(
-    data: Nse, scores: pd.DataFrame, top: int = 8, tradable: Sequence[str] | None = None
+    data: Nse,
+    scores: pd.DataFrame,
+    top: int = 8,
+    tradable: Sequence[str] | None = None,
+    costs: pd.DataFrame | None = None,
+    swing_tilt: float = 0.0,
 ) -> pd.DataFrame:
-    """Signed: the `top` best and worst by expected move in percent (score x usual swing)."""
+    """Signed: the `top` best and worst by score, as an expected move after the cost of getting in
+    and out (`costs`, a share of the price). With `swing_tilt` 1 the move is the score times the
+    stock's own usual swing, which prefers jumpy stocks; 0 treats every stock alike."""
     swing = data.volatility.reindex(scores.index).clip(upper=0.06)
-    size = (scores * swing).where(allowed(data).reindex(scores.index))
+    usual = swing**swing_tilt * USUAL_SWING ** (1 - swing_tilt)
+    size = (scores * usual).where(allowed(data).reindex(scores.index))
+    if costs is not None:
+        paid = 2 * costs.reindex(index=scores.index, columns=scores.columns)
+        size = np.sign(size) * (size.abs() - paid).clip(lower=0)
     names = [s for s in size.columns if s not in INDEXES]
     if tradable is not None:
         names = [s for s in names if s in set(tradable)]

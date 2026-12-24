@@ -231,22 +231,13 @@ def test_plan_matches_the_owners_numbers(plan: Any) -> None:
     assert 0.5 < plan.plays[0].params["keep_rank"] < 1
 
 
-def test_contract_always_outlives_the_trade(plan: Any) -> None:
+def test_a_new_trade_uses_the_nearest_contract_with_room() -> None:
     settings = load_settings(REPO_ROOT / "config")
     service = FuturesService(settings, research=None)  # type: ignore[arg-type]
-    calendar = service._calendar()
-    assert service.expiry(dt.date(2026, 12, 21), 10) == dt.date(2027, 1, 25)
-    for start in (
-        dt.date(2026, 12, 21),
-        dt.date(2027, 2, 1),
-        dt.date(2027, 3, 15),
-        dt.date(2027, 9, 20),
-    ):
-        for hold in (5, 10, 21):
-            sessions = calendar.sessions_between(
-                start + dt.timedelta(days=1), start + dt.timedelta(days=60)
-            )
-            assert service.expiry(start, hold) >= sessions[hold]  # the exit open
+    assert service.expiry(dt.date(2026, 12, 18)) == dt.date(2026, 12, 29)
+    assert service.expiry(dt.date(2026, 12, 21)) == dt.date(2027, 1, 25)
+    for start in (dt.date(2027, 2, 1), dt.date(2027, 3, 15), dt.date(2027, 9, 20)):
+        assert 9 <= (service.expiry(start) - start).days <= 45
 
 
 def test_calendar_continues_into_2027() -> None:
@@ -421,7 +412,7 @@ def account(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[FuturesSer
     service = FuturesService(settings, research=None)  # type: ignore[arg-type]
     monkeypatch.setattr(service, "_index_change", lambda *_: 0.5)
     # Synthetic sessions are plain weekdays; the contract rule is tested on the real calendar.
-    monkeypatch.setattr(service, "expiry", lambda d, _h: _contract(d))
+    monkeypatch.setattr(service, "expiry", lambda d: _contract(d))
     db_engine = create_engine("sqlite://")
     Base.metadata.create_all(db_engine)
     return service, tmp_path / "data" / "futures-model.json", db_engine
@@ -653,3 +644,65 @@ def test_season_reads_only_earlier_years() -> None:
     out = season(close, 10)
     assert out["A"][dt.date(2020, 3, 5)] > 0.005 > abs(out["A"][dt.date(2020, 8, 5)])
     assert (out.loc[: dt.date(2016, 12, 30)] == 0).all().all()  # fewer than five years known
+
+
+def test_waiting_orders_are_decided_again_only_by_a_ranking_made_with_the_new_rules(
+    panels: Panels, account: tuple[FuturesService, Path, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    service, path, db_engine = account
+    now = dt.datetime(2026, 12, 22, 5, tzinfo=dt.UTC)
+    monkeypatch.setattr(service, "_before_next_open", lambda *_: True)
+    feed = make_feed(panels, 5)
+    with Session(db_engine) as db:
+        nse_model.write_feed(path, feed)  # made by older rules: they are not written in it
+        service.update(db, now)
+        first = {(o["side"], o["symbol"]) for o in service.payload(db, now)["orders"]}
+        service.update(db, now)
+        assert {(o["side"], o["symbol"]) for o in service.payload(db, now)["orders"]} == first
+        today = feed["days"][feed["day"]]
+        today["signals"] = {s: -v for s, v in today["signals"].items()}
+        feed["picked_by"] = nse_model.picked_by(service.cfg)
+        nse_model.write_feed(path, feed)
+        service.update(db, now)
+        body = service.payload(db, now)
+        second = {(o["side"], o["symbol"]) for o in body["orders"]}
+        assert second and not second & first
+        assert sum("decided again" in n["title"] for n in body["notes"]) == 1
+        service.update(db, now)
+        notes = service.payload(db, now)["notes"]
+        assert sum("decided again" in n["title"] for n in notes) == 1  # only once
+
+
+def test_after_the_open_waiting_orders_stay(
+    panels: Panels, account: tuple[FuturesService, Path, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    service, path, db_engine = account
+    now = dt.datetime(2026, 12, 22, 5, tzinfo=dt.UTC)
+    monkeypatch.setattr(service, "_before_next_open", lambda *_: False)
+    feed = make_feed(panels, 5)
+    with Session(db_engine) as db:
+        nse_model.write_feed(path, feed)
+        service.update(db, now)
+        first = {(o["side"], o["symbol"]) for o in service.payload(db, now)["orders"]}
+        today = feed["days"][feed["day"]]
+        today["signals"] = {s: -v for s, v in today["signals"].items()}
+        feed["picked_by"] = nse_model.picked_by(service.cfg)
+        nse_model.write_feed(path, feed)
+        service.update(db, now)
+        assert {(o["side"], o["symbol"]) for o in service.payload(db, now)["orders"]} == first
+
+
+def test_a_ranking_made_by_other_rules_is_out_of_date(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app import nse
+
+    cfg = load_settings(REPO_ROOT / "config").futures
+    assert cfg is not None
+    monkeypatch.setattr(nse, "last_published", lambda _now: dt.date(2026, 12, 24))
+    path, now = tmp_path / "feed.json", dt.datetime(2026, 12, 24, 16, tzinfo=dt.UTC)
+    feed: dict[str, Any] = {"version": ranker.VERSION, "day": "2026-12-24"}
+    nse_model.write_feed(path, feed)
+    assert nse.due(path, now)
+    nse_model.write_feed(path, feed | {"picked_by": nse_model.picked_by(cfg)})
+    assert not nse.due(path, now)

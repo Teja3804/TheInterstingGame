@@ -28,17 +28,27 @@ within a year of starting in 13% of cases, as before).
 
 - Signals after NSE's evening files, orders at the next open, stops and targets on the day's range
   (a stop counts first; a gap through a stop fills at the open).
-- **Real NSE futures prices and contract sizes**, Zerodha margin rates, 0.05% estimated slippage each
-  way. The futures premium is in the prices.
+- **Real NSE futures prices and contract sizes.** The past test uses the contract size of that day
+  (worked out from NSE's traded value and contracts, `core/futures_contracts.py`) and an estimate of that
+  day's margin from the stock's swings; the paper account uses Zerodha's margin rates.
+- **Slippage depends on the contract**: 0.03% plus more when the order is large against the day's
+  trading or the stock swings a lot. It is an estimate, not a measured bid/ask gap.
+- **No trade in the contract that day: no fill.** The order waits. A stock without any price for 3
+  sessions is closed at its last price.
 - **Charges, the owner's rates since 24 Dec 2026:** ₹350 for the first lot of a trade and ₹200 for each
   further one, paid on entry; none on exit. Earlier trades were charged again at these rates. The
   percentage estimate used before came to about ₹396 a trade, entry and exit together; the AI lab
   still uses it so that its older tests stay comparable. BACKTEST effect: none worth naming.
-- A contract with at least 10 sessions left is used; a trade closes before its contract expires.
+- The nearest contract with at least 9 days left is used, because it is the most traded one. A trade
+  closes when 2 sessions are left before expiry.
+- A new trade is chosen by its score less the estimated cost of trading that contract.
 - A trade closes when its rank fades (a long below the best 35%, a short above the worst 35%), at
   its stop (3 times the usual daily range) or after 20 sessions.
 - Down ₹2 lakh in a calendar month: close everything until next month. Down ₹5 lakh in total:
-  stop until the owner decides.
+  stop until the owner decides. Both are checked at the close and act at the next open, so the final
+  loss can be larger than the limit.
+- When a rule changes after the close, the evening's ranking is made again and the waiting orders are
+  decided again before the open. Open trades are not touched.
 
 ## The exit department (Exit analysis page, since 24 Dec 2026)
 
@@ -95,7 +105,48 @@ What 15 years of exits say (BACKTEST, about 45 exit rules tried by hand before t
 (462 stocks, among them Satyam, Unitech, RCom, DHFL and Jet). Earlier tests used today's
 survivors, which made them look better than they were.
 
-Results, BACKTEST, 2012 to 18 Dec 2026, real futures prices, after charges:
+### Results with the corrected test (BACKTEST, 2012 to 24 Dec 2026, after charges and slippage)
+
+| | Since 2024 | Since 2012 |
+|---|---:|---:|
+| **Live rules, average month** | **+1.92%** (about ₹96,000) | **+1.86%** (about ₹93,000) |
+| 8 repeats with slightly shaken scores | +2.05% | +1.61% to +2.11% |
+| Months at 4% | 31% | 29% |
+| Worst fall | 6% | 20% (18.5% average of the repeats) |
+| Same rules, random stocks (5 tries) | | −0.80% |
+| Holding Nifty futures | | +0.63% |
+
+**The 4% goal is not reached on average.** 2023 lost 10%. About 60 more settings were tried on this
+same history on 24 Dec, so expect less than the table.
+
+**The +2.75% published on 24 Dec was too high.** An outside review pointed at several places where the
+test differed from what the account can do; checked on the code and data, these were right:
+
+- Every past trade used today's contract sizes and margins. A new list of sizes changed old results.
+- The test entered some trades in a different expiry month than the account would have (38% of them).
+- Trades could fill on days when nobody traded that contract, and the ₹75 lakh cap was not checked at the open.
+- A flat 0.05% slippage was too low for next month's contracts, which cost about 0.2%.
+- Found on the way: a stock that left futures while held blocked its place for ever.
+
+The same rules on the corrected test made +1.06% a month (+1.73% since 2024). These changes then helped:
+the nearest contract with 9 days left (+0.25 points, t 3.0), and choosing by score less cost with 1.5
+instead of 1.25 times the average margin per trade (about +0.35 points over 4 differently trained models,
+next to nothing since 2024, so it may be less).
+
+Tested and rejected on the corrected test: rolling into the next contract at expiry (−0.23, t −2.6), caps
+on the long/short balance, skipping costly contracts, 14 or 16 places, other rank limits, smoothing,
+stops of 2 or 4 daily ranges, 10-day holding, larger trades (worst fall 32% to 44%); and as models:
+no per-stock rules, 20 instead of 200 rules a stock, quarterly instead of yearly training, forgetting old
+years, a 7-year window, other targets, a linear model, a neural network, a ranking objective and
+mixes of these. None was clearly better than the live model.
+
+**Version 1 stays in the race.** The rules of 24 Dec 2026 (`race:` in `config/futures.yaml`) are frozen and
+followed next to the live rules and random picks on every session after that day. The Strategies page
+shows it. This is the only comparison on days nobody has seen.
+
+### Older results (before the correction, kept for the record: too high)
+
+BACKTEST, 2012 to 18 Dec 2026, real futures prices, after charges:
 
 | | Average month | Months at 4% | Worst fall |
 |---|---:|---:|---:|
@@ -107,8 +158,7 @@ Results, BACKTEST, 2012 to 18 Dec 2026, real futures prices, after charges:
 | Same rules, random stocks (5 tries) | −0.45% | | |
 | Holding Nifty futures | +0.64% | | |
 
-14 of 15 years were positive (2019 lost 5.8%). **Since 2024 it is about +0.8% a month**
-(+0.6% to +1.2% over 8 shaken repeats), and that is the fairer guide. In stress tests of the research version (about +1.5% a month): filled at the
+For the rules before the limit was raised, 2024 onward was about +0.8% a month. In stress tests of the research version (about +1.5% a month): filled at the
 day's average price instead of the open, +1.15%; orders a full day late, +0.99%; only the 75 most
 traded stocks, +1.09%; prices alone without options, open interest and delivery, +0.79%.
 Stocks with bigger swings earned more: the calmest third of stocks made little.
@@ -147,8 +197,9 @@ Ideas are tested on share prices of the large companies in the database, with fi
 - Results were much better before 2019 than since. Judge it on the recent years.
 - Typical past falls are far bigger than the ₹5 lakh total loss limit, so expect that limit to be
   reached in some years even if the strategy works.
-- Backtests use today's contract values at every date and do not reinvest profits. Margin rates are
-  as of 21 Dec 2026 and must be refreshed; a stock without a rate is never traded.
+- The exchange's position limits (F&O ban days) are not in the test or the account: the ban history is
+  not in the stored data. Past margins and slippage are estimates. Profits are not reinvested.
+- The account's margin rates are as of 21 Dec 2026 and must be refreshed; a stock without one is never traded.
 - Intraday, open trades are shown with the share's delayed price; the evening file settles them.
 - If NSE's files are late, the account waits and says so.
 - The 2027 holiday list in `config/watchlists.yaml` is tentative until NSE publishes its circular.

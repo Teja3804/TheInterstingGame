@@ -1,9 +1,28 @@
 # Status
 
 Last updated: 2026-12-24. Futures plan (PAPER) run by a nightly ranking of
-every liquid stock future, on real NSE futures prices. PRs #5 to #25 merged before it.
+every liquid stock future, on real NSE futures prices. PRs #5 to #38 merged before it.
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-24 evening: the past test corrected, new trading rules, race against Version 1
+
+An outside review (another model) was checked claim by claim. What was right was fixed, what did not
+help was dropped. Results, reasons and rejected ideas: `docs/FUTURES_PLAN.md`.
+
+- Backtest and paper account now use the same contract, that day's contract size, a cost per
+  contract, and no fill on days without trades. Headline went from +2.75% to +1.86% a month (BACKTEST).
+- New rules: nearest contract with 9 days left, score less cost, a slightly larger share of margin a trade.
+- Rules changed after the close: ranking rebuilt and waiting orders decided again before the open.
+- Site: results since 2024 beside all years, live rules against a frozen Version 1, loss if every stop is
+  hit, long/short lean, dates of the files behind the ranking, and a note on the Stocks page that its
+  score and the account's ranking are separate systems.
+- The exit debate retests rules on the corrected engine; older tests still count toward its bar.
+
+Verified by running it: all tests, linters and type checks; the full nightly job on NSE's files up to
+24 Dec (3 minutes); the account on a copy of the live database with the old and the new ranking; every
+page in a browser at desktop and phone width.
+Not done: F&O ban days (no stored history), measured bid/ask gaps (no free source).
 
 ## 2026-12-24: exit department and the ₹15 lakh limit
 

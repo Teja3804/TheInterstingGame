@@ -887,6 +887,28 @@ export interface FuturesTest {
   profit_by_side: Record<Side, number>;
 }
 
+/** Live rules against frozen ones on sessions after the rules were fixed. */
+export interface FuturesRace {
+  start: string;
+  sessions: number;
+  runners: {
+    key: string;
+    name: string;
+    profit: number;
+    pct: number;
+    worst_fall_pct: number;
+    trades: number;
+    win_rate: number | null;
+  }[];
+}
+export interface FuturesInputs {
+  files: Record<string, string>;
+  ranked: number;
+  tradable: number;
+  untraded: string[];
+  margins_as_of: string;
+}
+
 export interface OutlookRow {
   symbol: string;
   place: number;
@@ -932,6 +954,8 @@ export interface FuturesResponse {
     month_pnl: number;
     month_left_to_target: number;
     margin_used: number;
+    leaning?: number;
+    if_every_stop?: number;
     contract_value: number;
     backup: number;
     opened: string;
@@ -1031,6 +1055,8 @@ export interface FuturesResponse {
     from: string;
     to: string;
     book: FuturesTest;
+    recent?: FuturesTest & { from: string; shaken_avg_pct: number };
+    race?: FuturesRace;
     stocks: number;
     ever: number;
     shaken: {
@@ -1049,6 +1075,9 @@ export interface FuturesResponse {
     years: { year: string; profit: number; pct: number }[];
     months: { month: string; profit: number; pct: number }[];
   };
+  inputs?: FuturesInputs | null;
+  /** Tonight's place of every ranked stock: 0 worst, 1 best. */
+  ranks?: Record<string, number>;
   lab?: {
     latest_day: string | null;
     ideas_tried: number;

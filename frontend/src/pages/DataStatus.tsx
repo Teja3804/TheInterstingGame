@@ -1,11 +1,53 @@
-import { useContext, useState } from "react";
-import { api, screens, SNAPSHOT, type IngestResponse } from "../api";
+import { Fragment, useContext, useState } from "react";
+import { api, asFutures, screens, SNAPSHOT, type IngestResponse } from "../api";
 import { Section } from "../components/bits";
 import { FreshnessBadge } from "../components/FreshnessBadge";
 import { quoteTimeLabel } from "../components/LatestPrice";
 import { formatDate, formatInstant, formatNumber, formatPercent, localClock } from "../format";
 import { QuotesContext } from "../quotes";
 import { useLoad } from "../useLoad";
+
+const FILES: [string, string][] = [
+  ["fut", "Futures prices"],
+  ["opt", "Options"],
+  ["dlv", "Delivery"],
+  ["part", "Who holds index futures"],
+  ["vix", "India VIX"],
+];
+
+/** The NSE files behind the paper account's ranking. */
+function RankingInputs() {
+  const load = useLoad(screens.account, "ranking-inputs");
+  const inputs = asFutures(load.data)?.inputs;
+  if (!inputs) return null;
+  const newest = inputs.files.fut ?? "";
+  return (
+    <Section title="Files behind the paper account's ranking">
+      <dl className="facts facts-wide">
+        {FILES.map(([key, label]) => {
+          const day = inputs.files[key];
+          return (
+            <Fragment key={key}>
+              <dt>{label}</dt>
+              <dd>
+                {day ? formatDate(day) : "missing"}
+                {day && day < newest && <span className="tag"> behind</span>}
+              </dd>
+            </Fragment>
+          );
+        })}
+        <dt>Stocks ranked</dt>
+        <dd>
+          {inputs.ranked}, of all {inputs.tradable} futures with a known margin rate
+        </dd>
+        <dt>Nobody traded</dt>
+        <dd>{inputs.untraded.length ? inputs.untraded.join(", ") : "None"}</dd>
+        <dt>Margin rates read on</dt>
+        <dd>{formatDate(inputs.margins_as_of)}</dd>
+      </dl>
+    </Section>
+  );
+}
 
 export function DataStatus() {
   const status = useLoad(screens.status, "status-page");
@@ -92,6 +134,8 @@ export function DataStatus() {
           </section>
         ))}
       </div>
+
+      <RankingInputs />
 
       <Section
         title="Data source"

@@ -83,6 +83,7 @@ def lab_params(cfg: FuturesConfig) -> Params:
     return dataclasses.replace(
         p,
         margin_cap=rules.margin_cap,
+        margin_share=1.25,
         notional_cap=rules.notional_cap,
         max_positions=rules.max_positions,
         max_per_side=rules.max_per_side,

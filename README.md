@@ -1,29 +1,30 @@
 # Short-Term Investment Intelligence
 
-A personal decision-support dashboard for short-term (5 to 30 day) trades in Indian equities
+A paper-only trading system for Indian stock futures, with a decision-support dashboard for shares
 (US support is built but switched off: `enabled_markets` in `config/settings.yaml`). Screens:
 
-0. **Paper trading** (opens first): a simulated ₹50 lakh account that the rules trade on their
-   own, with live value against a ₹50,000-a-week target line, holdings with entry date and
-   price, stop, target, estimated date and time limit, trade history, the current strategy, the
-   risk level, a rules check and a one-year BACKTEST of the same rules. See below.
-1. **Stocks**: 20 US and 20 Indian stocks, each with price history, a rule-based suggestion,
-   the reasoning behind it, a trade plan, and hold / exit / hedge advice for a position you record.
-2. **Risk desk**: watches the paper account and the strategy it uses, judges every strategy's
-   edge, compares the rules with holding the Nifty 50 year by year, and raises CRITICAL / HIGH /
-   MEDIUM alerts. Its directives (block fill-ins, shrink or halt new entries) are obeyed by
-   the paper account. Below it, the original backtest of the scoring model with chances,
-   failure conditions and worst-case losses.
-3. **Strategies**: alternative strategies compared with the current one on the same data.
+1. **Paper trading** (opens first): a simulated ₹50 lakh account that buys and shorts stock futures by
+   itself, with at most ₹15 lakh of margin. Goal 4% a month; past tests averaged about half of that.
+2. **Stocks**: 20 large Indian stocks with price history, a rule-based score and a trade plan for the
+   share. This score is separate from the ranking the paper account trades on.
+3. **Risk desk**: alerts, limits, the loss if every stop is hit, and the BACKTEST of the account's rules.
+4. **Exit analysis**: what closed trades did afterwards, compared with what replaced them.
+5. **Strategies**: tonight's ranking of about 150 stock futures, each stock's own rules, the live rules
+   against a frozen Version 1, and the daily AI search.
+6. **Data**: freshness, sources and warnings.
+
+Every evening `ranking.yml` reads NSE's public files (futures, options, delivery, investor types), ranks the
+stocks and tests the account's rules on 15 years of real futures prices. How it works, results and
+limits: [`docs/FUTURES_PLAN.md`](docs/FUTURES_PLAN.md).
 
 - **No live trading.** There are no broker connections and no order placement.
-- Data comes from Yahoo Finance through `yfinance`: unofficial, free, **delayed** (no API key).
+- Share prices come from Yahoo Finance through `yfinance`: unofficial, free, **delayed** (no API key).
   Indicators and suggestions use completed daily candles; the screens also show the latest
   delayed price with its own time.
 - **Runs in the browser.** A scheduled GitHub workflow fetches prices about every 15 minutes
   while the Indian market is open and republishes the site on GitHub Pages. The site
   shows its last update time and warns when updates are late. Nothing runs on your computer.
-- Every performance number is a **BACKTEST**. A score is a ranking, not a probability.
+- Every performance number is labelled **BACKTEST**, **PAPER** or **ACTUAL**. A score is a ranking, not a probability.
 - Not financial advice. The stock lists are a configurable selection, not recommendations.
 
 Current progress and known limitations: [`docs/STATUS.md`](docs/STATUS.md).
@@ -116,7 +117,10 @@ npm test && npm run lint && npm run typecheck
 
 CI (`.github/workflows/ci.yml`) runs all of the above except the integration tests on every push.
 
-## Paper trading
+## Paper trading (the older share account)
+
+The futures account is live (`config/futures.yaml`, `docs/FUTURES_PLAN.md`). The share account below is used
+only when `enabled: false` is set there.
 
 A **PAPER** account (simulated money; nothing is ever sent to a broker), rules in
 `config/paper.yaml`, engine in `backend/app/core/paper.py`, service in
@@ -149,7 +153,8 @@ Everything tunable is in `config/`:
 | `settings.yaml` | Provider pacing and retries, cache times, close buffer, data-quality thresholds, quote checks, site update timing, indicator parameters |
 | `scoring.yaml` | Score weights, component scales, buy / watch / exit thresholds, rejection rules, regime rules |
 | `risk.yaml` | Risk limits, example portfolio sizes, stop / target / holding rules, cost estimates, analysis settings |
-| `paper.yaml` | Paper account: capital, weekly target line, holdings and cash rules, risk triggers, strategy choice, AI review |
+| `futures.yaml` | The live futures account: limits, trading rules, charges, frozen Version 1, AI lab and exit debate |
+| `paper.yaml` | Older share account: capital, weekly target line, holdings and cash rules, risk triggers, strategy choice, AI review |
 | `council.yaml` | Review council: free models and backups, rounds, Codex settings, files never sent |
 | `strategy_lab.yaml` | Daily strategy lab: market, held-back sessions, allowed rule families and ranges, limits |
 

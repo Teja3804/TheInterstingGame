@@ -583,7 +583,7 @@ class ResearchService:
         gap_r = self._settings.risk.analysis.stress.gap_r_multiple
         return {
             "entry_reference": entry,
-            "entry_condition": "Next session's open, only if the suggestion still holds after that day's close.",
+            "entry_condition": "The next session's open after a close at which the suggestion holds.",
             "stop": stop,
             "stop_rule": f"{plan_cfg.stop_atr_multiple:g} x ATR 14 below the entry",
             "target": target,

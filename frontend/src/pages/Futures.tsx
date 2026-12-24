@@ -469,6 +469,110 @@ export function FuturesAccount({ data: published }: { data: FuturesResponse }) {
   );
 }
 
+/** The recent years next to the whole test: they are the fairer guide. */
+function TestTable({ data }: { data: FuturesResponse }) {
+  const test = data.backtest;
+  const recent = test?.recent;
+  if (!test) return null;
+  const columns: [string, FuturesTest][] = [
+    ...(recent ? ([[`Since ${recent.from.slice(0, 4)}`, recent]] as [string, FuturesTest][]) : []),
+    [`Since ${test.from.slice(0, 4)}`, test.book],
+  ];
+  const line = (label: string, cell: (t: FuturesTest) => string) => (
+    <tr>
+      <td>{label}</td>
+      {columns.map(([name, t]) => (
+        <td key={name} className="num">
+          {cell(t)}
+        </td>
+      ))}
+    </tr>
+  );
+  return (
+    <>
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Past test</th>
+              {columns.map(([name]) => (
+                <th key={name} className="num">
+                  {name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {line("Average month", (t) => signed(t.avg_month_pct, 2))}
+            {line("In rupees", (t) => inr(((t.avg_month_pct ?? 0) / 100) * data.capital, true))}
+            {line("Months at the goal", (t) => pct(t.months_at_target))}
+            {line("Months that made money", (t) => pct(t.months_positive))}
+            {line("Best month", (t) => signed(t.best_month_pct))}
+            {line("Worst month", (t) => signed(t.worst_month_pct))}
+            {line("Worst fall from a high", (t) => `−${formatNumber(t.worst_fall_pct, 0)}%`)}
+            {line("Trades", (t) => formatNumber(t.trades, 0))}
+            {line("Profit from longs", (t) => inr(t.profit_by_side.long, true))}
+            {line("Profit from shorts", (t) => inr(t.profit_by_side.short, true))}
+          </tbody>
+        </table>
+      </div>
+      {recent && (
+        <p className="footnote">
+          Repeats with slightly changed scores averaged {signed(recent.shaken_avg_pct, 2)} a month
+          since {recent.from.slice(0, 4)} and {signed(test.shaken.avg_month_pct, 2)} over all years.
+          The recent years are the better guide.
+        </p>
+      )}
+    </>
+  );
+}
+
+/** Frozen rules against the live ones, on new sessions only. */
+function Race({ race }: { race: NonNullable<NonNullable<FuturesResponse["backtest"]>["race"]> }) {
+  return (
+    <Section title="Live rules against Version 1" aside={<PaperTag />}>
+      {race.sessions < 1 ? (
+        <p>
+          Starts with the first session after {formatDate(race.start)}. Version 1 stays frozen, so any
+          later change has to prove itself against it on days nobody has seen.
+        </p>
+      ) : (
+        <>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Rules</th>
+                  <th className="num">Profit / loss</th>
+                  <th className="num">Of the account</th>
+                  <th className="num">Worst fall</th>
+                  <th className="num">Closed trades</th>
+                </tr>
+              </thead>
+              <tbody>
+                {race.runners.map((r) => (
+                  <tr key={r.key}>
+                    <td>{r.name}</td>
+                    <td className={`num ${signClass(r.profit)}`}>{inr(r.profit, true)}</td>
+                    <td className={`num ${signClass(r.pct)}`}>{signed(r.pct, 2)}</td>
+                    <td className="num">−{formatNumber(r.worst_fall_pct, 1)}%</td>
+                    <td className="num">{r.trades}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="footnote">
+            {race.sessions} {race.sessions === 1 ? "session" : "sessions"} since{" "}
+            {formatDate(race.start)}. All start with an empty ₹50 lakh account and get the same prices
+            and costs, so the figures differ from the account above.
+          </p>
+        </>
+      )}
+    </Section>
+  );
+}
+
 function TestStats({ test, capital }: { test: FuturesTest; capital: number }) {
   const average = test.avg_month_pct ?? 0;
   return (
@@ -496,6 +600,29 @@ export function FuturesRisk({ data }: { data: FuturesResponse }) {
   const test = data.backtest;
   return (
     <>
+      {data.account && data.positions && data.positions.length > 0 && (
+        <Section title="Risk right now" aside={<PaperTag />}>
+          <div className="stat-row">
+            <Stat
+              label="If every stop is hit"
+              value={inr(data.account.if_every_stop ?? null, true)}
+              tone="down"
+              hint="from here, without price gaps"
+            />
+            <Stat
+              label="Contracts held"
+              value={inr(data.account.contract_value)}
+              hint={`${data.positions.length} trades`}
+            />
+            <Stat
+              label="Leaning"
+              value={inr(Math.abs(data.account.leaning ?? 0))}
+              hint={(data.account.leaning ?? 0) >= 0 ? "more long than short" : "more short than long"}
+            />
+            <Stat label="Margin used" value={inr(data.account.margin_used)} />
+          </div>
+        </Section>
+      )}
       <Section title="Limits the account obeys">
         <ul className="findings">
           {data.rules.map((rule) => (
@@ -508,7 +635,7 @@ export function FuturesRisk({ data }: { data: FuturesResponse }) {
           title={`These exact rules on past prices, ${formatDate(test.from)} to ${formatDate(test.to)}`}
           aside={<BacktestTag />}
         >
-          <TestStats test={test.book} capital={data.capital} />
+          <TestTable data={data} />
           <p>
             For comparison, over the same months the Nifty itself averaged{" "}
             {signed(test.compare.index_month_pct, 2)} a month
@@ -547,7 +674,7 @@ export function FuturesRisk({ data }: { data: FuturesResponse }) {
           </div>
           <Warnings
             items={[
-              "Contract sizes are today's at every past date, and profits are not reinvested.",
+              "Every trade uses the real contract of its day: price, size and an estimated margin and trading cost. Profits are not reinvested.",
               "The total loss limit is switched off in this test so the whole history is measured; the monthly one is on.",
               `Real NSE futures prices for the ${test.ever} stocks that were liquid at some time, including companies that later failed.`,
               "Each year is scored by models trained only on earlier years, but the set-up was chosen after seeing these results, so expect less in future.",
@@ -706,11 +833,14 @@ export function FuturesStrategies({ data }: { data: FuturesResponse }) {
             Stop {play.stop_atr} times the usual daily range; {play.target_r ? `target ${play.target_r} times the risk` : "no fixed target"};
             closes after {play.max_hold} trading days.
           </p>
-          {(play.backtest ?? data.backtest?.book) && (
-            <TestStats test={(play.backtest ?? data.backtest?.book) as FuturesTest} capital={data.capital} />
+          {play.backtest ? (
+            <TestStats test={play.backtest} capital={data.capital} />
+          ) : (
+            <TestTable data={data} />
           )}
         </Section>
       ))}
+      {data.backtest?.race && <Race race={data.backtest.race} />}
       {data.own_strategies && <OwnStrategies rows={data.own_strategies} />}
       <Section title="Daily AI search">
         {data.lab ? (

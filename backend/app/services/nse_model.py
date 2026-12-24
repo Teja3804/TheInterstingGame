@@ -6,6 +6,8 @@ from __future__ import annotations
 import datetime as dt
 import json
 import logging
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -15,8 +17,11 @@ import pandas as pd
 from app.config import FuturesConfig
 from app.core import ranker
 from app.core.exit_review import study
-from app.core.futures import Costs, Params
+from app.core.exits import ExitRule
+from app.core.futures import Costs, DayPoint, Fill, Params, Play
 from app.core.futures_backtest import monthly_profit, run, summary
+from app.core.futures_contracts import ROOM_DAYS, Contracts
+from app.core.futures_contracts import build as build_contracts
 from app.core.futures_strategies import Panels
 from app.core.nse_panels import INDEXES, RENAMED, Nse, build
 from app.core.ranker_words import rule_words, stands_out
@@ -31,8 +36,6 @@ KEEP_DAYS = 15  # sessions of prices and ranks in the feed
 TOP = 12  # candidates a side: twice the places, so sector limits still leave enough
 SHAKEN = 8  # repeats with slightly changed scores: how much of a result is luck
 RANDOM_RUNS = 5
-USUAL_CONTRACT = 680_000.0  # typical contract, INR, for companies that no longer have futures
-USUAL_MARGIN = 22.0
 
 
 # -- tables ---------------------------------------------------------------------------------------
@@ -125,7 +128,33 @@ def account_params(cfg: FuturesConfig) -> Params:
         month_loss_limit=cfg.risk.month_loss_limit,
         total_loss_limit=cfg.risk.total_loss_limit,
         costs=Costs(**cfg.costs.model_dump()),
+        margin_share=cfg.margin_share,
     )
+
+
+def pick(
+    cfg: FuturesConfig,
+    data: Nse,
+    scores: pd.DataFrame,
+    contracts: Contracts,
+    tradable: Sequence[str] | None = None,
+    tilt: float | None = None,
+    cost_weight: float | None = None,
+) -> pd.DataFrame:
+    """The evening's candidates by the live rules, or by the given ones."""
+    own = next(p for p in cfg.plays if p.family == "ranking").params
+    tilt = own["swing_tilt"] if tilt is None else tilt
+    weight = own["cost_weight"] if cost_weight is None else cost_weight
+    costs = contracts.usual_costs(cfg.notional_cap / cfg.max_positions) * weight if weight else None
+    return ranker.strengths(data, scores, TOP, tradable, costs, tilt)
+
+
+def picked_by(cfg: FuturesConfig) -> str:
+    """The rules that turn scores into the evening's candidates. A feed made by other rules is
+    out of date, even when its day is the latest."""
+    own = next(p for p in cfg.plays if p.family == "ranking").params
+    parts = [ranker.VERSION, ROOM_DAYS, TOP, own["swing_tilt"], own["cost_weight"]]
+    return json.dumps(parts)
 
 
 def _dated(frame: pd.DataFrame) -> pd.DataFrame:
@@ -158,7 +187,7 @@ def backtest_panels(data: Nse) -> Panels:
 
 
 def run_tests(
-    cfg: FuturesConfig, data: Nse, scores: pd.DataFrame, fut: pd.DataFrame
+    cfg: FuturesConfig, data: Nse, scores: pd.DataFrame, contracts: Contracts
 ) -> dict[str, Any]:
     """The account's own rules and engine from 2012 on, on real futures prices (BACKTEST)."""
     entry = next(p for p in cfg.plays if p.family == "ranking")
@@ -166,16 +195,21 @@ def run_tests(
     play = plan.play(entry)
     params = account_params(cfg)
     panels = backtest_panels(data)
-    contract, margin = contract_sizes(cfg, data, fut)
     start = pd.Timestamp(scores.index[0]).date()
     rng = np.random.default_rng(0)
     exits = {play.key: plan.rule}
 
     def measure(values: pd.DataFrame) -> tuple[Any, Any]:
-        signals = _dated(ranker.strengths(data, values, TOP))
+        signals = _dated(pick(cfg, data, values, contracts))
         placed = _dated(ranker.ranks(values))
         return run(
-            params, panels, [(play, signals)], contract, margin, start, ranks=placed, exits=exits
+            params,
+            panels,
+            [(play, signals)],
+            start=start,
+            ranks=placed,
+            exits=exits,
+            contracts=contracts,
         )
 
     points, fills = measure(scores)
@@ -183,11 +217,12 @@ def run_tests(
     months = monthly_profit(points, cfg.capital)
     limit = cfg.lab.development_end.isoformat()
     spread = scores.std(axis=1)
-    shaken, chance = [], []
+    shaken, chance, repeats = [], [], []
     for _ in range(SHAKEN):
         noise = pd.DataFrame(rng.normal(0, 0.15, scores.shape), scores.index, scores.columns)
         p, f = measure(scores + noise.mul(spread, axis=0))
         shaken.append(summary(p, f, cfg.capital, cfg.target_per_month))
+        repeats.append((p, f))
         all_fills.append(f)
     for _ in range(RANDOM_RUNS):
         noise = pd.DataFrame(rng.normal(0, 1, scores.shape), scores.index, scores.columns)
@@ -205,6 +240,7 @@ def run_tests(
     def pct(value: float) -> float:
         return round(100 * value / cfg.capital, 2)
 
+    recent = cfg.exits.recent_from.isoformat()
     averages = [float(s["avg_month_pct"] or 0) for s in shaken]
     early = [p for p in points if p.date <= limit]
     return {
@@ -214,6 +250,14 @@ def run_tests(
         "development": summary(
             early, [f for f in fills if f.date <= limit], cfg.capital, cfg.target_per_month
         ),
+        "recent": _since(points, fills, cfg, recent)
+        | {
+            "from": recent,
+            "shaken_avg_pct": round(
+                float(np.mean([_since(*x, cfg, recent)["avg_month_pct"] for x in repeats])), 2
+            ),
+        },
+        "race": race(cfg, data, scores, contracts, panels),
         "plays": {},
         "exits": study(all_fills, panels.close, cfg.exits.recent_from.isoformat()),
         "stocks": int(data.universe.iloc[-1].sum()),
@@ -243,17 +287,101 @@ def run_tests(
     }
 
 
-def contract_sizes(
-    cfg: FuturesConfig, data: Nse, fut: pd.DataFrame
-) -> tuple[dict[str, float], dict[str, float]]:
-    """Today's contract value and margin rate, or the usual ones where there are none."""
-    today = fut[(fut["d"] == fut["d"].max()) & (fut["lot"] > 0)].sort_values("exp")
-    value = (today["lot"] * today["s"]).groupby(today["sym"]).last()
-    values, margins = {}, {}
-    for s in (str(c) for c in data.close.columns if c not in INDEXES):
-        margins[s] = cfg.contracts.margin_pct.get(f"{s}.NS", USUAL_MARGIN)
-        values[s] = float(value.get(s, USUAL_CONTRACT))
-    return values, margins
+def _since(
+    points: Sequence[DayPoint], fills: Sequence[Fill], cfg: FuturesConfig, start: str
+) -> dict[str, Any]:
+    """The same test, counted from `start` only."""
+    before = [p.equity for p in points if p.date < start]
+    shift = cfg.capital - (before[-1] if before else cfg.capital)
+    inside = [replace(p, equity=p.equity + shift) for p in points if p.date >= start]
+    return summary(inside, [f for f in fills if f.date >= start], cfg.capital, cfg.target_per_month)
+
+
+def race(
+    cfg: FuturesConfig,
+    data: Nse,
+    scores: pd.DataFrame,
+    contracts: Contracts,
+    panels: Panels,
+) -> dict[str, Any]:
+    """The live rules against frozen ones and random picks, on sessions after the rules were
+    fixed. Same scores, prices, sizes and costs for all."""
+    start, entry = cfg.race.start, next(p for p in cfg.plays if p.family == "ranking")
+    late = scores.loc[pd.Timestamp(start) :]
+    if late.empty:
+        return {"start": start.isoformat(), "sessions": 0, "runners": []}
+    params = account_params(cfg)
+    plan = exit_plan(entry)
+    rows: list[dict[str, Any]] = []
+
+    def enter(key: str, name: str, signals: pd.DataFrame, values: pd.DataFrame, **own: Any) -> None:
+        play, rule = own.get("play", plan.play(entry)), own.get("rule", plan.rule)
+        points, fills = run(
+            own.get("params", params),
+            panels,
+            [(play, _dated(signals))],
+            start=start,
+            ranks=_dated(ranker.ranks(values)),
+            exits={play.key: rule},
+            contracts=own.get("contracts", contracts),
+        )
+        total = points[-1].equity - cfg.capital
+        body = summary(points, fills, cfg.capital, cfg.target_per_month)
+        rows.append(
+            {
+                "key": key,
+                "name": name,
+                "profit": round(total),
+                "pct": round(100 * total / cfg.capital, 2),
+                "worst_fall_pct": body["worst_fall_pct"],
+                "trades": body["trades"],
+                "win_rate": body["win_rate"],
+            }
+        )
+
+    enter("live", "Live rules", pick(cfg, data, late, contracts), late)
+    for v in cfg.race.frozen:
+        enter(
+            v.key,
+            v.name,
+            pick(cfg, data, late, contracts, None, v.swing_tilt, v.cost_weight),
+            late,
+            params=replace(params, margin_share=v.margin_share),
+            play=Play(entry.key, v.name, float(v.stop_atr), None, v.max_hold, entry.priority),
+            rule=ExitRule(keep_rank=v.keep_rank, swap_lead=v.swap_lead),
+            contracts=replace(contracts, room_days=v.room_days),
+        )
+    luck = []
+    for i in range(RANDOM_RUNS):
+        # Drawn from the first scored day on, so a past session keeps its random picks.
+        rng = np.random.default_rng(100 + i)
+        noise = pd.DataFrame(rng.normal(0, 1, scores.shape), scores.index, scores.columns)
+        values = noise.ewm(halflife=3).mean().where(scores.notna()).loc[pd.Timestamp(start) :]
+        enter("random", "Random stocks, same rules", pick(cfg, data, values, contracts), values)
+        luck.append(rows.pop())
+    average = {k: round(float(np.mean([x[k] for x in luck])), 2) for k in ("profit", "pct")}
+    rows.append(
+        luck[0] | average | {"win_rate": None, "name": f"Random stocks ({RANDOM_RUNS} tries)"}
+    )
+    return {
+        "start": start.isoformat(),
+        "sessions": len(late) - 1,
+        "runners": rows,
+        "label": "PAPER",
+    }
+
+
+def load_contracts(data: Nse, fut: pd.DataFrame) -> Contracts:
+    """Every real contract of the past, with its size, usual margin and trading cost."""
+    table = fut.assign(d=pd.to_datetime(fut["d"]), exp=pd.to_datetime(fut["exp"]))
+    return build_contracts(
+        table,
+        [d.date() for d in data.days],
+        [str(c) for c in data.close.columns if c not in INDEXES],
+        data.factor,
+        data.atr / data.close,
+        data.volatility,
+    )
 
 
 def futures_table(state: Path) -> pd.DataFrame:
@@ -302,14 +430,25 @@ def make_feed(
     scores: pd.DataFrame,
     rules: dict[str, list[ranker.Rule]],
     tests: dict[str, Any],
+    contracts: Contracts,
+    tables: Mapping[str, pd.DataFrame],
     made_at: str,
 ) -> dict[str, Any]:
     known = {s.removesuffix(".NS") for s in cfg.contracts.margin_pct}
-    signals = ranker.strengths(data, scores, TOP, sorted(known))
+    signals = pick(cfg, data, scores, contracts, sorted(known))
     placed = ranker.ranks(scores)
     days: dict[str, Any] = {}
+    column = {name: j for j, name in enumerate(contracts.symbols)}
+
+    def cost(i: int, symbol: str, expiry: Any, value: float) -> float | None:
+        """Estimated cost of trading one contract, in hundredths of a percent."""
+        j, end = column[symbol], pd.Timestamp(expiry).toordinal()
+        k = contracts.pick(i, j, end)
+        return None if k is None else round(contracts.slippage_bps(i, j, k, value), 1)
+
     for stamp in scores.index[-KEEP_DAYS:]:
         day = pd.Timestamp(stamp).date().isoformat()
+        at = contracts.days.index(pd.Timestamp(stamp).date())
         today = fut[(fut["d"] == day) & fut["sym"].isin(known) & (fut["lot"] > 0)]
         quotes: dict[str, Any] = {}
         for symbol, rows in today.groupby("sym"):
@@ -329,6 +468,8 @@ def make_feed(
                             else [float(r.s)] * 4
                         ),
                         int(r.lot),
+                        int(r.n > 0 and r.o > 0),
+                        cost(at, symbol, r.exp, float(r.lot * r.s)),
                     ]
                     for r in rows.itertuples()
                 },
@@ -363,6 +504,7 @@ def make_feed(
     last = scores.index[-1].date().isoformat()
     return {
         "version": ranker.VERSION,
+        "picked_by": picked_by(cfg),
         "day": last,
         "made_at_utc": made_at,
         "days": days,
@@ -396,6 +538,17 @@ def make_feed(
             if rules.get(s)
         ],
         "tests": tests,
+        "inputs": {
+            "files": {n: str(max(t["d"]))[:10] for n, t in tables.items()},
+            "ranked": len(row),
+            "tradable": len(days[last]["quotes"]),
+            "untraded": sorted(
+                s
+                for s, q in days[last]["quotes"].items()
+                if not any(c[5] for c in q["contracts"].values())
+            ),
+            "margins_as_of": cfg.contracts.as_of.isoformat(),
+        },
     }
 
 
