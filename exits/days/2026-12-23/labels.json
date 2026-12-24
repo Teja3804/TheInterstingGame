@@ -1,0 +1,12 @@
+{
+ "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": "I",
+ "openrouter/nvidia/nemotron-3.5-super-vl:free": "C",
+ "openrouter/google/gemma-4-31b-it:free": "A",
+ "openrouter/z-ai/glm-5.3:free": "F",
+ "openrouter/google/gemma-4-26b-a4b-it:free": "E",
+ "openrouter/nvidia/nemotron-3.5-lightning:free": "J",
+ "openrouter/prime-intellect/intellect-4:free": "H",
+ "openrouter/recursive/flint-v1.1:free": "G",
+ "openrouter/particle-ai/particle-1:free": "D",
+ "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": "B"
+}

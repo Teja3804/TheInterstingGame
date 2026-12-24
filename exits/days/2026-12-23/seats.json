@@ -1,0 +1,11 @@
+{
+ "notes": [
+  "round 1: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free gave HTTP 404, left the debate",
+  "round 1: openrouter/prime-intellect/intellect-4:free gave HTTP 429, asked again next round",
+  "round 1: openrouter/particle-ai/particle-1:free gave HTTP 429, asked again next round",
+  "round 1: openrouter/z-ai/glm-5.3:free gave HTTP 429, asked again next round",
+  "round 1: openrouter/google/gemma-4-26b-a4b-it:free gave HTTP 429, asked again next round",
+  "round 1: openrouter/google/gemma-4-31b-it:free gave HTTP 429, asked again next round",
+  "round 1: openrouter/recursive/flint-v1.1:free gave too slow, asked again next round"
+ ]
+}

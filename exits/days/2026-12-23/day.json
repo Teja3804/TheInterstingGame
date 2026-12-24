@@ -1,0 +1,746 @@
+{
+ "day": "2026-12-23",
+ "members": [
+  "B",
+  "C",
+  "J"
+ ],
+ "invited": 10,
+ "rounds": 1,
+ "requests": 18,
+ "current": {
+  "keep_rank": 0.65,
+  "winner_slack": 0.0,
+  "loser_slack": 0.0,
+  "winner_from": 0.0,
+  "confirm": 1,
+  "unranked": 1,
+  "swap_lead": 0.2,
+  "cooldown": 0,
+  "trail": 0.0,
+  "stop_atr": 3.0,
+  "target_r": 0.0,
+  "max_hold": 20
+ },
+ "current_result": {
+  "worst_fall_pct": 25.7,
+  "trades": 5728,
+  "win_rate": 0.558
+ },
+ "tests": [
+  {
+   "id": "X005",
+   "key": "confirm=1,cooldown=0,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=3,swap_lead=0.2,target_r=0,trail=0,unranked=1,winner_from=0,winner_slack=0.3",
+   "change": {
+    "winner_slack": 0.3
+   },
+   "why": "Give profitable trades extra slack to stay open longer, capturing more upside before closure.",
+   "label": "B",
+   "round": 1,
+   "day": "2026-12-23",
+   "result": {
+    "avg_month_pct": 2.31,
+    "gain_pct": -0.442,
+    "error_pct": 0.2044,
+    "periods": {
+     "2012-2015": [
+      3.53,
+      4.5
+     ],
+     "2016-2019": [
+      3.05,
+      2.93
+     ],
+     "2020-2023": [
+      0.67,
+      1.41
+     ],
+     "since 2024": [
+      1.8,
+      1.79
+     ],
+     "unseen": [
+      1.34,
+      1.0
+     ]
+    },
+    "worst_fall_pct": 29.1,
+    "worst_fall_now_pct": 25.7,
+    "trades": 4018,
+    "win_rate": 0.469
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 54 tries",
+     "better in at least three of the four periods"
+    ],
+    "z": 3.11,
+    "lower_bound_pct": -1.078,
+    "tests": 54
+   }
+  },
+  {
+   "id": "X006",
+   "key": "confirm=1,cooldown=0,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=3,swap_lead=0.2,target_r=0,trail=0,unranked=1,winner_from=1,winner_slack=0.2",
+   "change": {
+    "winner_from": 1.0,
+    "winner_slack": 0.2
+   },
+   "why": "Profit exits are followed by a +0.72% drift over 20 days, so winning trades should be allowed to rank worse before closing instead of being sold at the first fade.",
+   "label": "C",
+   "round": 1,
+   "day": "2026-12-23",
+   "result": {
+    "avg_month_pct": 2.7,
+    "gain_pct": -0.059,
+    "error_pct": 0.116,
+    "periods": {
+     "2012-2015": [
+      4.35,
+      4.5
+     ],
+     "2016-2019": [
+      2.9,
+      2.93
+     ],
+     "2020-2023": [
+      1.35,
+      1.41
+     ],
+     "since 2024": [
+      1.85,
+      1.79
+     ],
+     "unseen": [
+      1.11,
+      1.0
+     ]
+    },
+    "worst_fall_pct": 23.6,
+    "worst_fall_now_pct": 25.7,
+    "trades": 5597,
+    "win_rate": 0.556
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 54 tries",
+     "better in at least three of the four periods"
+    ],
+    "z": 3.11,
+    "lower_bound_pct": -0.42,
+    "tests": 54
+   }
+  },
+  {
+   "id": "X007",
+   "key": "confirm=1,cooldown=0,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=3,swap_lead=0.2,target_r=0,trail=1,unranked=1,winner_from=0,winner_slack=0",
+   "change": {
+    "trail": 1.0
+   },
+   "why": "Rank-fade and time-limit exits are followed by strong post-exit drift, so a trailing stop keeps the trade until the price trend gives back one unit of risk instead of closing on a rank or calendar signal.",
+   "label": "C",
+   "round": 1,
+   "day": "2026-12-23",
+   "result": {
+    "avg_month_pct": 2.75,
+    "gain_pct": -0.008,
+    "error_pct": 0.0674,
+    "periods": {
+     "2012-2015": [
+      4.52,
+      4.5
+     ],
+     "2016-2019": [
+      3.02,
+      2.93
+     ],
+     "2020-2023": [
+      1.28,
+      1.41
+     ],
+     "since 2024": [
+      1.79,
+      1.79
+     ],
+     "unseen": [
+      1.1,
+      1.0
+     ]
+    },
+    "worst_fall_pct": 26.1,
+    "worst_fall_now_pct": 25.7,
+    "trades": 5790,
+    "win_rate": 0.557
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 54 tries",
+     "better in at least three of the four periods"
+    ],
+    "z": 3.11,
+    "lower_bound_pct": -0.218,
+    "tests": 54
+   }
+  },
+  {
+   "id": "X008",
+   "key": "confirm=1,cooldown=0,keep_rank=0.7,loser_slack=0,max_hold=20,stop_atr=3,swap_lead=0.3,target_r=0,trail=0,unranked=1,winner_from=0,winner_slack=0",
+   "change": {
+    "keep_rank": 0.7,
+    "swap_lead": 0.3
+   },
+   "why": "Rank faded exits suffer early negative P&L (-0.11/-0.13 at 1-3d) but positive late (+0.24/+0.39 at 10-20d), indicating we sell on temporary dips; raising keep_rank retains positions through noise, and swap_lead=0.3 ensures we only replace fading stocks when a meaningfully better candidate appears, capturing the +0.51/+",
+   "label": "J",
+   "round": 1,
+   "day": "2026-12-23",
+   "result": {
+    "avg_month_pct": 2.71,
+    "gain_pct": -0.046,
+    "error_pct": 0.1405,
+    "periods": {
+     "2012-2015": [
+      4.59,
+      4.5
+     ],
+     "2016-2019": [
+      2.93,
+      2.93
+     ],
+     "2020-2023": [
+      1.34,
+      1.41
+     ],
+     "since 2024": [
+      1.48,
+      1.79
+     ],
+     "unseen": [
+      0.81,
+      1.0
+     ]
+    },
+    "worst_fall_pct": 24.9,
+    "worst_fall_now_pct": 25.7,
+    "trades": 6134,
+    "win_rate": 0.555
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 54 tries",
+     "better in at least three of the four periods",
+     "not worse since 2024",
+     "not worse in the unseen months"
+    ],
+    "z": 3.11,
+    "lower_bound_pct": -0.483,
+    "tests": 54
+   }
+  },
+  {
+   "id": "X009",
+   "key": "confirm=1,cooldown=0,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=3,swap_lead=0.2,target_r=0,trail=0,unranked=1,winner_from=1,winner_slack=0.3",
+   "change": {
+    "winner_from": 1.0,
+    "winner_slack": 0.3
+   },
+   "why": "Sold-at-profit exits show early reversal (-0.10/-0.12 at 1-3d) but strong late trend (+0.72 at 20d); winner_slack=0.3 with winner_from=1 allows winners to endure moderate rank decline within profit, capturing more of the trend and reducing premature exits that miss the tail, while the system's +0.47/+0.58/+0.46 swap be",
+   "label": "J",
+   "round": 1,
+   "day": "2026-12-23",
+   "result": {
+    "avg_month_pct": 2.56,
+    "gain_pct": -0.199,
+    "error_pct": 0.1428,
+    "periods": {
+     "2012-2015": [
+      4.2,
+      4.5
+     ],
+     "2016-2019": [
+      2.74,
+      2.93
+     ],
+     "2020-2023": [
+      1.21,
+      1.41
+     ],
+     "since 2024": [
+      1.74,
+      1.79
+     ],
+     "unseen": [
+      0.97,
+      1.0
+     ]
+    },
+    "worst_fall_pct": 26.3,
+    "worst_fall_now_pct": 25.7,
+    "trades": 5570,
+    "win_rate": 0.556
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 54 tries",
+     "better in at least three of the four periods",
+     "not worse since 2024",
+     "not worse in the unseen months"
+    ],
+    "z": 3.11,
+    "lower_bound_pct": -0.644,
+    "tests": 54
+   }
+  }
+ ],
+ "rejected": [
+  {
+   "label": "B",
+   "reason": "already tried: confirm=2"
+  }
+ ],
+ "conclusions": {
+  "B": {
+   "timing": "we close positions too early, exiting before the trade has enough time to develop.",
+   "wrong": "rank faded hurts 4300 trades, showing a -0.11 (\u20111.9) result after exit.",
+   "prevent": "hold longer or use a time\u2011limit/trailing rule so the rank stop fading before we exit."
+  }
+ },
+ "approved": null,
+ "best": "X007",
+ "tests_total": 54,
+ "study": {
+  "from": "2012-01-05",
+  "to": "2026-12-23",
+  "runs": 3,
+  "exits": 5728,
+  "after": [
+   {
+    "group": "every exit",
+    "exits": 5728,
+    "moves": [
+     {
+      "mean": -0.04,
+      "t": -0.8
+     },
+     {
+      "mean": -0.05,
+      "t": -0.6
+     },
+     {
+      "mean": 0.04,
+      "t": 0.4
+     },
+     {
+      "mean": 0.16,
+      "t": 1.3
+     },
+     {
+      "mean": 0.23,
+      "t": 1.4
+     },
+     {
+      "mean": 0.39,
+      "t": 1.9
+     }
+    ]
+   },
+   {
+    "group": "left the ranking",
+    "exits": 223,
+    "moves": [
+     {
+      "mean": 0.12,
+      "t": 0.6
+     },
+     {
+      "mean": 0.09,
+      "t": 0.3
+     },
+     {
+      "mean": 0.18,
+      "t": 0.5
+     },
+     {
+      "mean": 1.73,
+      "t": 2.9
+     },
+     {
+      "mean": 1.23,
+      "t": 1.7
+     },
+     {
+      "mean": 1.03,
+      "t": 1.2
+     }
+    ]
+   },
+   {
+    "group": "loss limit or contract end",
+    "exits": 412,
+    "moves": [
+     {
+      "mean": 0.01,
+      "t": 0.1
+     },
+     {
+      "mean": -0.17,
+      "t": -0.5
+     },
+     {
+      "mean": 0.15,
+      "t": 0.5
+     },
+     {
+      "mean": 0.3,
+      "t": 0.6
+     },
+     {
+      "mean": -0.14,
+      "t": -0.2
+     },
+     {
+      "mean": -0.05,
+      "t": -0.1
+     }
+    ]
+   },
+   {
+    "group": "rank faded",
+    "exits": 4300,
+    "moves": [
+     {
+      "mean": -0.11,
+      "t": -1.9
+     },
+     {
+      "mean": -0.13,
+      "t": -1.6
+     },
+     {
+      "mean": -0.03,
+      "t": -0.2
+     },
+     {
+      "mean": 0.09,
+      "t": 0.6
+     },
+     {
+      "mean": 0.24,
+      "t": 1.4
+     },
+     {
+      "mean": 0.39,
+      "t": 2.0
+     }
+    ]
+   },
+   {
+    "group": "stop reached",
+    "exits": 445,
+    "moves": [
+     {
+      "mean": 0.26,
+      "t": 1.1
+     },
+     {
+      "mean": 0.55,
+      "t": 1.6
+     },
+     {
+      "mean": 0.27,
+      "t": 0.7
+     },
+     {
+      "mean": -0.06,
+      "t": -0.1
+     },
+     {
+      "mean": 0.03,
+      "t": 0.0
+     },
+     {
+      "mean": 0.21,
+      "t": 0.3
+     }
+    ]
+   },
+   {
+    "group": "time limit",
+    "exits": 348,
+    "moves": [
+     {
+      "mean": 0.28,
+      "t": 1.4
+     },
+     {
+      "mean": 0.29,
+      "t": 1.2
+     },
+     {
+      "mean": 0.24,
+      "t": 0.8
+     },
+     {
+      "mean": 0.23,
+      "t": 0.5
+     },
+     {
+      "mean": 0.21,
+      "t": 0.5
+     },
+     {
+      "mean": 0.63,
+      "t": 1.1
+     }
+    ]
+   },
+   {
+    "group": "sold at a profit",
+    "exits": 3199,
+    "moves": [
+     {
+      "mean": -0.1,
+      "t": -1.5
+     },
+     {
+      "mean": -0.12,
+      "t": -1.3
+     },
+     {
+      "mean": 0.01,
+      "t": 0.1
+     },
+     {
+      "mean": 0.23,
+      "t": 1.3
+     },
+     {
+      "mean": 0.45,
+      "t": 2.1
+     },
+     {
+      "mean": 0.72,
+      "t": 3.0
+     }
+    ]
+   },
+   {
+    "group": "sold at a loss",
+    "exits": 2529,
+    "moves": [
+     {
+      "mean": 0.04,
+      "t": 0.5
+     },
+     {
+      "mean": 0.05,
+      "t": 0.4
+     },
+     {
+      "mean": 0.06,
+      "t": 0.3
+     },
+     {
+      "mean": 0.08,
+      "t": 0.3
+     },
+     {
+      "mean": -0.05,
+      "t": -0.1
+     },
+     {
+      "mean": -0.03,
+      "t": -0.1
+     }
+    ]
+   },
+   {
+    "group": "since 2024",
+    "exits": 1449,
+    "moves": [
+     {
+      "mean": 0.1,
+      "t": 1.3
+     },
+     {
+      "mean": 0.07,
+      "t": 0.6
+     },
+     {
+      "mean": 0.05,
+      "t": 0.4
+     },
+     {
+      "mean": 0.16,
+      "t": 0.8
+     },
+     {
+      "mean": 0.27,
+      "t": 1.0
+     },
+     {
+      "mean": 0.41,
+      "t": 1.6
+     }
+    ]
+   }
+  ],
+  "horizons": [
+   1,
+   3,
+   5,
+   10,
+   15,
+   20
+  ],
+  "label": "BACKTEST",
+  "swap_horizons": [
+   5,
+   10,
+   20
+  ],
+  "swaps": [
+   {
+    "group": "every swap",
+    "swaps": 3899,
+    "moves": [
+     {
+      "mean": 0.47,
+      "t": 4.3,
+      "old": -0.01,
+      "new": 0.46,
+      "better": 0.532
+     },
+     {
+      "mean": 0.58,
+      "t": 4.3,
+      "old": 0.17,
+      "new": 0.75,
+      "better": 0.529
+     },
+     {
+      "mean": 0.46,
+      "t": 2.7,
+      "old": 0.48,
+      "new": 0.93,
+      "better": 0.517
+     }
+    ]
+   },
+   {
+    "group": "left the ranking",
+    "swaps": 193,
+    "moves": [
+     {
+      "mean": -0.34,
+      "t": -0.8,
+      "old": 0.12,
+      "new": -0.22,
+      "better": 0.502
+     },
+     {
+      "mean": -1.52,
+      "t": -2.1,
+      "old": 1.57,
+      "new": 0.05,
+      "better": 0.474
+     },
+     {
+      "mean": -0.85,
+      "t": -0.8,
+      "old": 0.92,
+      "new": 0.07,
+      "better": 0.472
+     }
+    ]
+   },
+   {
+    "group": "rank faded",
+    "swaps": 3392,
+    "moves": [
+     {
+      "mean": 0.51,
+      "t": 4.3,
+      "old": -0.04,
+      "new": 0.47,
+      "better": 0.532
+     },
+     {
+      "mean": 0.7,
+      "t": 4.7,
+      "old": 0.08,
+      "new": 0.78,
+      "better": 0.531
+     },
+     {
+      "mean": 0.56,
+      "t": 2.8,
+      "old": 0.43,
+      "new": 0.98,
+      "better": 0.519
+     }
+    ]
+   },
+   {
+    "group": "time limit",
+    "swaps": 314,
+    "moves": [
+     {
+      "mean": 0.49,
+      "t": 1.4,
+      "old": 0.33,
+      "new": 0.82,
+      "better": 0.548
+     },
+     {
+      "mean": 0.49,
+      "t": 1.1,
+      "old": 0.34,
+      "new": 0.83,
+      "better": 0.535
+     },
+     {
+      "mean": 0.18,
+      "t": 0.3,
+      "old": 0.74,
+      "new": 0.93,
+      "better": 0.53
+     }
+    ]
+   },
+   {
+    "group": "since 2024",
+    "swaps": 1116,
+    "moves": [
+     {
+      "mean": 0.27,
+      "t": 1.5,
+      "old": -0.02,
+      "new": 0.25,
+      "better": 0.519
+     },
+     {
+      "mean": 0.38,
+      "t": 1.8,
+      "old": -0.01,
+      "new": 0.37,
+      "better": 0.52
+     },
+     {
+      "mean": 0.47,
+      "t": 1.9,
+      "old": 0.18,
+      "new": 0.66,
+      "better": 0.507
+     }
+    ]
+   }
+  ]
+ },
+ "status": "judged",
+ "judge": "On the whole we do not leave too early. In the BACKTEST the stock we sold gained another 0.16% in the next 10 trading days, but its replacement did about 0.6 points better. Winners we sold do keep going a little (0.72% in 20 days), yet letting them run cost up to 0.44 points a month. The models have tested 9 rules so far and none beat the current one by more than luck, so nothing changes. Model B's advice to hold longer is wrong: its own test lost money."
+}
