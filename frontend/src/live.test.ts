@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { FuturesResponse } from "./api";
-import { decodeTick, withLive } from "./live";
+import type { ExitsResponse, FuturesResponse } from "./api";
+import { decodeTick, withLive, withLiveExits } from "./live";
 
 // A real message from the stream, 22 Dec 2026 10:43 India time.
 const NIFTY = "CgVeTlNFSRUzrcZGGKD828LTaCoDTlNJMAk4AUUwJQS/ZYDzA8PYAQT1AoDzA8P9AjAlBL8=";
@@ -64,5 +64,35 @@ describe("live prices", () => {
     if (published.positions?.[0]) published.positions[0].price_as_of_utc = "2026-12-22T06:00:00Z";
     const late = { "A.NS": { price: 990, time: at("2026-12-22T05:00:00Z") } };
     expect(withLive(published, late)).toBe(published);
+  });
+
+  it("keeps sold stocks and their replacements moving", () => {
+    const time = at("2026-12-22T05:00:00Z");
+    const page = {
+      as_of: "2026-12-21",
+      exits: [
+        { symbol: "S.NS", side: "short", shares: 100, exit_price: 200, price: 198, close_spot: 99, price_as_of_utc: null },
+      ],
+      comparisons: [
+        {
+          symbol: "A.NS",
+          pnl: -500,
+          position: data.positions?.[0],
+          rivals: [
+            { symbol: "S.NS", side: "short", shares: 100, start_price: 200, price: 198, close_spot: 99, price_as_of_utc: null, gain: 200 },
+          ],
+        },
+      ],
+    } as unknown as ExitsResponse;
+    const live = withLiveExits(page, {
+      "S.NS": { price: 98.01, time },
+      "A.NS": { price: 990, time },
+    });
+    // The sold short falls another 1% to 196.02: 3.98 a share missed.
+    expect(live.exits[0]?.kept_gain).toBeCloseTo(398);
+    expect(live.exits[0]?.move_pct).toBeCloseTo(1.99);
+    expect(live.comparisons[0]?.rivals[0]?.gain).toBeCloseTo(398);
+    expect(live.comparisons[0]?.pnl).toBeCloseTo(-500 + 1010);
+    expect(withLiveExits(page, {}).exits[0]?.kept_gain).toBeUndefined();
   });
 });

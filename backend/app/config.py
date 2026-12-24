@@ -348,6 +348,8 @@ class FuturesFamilyConfig(BaseModel):
 
 
 class FuturesLabAccount(BaseModel):
+    margin_cap: float = Field(gt=0)
+    notional_cap: float = Field(gt=0)
     max_positions: int = Field(ge=1)
     max_per_side: int = Field(ge=1)
     max_per_sector: int = Field(ge=1)
@@ -365,6 +367,32 @@ class FuturesLabConfig(BaseModel):
     test_account: FuturesLabAccount
     exits: dict[str, FuturesRange]
     families: dict[str, FuturesFamilyConfig]
+
+
+class FuturesExitLabConfig(BaseModel):
+    """The models' debate about exits (app.lab.exit_lab)."""
+
+    seats: int = Field(ge=2)
+    max_rounds: int = Field(ge=1)
+    ideas_per_member: int = Field(ge=1)
+    keep_requests: int = Field(ge=0)  # free requests left unused at the end of a debate
+    prior_tests: int = Field(default=0, ge=0)
+    shaken_runs: int = Field(ge=1)
+    alpha: float = Field(gt=0, lt=1)
+    max_extra_fall: float = Field(ge=1)  # the worst fall may grow by this factor at most
+    menu: dict[str, FuturesRange]
+
+
+class FuturesExitsConfig(BaseModel):
+    """The exit department. See docs/FUTURES_PLAN.md."""
+
+    follow_sessions: int = Field(ge=10)
+    judge_after: int = Field(ge=1)
+    no_difference_pct: float = Field(ge=0)
+    enough_exits: int = Field(ge=3)
+    live_stocks: int = Field(ge=0)
+    recent_from: dt.date
+    lab: FuturesExitLabConfig
 
 
 class FuturesConfig(BaseModel):
@@ -386,6 +414,7 @@ class FuturesConfig(BaseModel):
     contracts: FuturesContractsConfig
     plays: list[FuturesPlayConfig]
     lab: FuturesLabConfig
+    exits: FuturesExitsConfig
 
 
 class Settings(BaseModel):

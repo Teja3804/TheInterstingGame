@@ -13,6 +13,9 @@
     python -m app.lab refine --state DIR             variations (exits, market filter, settings)
                                                      of the 8 best ideas so far (no model)
 
+    python -m app.lab exits  --state DIR --nse DIR   the models argue about our exits (exit_lab)
+    python -m app.lab exits-judge --state DIR --day D --file VERDICT.json
+
 While config/futures.yaml is enabled, daily/verify/judge/status/export/due work on the long/short
 futures plan (app.lab.futures_lab) with its own ledger in DIR/futures; the rest are off.
 
@@ -34,7 +37,7 @@ from app.council.clients import OpenRouterAccount, OpenRouterParticipant, load_a
 from app.council.config import OpenRouterSettings, load_council_config
 from app.council.protocol import plan_free_seats
 from app.db import get_session_factory, init_db
-from app.lab import futures_lab
+from app.lab import exit_lab, futures_lab
 from app.lab.config import load_lab_config
 from app.lab.daily import (
     DAYS_DIR,
@@ -73,7 +76,9 @@ Seats = tuple[
 ]
 
 
-def _seat(router: OpenRouterSettings, key: str, ledger: Ledger, seats: int) -> Seats | None:
+def _seat(
+    router: OpenRouterSettings, key: str, ledger: Ledger, seats: int, keep: int = 0
+) -> Seats | None:
     """The day's free models and the backups for busy ones, within today's request allowance."""
     account = OpenRouterAccount(router, key)
     live = account.free_models()
@@ -84,7 +89,7 @@ def _seat(router: OpenRouterSettings, key: str, ledger: Ledger, seats: int) -> S
         live,
         seats,
         before := account.free_requests_remaining(),
-        router.daily_reserve,
+        router.daily_reserve + keep,
         rounds=2,
     )
     if len(plan.models) < 2:
@@ -123,12 +128,20 @@ def futures_command(cfg: FuturesConfig, args: argparse.Namespace, root: Path) ->
     command = args.command
     if command == "export":
         count = futures_lab.export(state, args.out, args.repo)
+        exit_lab.export(root / exit_lab.FOLDER, args.out, args.repo)
         print(f"Exported {count} approved futures strategies.")
         return 0
     if command == "status":
         return cmd_status(state)
     if command == "judge":
         return cmd_judge(state, args.day, args.file)
+    if command == "exits":
+        return cmd_exits(cfg, root, args.nse, args.keep)
+    if command == "exits-judge":
+        verdict = json.loads(args.file.read_text(encoding="utf-8"))
+        exit_lab.record_judgement(root / exit_lab.FOLDER, args.day, verdict)
+        print(f"Exit verdict recorded for {args.day}.")
+        return 0
     if command not in ("due", "daily", "verify"):
         print(f"{command} belongs to the share plan and is off while the futures plan is on.")
         return 0
@@ -181,6 +194,45 @@ def futures_command(cfg: FuturesConfig, args: argparse.Namespace, root: Path) ->
         f"{len(record['new_ideas'])} new idea(s) tested, "
         f"{sum(g['result'] == 'approved' for g in record['gate'])} approved; "
         f"{record['trials_total']} tried in total; {used} free requests used."
+    )
+    return 0
+
+
+def cmd_exits(cfg: FuturesConfig, root: Path, nse: Path, keep: int) -> int:
+    """The debate about exits, with every free request left today except `keep`."""
+    state, service = root / exit_lab.FOLDER, get_futures()
+    feed = service.feed() if service is not None else None
+    if service is None or feed is None:
+        print("The nightly ranking has not run yet; no exits to study.")
+        return 0
+    day = feed["day"]
+    if day in exit_lab.load_ledger(state)["days"]:
+        print(f"The exit debate already ran for the {day} candle; nothing to do.")
+        return 0
+    council = load_council_config()
+    key = load_api_key(council.openrouter)
+    if key is None:
+        print(f"No OpenRouter key ({council.openrouter.api_key_env}); cannot run.", file=sys.stderr)
+        return 1
+    lab = cfg.exits.lab
+    bench = exit_lab.load_bench(cfg, nse)
+    study = feed["tests"].get("exits") or bench.study(exit_lab.exit_plan_now(cfg, state))
+    benched = Ledger.load(root / futures_lab.FOLDER)
+    seated = _seat(council.openrouter, key, benched, lab.seats, keep)
+    if seated is None:
+        return 1
+    _, members, backups, notes, before = seated
+    print(f"Exit debate for the {day} candle with {len(members)} free models. " + "; ".join(notes))
+    init_db()
+    with get_session_factory()() as db:
+        verdict = service.payload(db, utc_now()).get("exit_verdict")
+    allowance = None if before is None else before - keep - lab.keep_requests
+    record = exit_lab.run_day(
+        state, day, cfg, bench.test, study, verdict, members, backups, allowance
+    )
+    print(
+        f"{len(record['tests'])} exit rules tested in {record['rounds']} rounds, "
+        f"{record['requests']} free requests used; approved: {record['approved'] or 'none'}."
     )
     return 0
 
@@ -448,16 +500,21 @@ def main(argv: list[str] | None = None) -> int:
         "retest",
         "sweep",
         "refine",
+        "exits",
+        "exits-judge",
     ):
         cmd = sub.add_parser(name)
         cmd.add_argument(
             "--state", required=True, type=Path, help="checkout of the research branch"
         )
-        if name in ("verify", "judge"):
+        if name in ("verify", "judge", "exits-judge"):
             cmd.add_argument("--day", required=True)
+        if name == "exits":
+            cmd.add_argument("--nse", required=True, type=Path, help="checkout of nse-data")
+            cmd.add_argument("--keep", type=int, default=0, help="free requests to leave unused")
         if name == "daily":
             cmd.add_argument("--day", help="defaults to the latest candle date")
-        if name == "judge":
+        if name in ("judge", "exits-judge"):
             cmd.add_argument("--file", required=True, type=Path)
         if name == "export":
             cmd.add_argument("--out", required=True, type=Path)

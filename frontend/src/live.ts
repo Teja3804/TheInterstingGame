@@ -2,7 +2,7 @@
 // read straight by the browser. When it is unreachable the page keeps the figures the scheduled
 // job published. Display only: nothing here is stored and no decision uses it.
 import { useEffect, useMemo, useState } from "react";
-import type { FuturesResponse } from "./api";
+import type { ExitsResponse, FuturesResponse } from "./api";
 
 const STREAM = "wss://streamer.finance.yahoo.com/?version=2";
 const REDRAW_MS = 500;
@@ -59,6 +59,62 @@ export function decodeTick(message: string): { symbol: string; tick: Tick } | nu
 
 const indiaDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" });
 
+/** A price published with the page, and the share price it goes with. */
+export interface Anchored {
+  symbol: string;
+  close_spot: number | null;
+  price_as_of_utc: string | null;
+}
+
+/** How far the share has moved since the page's price (1 = not at all), or null when no usable
+ * newer trade is known. Only trades after `asOf`, the last processed close, count. */
+export function moveOf(row: Anchored, ticks: Ticks, asOf: string): number | null {
+  const tick = ticks[row.symbol];
+  if (!tick || !row.close_spot) return null;
+  if (indiaDay.format(tick.time) <= asOf) return null;
+  if (row.price_as_of_utc && tick.time <= Date.parse(row.price_as_of_utc)) return null;
+  const moved = tick.price / row.close_spot;
+  return moved < 0.6 || moved > 1.6 ? null : moved; // a split or a bad price, not a move
+}
+
+/** The Exit analysis page with the live prices put in: sold stocks and the trades held now. */
+export function withLiveExits(data: ExitsResponse, ticks: Ticks): ExitsResponse {
+  const asOf = data.as_of;
+  if (!asOf) return data;
+  return {
+    ...data,
+    exits: data.exits.map((e) => {
+      const moved = moveOf(e, ticks, asOf);
+      if (moved === null || e.price === null) return e;
+      const price = e.price * moved;
+      const sign = e.side === "long" ? 1 : -1;
+      return {
+        ...e,
+        price,
+        kept_gain: sign * (price - e.exit_price) * e.shares,
+        move_pct: 100 * sign * (price / e.exit_price - 1),
+      };
+    }),
+    comparisons: data.comparisons.map((c) => {
+      if (!c.position) return c; // both sides are settled
+      const p = c.position;
+      const moved = moveOf(p, ticks, asOf);
+      const sign = p.side === "long" ? 1 : -1;
+      return {
+        ...c,
+        pnl:
+          moved === null ? c.pnl : p.close_pnl + sign * p.close_price * (moved - 1) * p.shares,
+        rivals: c.rivals.map((r) => {
+          const change = moveOf(r, ticks, asOf);
+          if (change === null || r.price === null || r.start_price === null) return r;
+          const way = r.side === "long" ? 1 : -1;
+          return { ...r, gain: way * (r.price * change - r.start_price) * r.shares };
+        }),
+      };
+    }),
+  };
+}
+
 /**
  * The account with the live prices put in. A futures price is its last close moved by as much as
  * the share has moved since; the evening NSE file settles the small difference.
@@ -69,13 +125,9 @@ export function withLive(data: FuturesResponse, ticks: Ticks): FuturesResponse {
   if (!account || before.length === 0) return data;
   let used = false;
   const positions = before.map((p) => {
+    const moved = moveOf(p, ticks, account.as_of);
     const tick = ticks[p.symbol];
-    if (!tick || !p.close_spot) return p;
-    // Only trades after the last processed close count, and never one older than the page has.
-    if (indiaDay.format(tick.time) <= account.as_of) return p;
-    if (p.price_as_of_utc && tick.time <= Date.parse(p.price_as_of_utc)) return p;
-    const moved = tick.price / p.close_spot;
-    if (moved < 0.6 || moved > 1.6) return p; // a split or a bad price, not a market move
+    if (moved === null || !tick) return p;
     used = true;
     const price = p.close_price * moved;
     const sign = p.side === "long" ? 1 : -1;

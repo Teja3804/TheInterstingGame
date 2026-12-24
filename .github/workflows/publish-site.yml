@@ -100,17 +100,10 @@ jobs:
         run: echo "due=$(python -m app.nse due --feed ../data/futures-model.json)" >> "$GITHUB_OUTPUT"
 
       - name: Take the strategy lab's results for the paper account
-        # Judge-promoted ideas join the weekly strategy choice; a rule change the judge applied
+        # The exit rule approved by the exit debate is used from here on. Judge-promoted ideas join the weekly strategy choice; a rule change the judge applied
         # (only inside the account's limits, checked again by the paper service) and the
         # judge's latest message are shown on the Paper page. No research branch: skipped.
-        run: |
-          state=$(bash .github/scripts/branch-state.sh research)
-          if [ "$state" = present ]; then
-            git clone -q --depth 1 --branch research "https://github.com/${{ github.repository }}" research-state
-            (cd backend && python -m app.lab export --state ../research-state --out ../data --repo "${{ github.repository }}")
-          else
-            echo "no research branch yet: the paper account runs without lab results"
-          fi
+        run: bash .github/scripts/restore-lab.sh
 
       - name: Is the strategy lab due (a new Indian candle without a lab day)?
         id: labdue

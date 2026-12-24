@@ -13,9 +13,9 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "daily = today's lab day; retest = earlier ideas through the gate again on the data stored now; sweep = code-generated ideas from every family; refine = variations of the 8 best ideas so far (no model)"
+        description: "daily = today's lab day; retest = earlier ideas through the gate again on the data stored now; sweep = code-generated ideas from every family; refine = variations of the 8 best ideas so far (no model); exits = only the debate about exits"
         type: choice
-        options: [daily, retest, sweep, refine]
+        options: [daily, retest, sweep, refine, exits]
         default: daily
 
 permissions:
@@ -62,12 +62,30 @@ jobs:
 
       - run: pip install -e ./backend
 
+      - name: Fetch NSE's tables for the exit debate
+        run: |
+          bash .github/scripts/fetch-branch.sh nse-data
+          mkdir nse-state
+          git archive FETCH_HEAD | tar -x -C nse-state
+
       - name: Run today's lab (or the re-test, when started by hand with task=retest)
+        if: ${{ inputs.task != 'exits' }}
         working-directory: backend
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           TASK: ${{ inputs.task || 'daily' }}
         run: python -m app.lab "$TASK" --state ../research-state
+
+      # After the daily lab, with every free model request that is left today. A failure here
+      # must not lose the lab's own results.
+      - name: Let the models fight over our exits
+        if: ${{ !inputs.task || inputs.task == 'daily' || inputs.task == 'exits' }}
+        continue-on-error: true
+        working-directory: backend
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          KEEP: ${{ inputs.task == 'exits' && '16' || '0' }} # by hand: leave enough for the daily lab
+        run: python -m app.lab exits --state ../research-state --nse ../nse-state --keep "$KEEP"
 
       - name: Save results to the research branch
         working-directory: research-state

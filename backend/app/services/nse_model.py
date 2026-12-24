@@ -14,19 +14,21 @@ import pandas as pd
 
 from app.config import FuturesConfig
 from app.core import ranker
-from app.core.futures import Costs, Params, Play
+from app.core.exit_review import study
+from app.core.futures import Costs, Params
 from app.core.futures_backtest import monthly_profit, run, summary
 from app.core.futures_strategies import Panels
 from app.core.nse_panels import INDEXES, RENAMED, Nse, build
 from app.core.ranker_words import rule_words, stands_out
 from app.providers.nse import NseDay
+from app.services.exit_review import exit_plan
 
 logger = logging.getLogger(__name__)
 
 TABLES = ("fut", "opt", "dlv", "part")
 FEED = "futures-model.json"
 KEEP_DAYS = 15  # sessions of prices and ranks in the feed
-TOP = 8  # candidates a side
+TOP = 12  # candidates a side: twice the places, so sector limits still leave enough
 SHAKEN = 8  # repeats with slightly changed scores: how much of a result is luck
 RANDOM_RUNS = 5
 USUAL_CONTRACT = 680_000.0  # typical contract, INR, for companies that no longer have futures
@@ -160,24 +162,24 @@ def run_tests(
 ) -> dict[str, Any]:
     """The account's own rules and engine from 2012 on, on real futures prices (BACKTEST)."""
     entry = next(p for p in cfg.plays if p.family == "ranking")
-    play = Play(
-        entry.key, entry.name, entry.stop_atr, entry.target_r, entry.max_hold, entry.priority
-    )
-    keep = {play.key: entry.params["keep_rank"]}
+    plan = exit_plan(entry)
+    play = plan.play(entry)
     params = account_params(cfg)
     panels = backtest_panels(data)
     contract, margin = contract_sizes(cfg, data, fut)
     start = pd.Timestamp(scores.index[0]).date()
     rng = np.random.default_rng(0)
+    exits = {play.key: plan.rule}
 
     def measure(values: pd.DataFrame) -> tuple[Any, Any]:
         signals = _dated(ranker.strengths(data, values, TOP))
         placed = _dated(ranker.ranks(values))
         return run(
-            params, panels, [(play, signals)], contract, margin, start, ranks=placed, keep=keep
+            params, panels, [(play, signals)], contract, margin, start, ranks=placed, exits=exits
         )
 
     points, fills = measure(scores)
+    all_fills = [fills]
     months = monthly_profit(points, cfg.capital)
     limit = cfg.lab.development_end.isoformat()
     spread = scores.std(axis=1)
@@ -186,6 +188,7 @@ def run_tests(
         noise = pd.DataFrame(rng.normal(0, 0.15, scores.shape), scores.index, scores.columns)
         p, f = measure(scores + noise.mul(spread, axis=0))
         shaken.append(summary(p, f, cfg.capital, cfg.target_per_month))
+        all_fills.append(f)
     for _ in range(RANDOM_RUNS):
         noise = pd.DataFrame(rng.normal(0, 1, scores.shape), scores.index, scores.columns)
         # Random scores that change as slowly as real ones, so the costs are comparable.
@@ -212,6 +215,7 @@ def run_tests(
             early, [f for f in fills if f.date <= limit], cfg.capital, cfg.target_per_month
         ),
         "plays": {},
+        "exits": study(all_fills, panels.close, cfg.exits.recent_from.isoformat()),
         "stocks": int(data.universe.iloc[-1].sum()),
         "ever": int(data.universe.any().sum()),
         "shaken": {

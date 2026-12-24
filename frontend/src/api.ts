@@ -975,6 +975,7 @@ export interface FuturesResponse {
     contract: string;
     reason: string;
     strategy_name: string;
+    exit_check?: ExitCheck | null;
   }[];
   by_strategy?: {
     rows: {
@@ -1057,6 +1058,121 @@ export interface FuturesResponse {
   } | null;
 }
 
+/** exits.json: the exit department (docs/FUTURES_PLAN.md). */
+export interface StudyCell {
+  mean: number | null;
+  t: number | null;
+}
+export interface ExitStudy {
+  exits: number;
+  from?: string;
+  to?: string;
+  horizons?: number[];
+  after?: { group: string; exits: number; moves: StudyCell[] }[];
+  swap_horizons?: number[];
+  swaps?: {
+    group: string;
+    swaps: number;
+    moves: (StudyCell & { old: number | null; new: number | null; better: number | null })[];
+  }[];
+}
+export interface ExitRow {
+  key: string;
+  symbol: string;
+  side: Side;
+  lots: number;
+  shares: number;
+  opened: string;
+  closed: string;
+  exit_price: number;
+  pnl: number;
+  reason: string;
+  estimate: boolean;
+  sessions: number;
+  kept_gain: number | null;
+  move_pct: number | null;
+  judged_move_pct: number | null;
+  result: "waiting" | "too early" | "right" | "no difference";
+  replaced_by: string | null;
+  path: [string, number][];
+  price: number | null;
+  price_as_of_utc: string | null;
+  close_spot: number | null;
+}
+export interface ExitComparison {
+  key: string;
+  symbol: string;
+  side: Side;
+  opened: string;
+  closed: string | null;
+  pnl: number;
+  position: NonNullable<FuturesResponse["positions"]>[number] | null;
+  rivals: {
+    symbol: string;
+    side: Side;
+    shares: number;
+    closed: string;
+    direct: boolean;
+    start_price: number | null;
+    gain: number | null;
+    price: number | null;
+    price_as_of_utc: string | null;
+    close_spot: number | null;
+  }[];
+}
+export interface ExitCheck {
+  replaces: string | null;
+  why_sold: string | null;
+  past: { sessions: number; swaps: number; better_by_pct: number | null; t: number | null } | null;
+}
+export interface ExitsResponse {
+  as_of?: string;
+  unavailable_reason?: string | null;
+  rule: string[];
+  rule_changed_on: string | null;
+  judge_after: number;
+  no_difference_pct: number;
+  follow_sessions: number;
+  study: ExitStudy | null;
+  verdict: {
+    exits: number;
+    judged: number;
+    needed: number;
+    too_early: number;
+    right: number;
+    no_difference: number;
+    avg_after_pct: number | null;
+    missed: number;
+    avoided: number;
+    state: "too few exits" | "too early" | "right" | "no pattern";
+  } | null;
+  debate: {
+    day: string;
+    models: number;
+    rounds: number;
+    requests: number;
+    tested: number;
+    tested_ever: number;
+    approved: string | null;
+    best: {
+      id: string;
+      change: Record<string, number>;
+      why: string;
+      avg_month_pct: number;
+      gain_pct: number;
+      worst_fall_pct: number;
+      result: "approved" | "rejected";
+      failed: string[];
+    }[];
+    conclusions: { label: string; timing?: string; wrong?: string; prevent?: string }[];
+    judge: string | null;
+    report_url: string | null;
+  } | null;
+  orders: NonNullable<FuturesResponse["orders"]>;
+  exits: ExitRow[];
+  comparisons: ExitComparison[];
+}
+
 /** paper.json holds the futures plan while it is on, otherwise the share account. */
 export const asFutures = (data: PaperResponse | FuturesResponse | null): FuturesResponse | null =>
   data && "plan" in data && data.plan === "futures" ? data : null;
@@ -1101,6 +1217,7 @@ export const screens = {
     request<RiskDeskResponse>(
       SNAPSHOT ? "./data/riskdesk.json" : "/api/riskdesk",
     ),
+  exits: () => request<ExitsResponse>(SNAPSHOT ? "./data/exits.json" : "/api/exits"),
   symbol: async (symbol: string): Promise<SymbolBundle> => {
     if (SNAPSHOT)
       return request<SymbolBundle>(`./data/symbols/${safeName(symbol)}.json`);

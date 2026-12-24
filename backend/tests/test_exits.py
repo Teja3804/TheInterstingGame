@@ -1,0 +1,342 @@
+"""The exit department: rules, what happens after an exit, replacements, the page, the debate."""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import random
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+import pytest
+from sqlalchemy.orm import Session
+
+from app.core.exit_review import (
+    Trade,
+    judge,
+    mean_and_t,
+    replacements,
+    rivals,
+    study,
+    timing,
+    trades_from,
+)
+from app.core.exits import ExitRule, leaving, offers_from, resting
+from app.core.futures import LONG, SHORT, Fill, Play, Position, Signal
+from app.core.futures_strategies import Panels
+from app.lab import exit_lab
+from app.services import nse_model
+from app.services.exit_review import exit_plan, follow
+from tests.test_futures import FuturesService, account, make_feed, panels, plan
+from tests.test_lab import FakeMember
+
+__all__ = ["account", "panels", "plan"]  # fixtures
+
+RULE = {"p": ExitRule(keep_rank=0.65)}
+
+
+def held(side: str, mark: float = 100.0, best: float = 0.0) -> dict[str, Position]:
+    sign = 1 if side == LONG else -1
+    p = Position("A", side, 1, 10, "", 100, 100 - 10 * sign, None, 0, "p", "", 20, mark=mark)
+    p.best = best
+    return {"A": p}
+
+
+def rule(**k: Any) -> dict[str, ExitRule]:
+    return {"p": ExitRule(**{"keep_rank": 0.65, **k})}
+
+
+# -- when to leave ----------------------------------------------------------------------------
+
+
+def test_a_faded_rank_closes_both_sides() -> None:
+    assert leaving(held(LONG), [{"A": 0.7}], RULE) == {}
+    assert leaving(held(LONG), [{"A": 0.6}], RULE) == {"A": "no longer ranked well"}
+    assert leaving(held(SHORT), [{"A": 0.3}], RULE) == {}
+    assert leaving(held(SHORT), [{"A": 0.4}], RULE) == {"A": "no longer ranked well"}
+    assert leaving(held(LONG), [{}], RULE) == {"A": "left the ranking"}
+    assert leaving(held(LONG), [{}], {"other": ExitRule()}) == {}
+
+
+def test_waiting_for_confirmation_and_for_a_missing_rank() -> None:
+    twice = rule(confirm=2)
+    assert leaving(held(LONG), [{"A": 0.6}, {"A": 0.9}], twice) == {}
+    assert leaving(held(LONG), [{"A": 0.6}], twice) == {}  # only one evening known
+    assert leaving(held(LONG), [{"A": 0.6}, {"A": 0.5}], twice) != {}
+    assert leaving(held(LONG), [{}, {"A": 0.9}], rule(unranked=2)) == {}
+    assert leaving(held(LONG), [{}, {}], rule(unranked=2)) == {"A": "left the ranking"}
+
+
+def test_winners_and_losers_can_have_their_own_limit() -> None:
+    longer = rule(winner_slack=0.2, winner_from=1)
+    assert leaving(held(LONG), [{"A": 0.5}], longer, {"A": 115.0}) == {}
+    assert leaving(held(LONG), [{"A": 0.5}], longer, {"A": 105.0}) != {}
+    assert leaving(held(SHORT), [{"A": 0.32}], rule(loser_slack=-0.1), {"A": 103.0}) != {}
+
+
+def test_a_trailing_exit_uses_the_best_close() -> None:
+    assert leaving(held(LONG, 112, best=125), [{"A": 0.9}], rule(trail=1)) != {}
+    assert leaving(held(LONG, 118, best=125), [{"A": 0.9}], rule(trail=1)) == {}
+
+
+def test_a_swap_needs_a_clearly_better_replacement() -> None:
+    lead = rule(swap_lead=0.2)
+    assert leaving(held(LONG), [{"A": 0.6}], lead, offers={LONG: [0.75]}) == {}
+    assert leaving(held(LONG), [{"A": 0.6}], lead, offers={LONG: [0.75, 0.85]}) != {}
+    assert leaving(held(LONG), [{"A": 0.6}], lead, offers={SHORT: [0.99]}) == {}
+    # On the wrong half of the ranking it goes in any case.
+    assert leaving(held(LONG), [{"A": 0.4}], lead, offers={}) != {}
+    play = Play("p", "p", 2, None, 5)
+    signals = [Signal("B", LONG, 1, play), Signal("C", SHORT, 1, play), Signal("A", LONG, 1, play)]
+    offers = offers_from(signals, {"A": 0.9, "B": 0.95, "C": 0.1}, {"A"})
+    assert offers == {LONG: [0.95], SHORT: [0.9]}
+
+
+def test_a_loser_rests_before_it_is_opened_again() -> None:
+    signal = Signal("A", LONG, 1, Play("p", "p", 2, None, 5))
+    assert resting({("A", LONG): 3}, rule(cooldown=5), signal)
+    assert not resting({("A", LONG): 5}, rule(cooldown=5), signal)
+    assert not resting({("A", SHORT): 1}, rule(cooldown=5), signal)
+    assert not resting({("A", LONG): 0}, RULE, signal)
+
+
+# -- replacements: the owner's Reliance, SBI, Tata Motors example ---------------------------------
+
+
+def trade(symbol: str, opened: str, closed: str | None, pnl: float | None, **k: Any) -> Trade:
+    exit_price = None if closed is None else 100.0
+    side = k.pop("side", LONG)
+    return Trade(symbol, side, 10, 1, opened, 100, "", "p", closed, exit_price, pnl, **k)
+
+
+def test_the_owners_comparison_rule() -> None:
+    reliance = trade("RELIANCE", "2026-01-01", "2026-01-05", 500)
+    sbi = trade("SBI", "2026-01-05", "2026-01-12", 200)
+    tata = trade("TATA", "2026-01-12", None, None)
+    trades = [reliance, sbi, tata]
+    links = replacements(trades)
+    assert links == {sbi.key: reliance.key, tata.key: sbi.key}
+    # Reliance would have made more than SBI did: compare Tata with both.
+    both = rivals(trades, links, lambda old, new: 900.0)
+    assert both[sbi.key] == [reliance.key] and both[tata.key] == [sbi.key, reliance.key]
+    # SBI did better: compare Tata with SBI alone.
+    assert rivals(trades, links, lambda old, new: 100.0)[tata.key] == [sbi.key]
+
+
+def test_a_place_goes_to_the_same_side_first_and_a_stop_is_replaced_later() -> None:
+    trades = [
+        trade("L", "2026-01-01", "2026-01-06", 1),
+        trade("S", "2026-01-01", "2026-01-06", 1, side=SHORT),
+        trade("STOPPED", "2026-01-01", "2026-01-06", -1, reason="stop"),
+        trade("NEW_S", "2026-01-06", None, None, side=SHORT),
+        trade("NEW_L", "2026-01-06", None, None),
+        trade("EXTRA", "2026-01-06", None, None),
+        trade("NEXT", "2026-01-07", None, None),
+        trade("LATE", "2026-01-30", None, None),
+    ]
+    links = {k.split("|")[0]: v.split("|")[0] for k, v in replacements(trades).items()}
+    assert links == {"NEW_S": "S", "NEW_L": "L", "NEXT": "STOPPED"}
+
+
+# -- following and judging ------------------------------------------------------------------------
+
+
+def fill(
+    day: str, symbol: str, action: str, price: float, pnl: float | None = None
+) -> dict[str, Any]:
+    return vars(
+        Fill(day, symbol, action, LONG, 1, 10, price, 0, pnl, "p", "time limit", "2026-01-27")
+    )
+
+
+def quote(close: float, end: str = "2026-01-27", **more: float) -> dict[str, Any]:
+    contracts = {end: [close, close, close, close, 10]}
+    contracts |= {k.replace("_", "-"): [v, v, v, v, 10] for k, v in more.items() if k[0] == "2"}
+    return {"factor": more.get("factor", 1.0), "contracts": contracts}
+
+
+def test_the_path_after_an_exit_survives_splits_and_a_new_contract() -> None:
+    trades = trades_from(
+        [fill("2026-01-01", "A", "open", 90), fill("2026-01-05", "A", "close", 100, 100)]
+    )
+    nxt = "2026-02-24"
+    days = {
+        "2026-01-02": {"quotes": {"A": quote(80)}},  # before the exit: not part of it
+        "2026-01-05": {"quotes": {"A": quote(101, **{nxt: 202.0})}},
+        "2026-01-06": {"quotes": {"A": quote(220, nxt)}},  # the old contract is gone: +8.9%
+        "2026-01-07": {"quotes": {"A": quote(55, nxt, factor=0.25)}},  # 1:4 split, no change
+    }
+    after: dict[str, Any] = {}
+    assert follow(after, trades, days, 60)
+    path = after[trades[0].key]["path"]
+    assert [p[0] for p in path] == ["2026-01-05", "2026-01-06", "2026-01-07"]
+    assert [p[2] for p in path] == pytest.approx([101, 110, 110])
+    assert not follow(after, trades, days, 60)  # nothing new: nothing changes
+
+
+def test_the_verdict_waits_for_enough_exits() -> None:
+    assert judge(4.0, 3, 10, 1.0) == "waiting" and judge(4.0, 10, 10, 1.0) == "too early"
+    assert judge(-4.0, 12, 10, 1.0) == "right" and judge(0.5, 12, 10, 1.0) == "no difference"
+    assert timing(5.0, 9.0, 3, 30) == "too few exits"
+    assert timing(1.0, 2.5, 40, 30) == "too early" and timing(-1.0, -2.5, 40, 30) == "right"
+    assert timing(0.2, 0.5, 40, 30) == "no pattern"
+    mean, t = mean_and_t([1, 1, 3, 3, 2, 2], ["a", "a", "b", "b", "c", "c"])
+    assert mean == 2 and t == pytest.approx(3.4641, abs=1e-3)  # three groups, not six numbers
+
+
+def test_the_study_measures_from_the_exit_price() -> None:
+    days = [dt.date(2026, 1, 1) + dt.timedelta(days=n) for n in range(80)]
+    up = [100.0 + n for n in range(80)]
+    close = pd.DataFrame({"A": up, "B": [100.0] * 80}, index=days)
+    runs = []
+    for shift in range(40):
+        a, b = days[shift].isoformat(), days[shift + 5].isoformat()
+        price = close["A"].iloc[shift + 5]
+        runs.append(
+            [
+                Fill(**fill(a, "A", "open", 100)),
+                Fill(**fill(b, "A", "close", price, 5)),
+                Fill(**fill(b, "B", "open", 100)),
+            ]
+        )
+    out = study(runs, close, "2026-01-20")
+    every, swap = out["after"][0], out["swaps"][0]
+    known = [100 * h / (105 + s) for s in range(40) for h in [10]]
+    assert every["moves"][3]["mean"] == pytest.approx(sum(known) / 40, abs=0.01)
+    assert swap["moves"][1]["new"] == 0 and swap["moves"][1]["better"] == 0
+
+
+# -- the account and its page ------------------------------------------------------------------
+
+
+def test_the_page_follows_exits_and_compares_replacements(
+    account: tuple[FuturesService, Path, Any], panels: Panels, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    service, path, db_engine = account
+    with Session(db_engine) as db:
+        for end in range(-14, 0):
+            feed = (
+                make_feed(panels, 1, end if end < -1 else None)
+                if end == -14
+                else feed_to(panels, end)
+            )
+            nse_model.write_feed(path, feed)
+            now = dt.datetime.combine(dt.date.fromisoformat(feed["day"]), dt.time(14), dt.UTC)
+            service.update(db, now)
+        body = service.exits_payload(db, now)
+        page = service.payload(db, now)
+    assert body["exits"] and body["comparisons"]
+    for e in body["exits"]:
+        assert e["path"][0][0] == e["closed"] and e["sessions"] == len(e["path"]) - 1
+        assert e["move_pct"] == pytest.approx(e["path"][-1][1], abs=0.01)
+        sign = 1 if e["side"] == LONG else -1
+        gain = sign * (e["price"] - e["exit_price"]) * e["shares"]
+        assert e["kept_gain"] == pytest.approx(gain, abs=0.01 * e["shares"] + 1)
+    sold = {e["symbol"] for e in body["exits"]}
+    for c in body["comparisons"]:
+        assert c["rivals"][0]["direct"] and {r["symbol"] for r in c["rivals"]} <= sold
+        assert all(r["gain"] is not None for r in c["rivals"])
+    assert body["verdict"]["exits"] == len(body["exits"])
+    assert body["verdict"]["state"] == "too few exits"
+    replaced = [o["exit_check"] for o in page["orders"] if o["action"] == "open"]
+    assert all(r is not None for r in replaced)
+    json.dumps(body, allow_nan=False)
+
+
+def feed_to(panels: Panels, end: int) -> dict[str, Any]:
+    return make_feed(panels, 15 + end, end if end < -1 else None)
+
+
+def test_an_approved_exit_rule_reaches_the_account(
+    account: tuple[FuturesService, Path, Any], tmp_path: Path, plan: Any
+) -> None:
+    service, path, _ = account
+    assert service.exit_plan().rule.keep_rank == 0.65
+    change = {"rule": {"keep_rank": 0.8, "confirm": 2.0, "stop_atr": 4.0, "target_r": 0.0}}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    (path.parent / "futures-exits.json").write_text(json.dumps(change), encoding="utf-8")
+    now = service.exit_plan()
+    assert (now.rule.keep_rank, now.rule.confirm, now.stop_atr) == (0.8, 2, 4.0)
+    assert now.target_r is None and service.book()[-1][0].stop_atr == 4.0
+    assert service._exit_rules()["ranking"].keep_rank == 0.8
+    assert exit_plan(plan.plays[0], approved=False).rule.keep_rank == 0.65
+
+
+# -- the models' debate --------------------------------------------------------------------------
+
+
+def answer(**settings: float) -> str:
+    return "```json\n" + json.dumps({"rule": settings, "why": "a reason"}) + "\n```"
+
+
+LAST = "TIMING: about right.\n**WRONG:** nothing clear.\nPREVENT: keep the rule."
+
+
+def fake_test(best: float) -> Any:
+    """A bench where only keep_rank 0.8 helps, by `best` percent a month."""
+
+    def test(p: Any) -> dict[str, Any]:
+        extra = best if p.rule.keep_rank == 0.8 else -0.2 if p.rule.keep_rank != 0.65 else 0.0
+        rng = random.Random(1)
+        months = {
+            f"{y}-{m:02d}": rng.gauss(1, 3) + extra * (1 + 0.1 * (m % 2))
+            for y in range(2012, 2027)
+            for m in range(1, 13)
+        }
+        return {"months": months, "worst_fall_pct": 25.0, "trades": 100, "win_rate": 0.5}
+
+    return test
+
+
+def test_the_debate_runs_until_nothing_is_new_and_the_gate_decides(
+    plan: Any, tmp_path: Path
+) -> None:
+    a = FakeMember(
+        "openrouter/a:free", [answer(keep_rank=0.8), answer(keep_rank=0.5), "none", LAST]
+    )
+    b = FakeMember(
+        "openrouter/b:free",
+        [answer(keep_rank=0.8) + answer(keep_rank=9) + answer(magic=1), "none", "none", LAST],
+    )
+    record = exit_lab.run_day(
+        tmp_path, "2026-12-24", plan, fake_test(1.0), {}, None, [a, b], [], None, random.Random(1)
+    )
+    assert [t["change"] for t in record["tests"]] == [{"keep_rank": 0.8}, {"keep_rank": 0.5}]
+    assert record["rounds"] == 3 and len(record["rejected"]) == 3
+    assert [t["gate"]["result"] for t in record["tests"]] == ["approved", "rejected"]
+    assert record["conclusions"]["A"]["wrong"] == "nothing clear."
+    exit_lab.export(tmp_path, tmp_path / "out", "me/repo")
+    saved = json.loads((tmp_path / "out" / "futures-exits.json").read_text())
+    assert saved["rule"] == {"keep_rank": 0.8} and saved["debate"]["approved"] == "X001"
+    # The judge can undo it, and the models read the lesson next time.
+    verdict = {"message": "Not convincing.", "undo": True, "lesson": "One year made it all."}
+    exit_lab.record_judgement(tmp_path, "2026-12-24", verdict)
+    ledger = exit_lab.load_ledger(tmp_path)
+    assert ledger["approved"] is None and "One year" in ledger["lessons"][0]
+
+
+def test_a_lucky_rule_is_not_approved_and_requests_are_respected(plan: Any, tmp_path: Path) -> None:
+    class Counted(FakeMember):
+        requests = 0
+
+        def ask(self, prompt: str) -> Any:
+            self.requests += 1
+            assert "unseen" not in prompt.replace("unseen months", "")
+            return super().ask(prompt)
+
+    members = [
+        Counted(
+            f"openrouter/{n}:free",
+            [answer(keep_rank=0.7 + i / 100), answer(keep_rank=0.8)] + [LAST] * 5,
+        )
+        for i, n in enumerate("ab")
+    ]
+    noisy = fake_test(0.0)
+    record = exit_lab.run_day(
+        tmp_path, "2026-12-24", plan, noisy, {}, None, members, [], 5, random.Random(1)
+    )
+    assert record["requests"] <= 5 and record["approved"] is None
+    assert exit_lab.load_ledger(tmp_path)["approved"] is None
+    with pytest.raises(ValueError, match="already ran"):
+        exit_lab.run_day(tmp_path, "2026-12-24", plan, noisy, {}, None, members, [], 5)

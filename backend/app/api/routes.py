@@ -428,6 +428,17 @@ def paper_update(
     return report
 
 
+@router.get("/exits")
+def exit_analysis(
+    db: Session = Depends(get_db),
+    futures: FuturesService | None = Depends(get_futures),
+) -> dict[str, Any]:
+    """The exit department: what stocks did after they were sold, against their replacements."""
+    if futures is None:
+        raise HTTPException(status_code=404, detail="the futures plan is off")
+    return futures.exits_payload(db, utc_now())
+
+
 @router.get("/riskdesk")
 def risk_desk(
     db: Session = Depends(get_db),

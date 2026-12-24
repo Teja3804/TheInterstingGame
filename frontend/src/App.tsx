@@ -3,6 +3,7 @@ import { asFutures, screens, SNAPSHOT, type StatusResponse } from "./api";
 import { formatInstant } from "./format";
 import { AlertBanner, RiskDeskPanel } from "./components/RiskDesk";
 import { DataStatus } from "./pages/DataStatus";
+import { ExitAnalysis } from "./pages/Exits";
 import { FuturesAccount, FuturesRisk, FuturesStrategies } from "./pages/Futures";
 import { Paper } from "./pages/Paper";
 import { Risk } from "./pages/Risk";
@@ -15,6 +16,7 @@ const VIEWS = [
   ["paper", "Paper trading"],
   ["stocks", "Stocks"],
   ["risk", "Risk desk"],
+  ["exits", "Exit analysis"],
   ["strategies", "Strategies"],
   ["data", "Data"],
 ] as const;
@@ -124,7 +126,7 @@ export function App() {
         </div>
         <p className="standing-note">
           <SiteNote status={status.data} zone={zone} />
-          Prices are delayed data from Yahoo Finance (unofficial); open paper trades follow its live
+          Prices are delayed data from Yahoo Finance (unofficial); open and recently closed paper trades follow its live
           price stream. Indicators and suggestions use completed daily candles only. Decision support only, not financial advice.
           This tool never places orders.
         </p>
@@ -149,6 +151,7 @@ export function App() {
           ) : (
             <Risk market={market} />
           ))}
+        {view === "exits" && <ExitAnalysis />}
         {view === "strategies" &&
           (futures ? <FuturesStrategies data={futures} /> : <Strategies market={market} />)}
         {view === "data" && <DataStatus />}

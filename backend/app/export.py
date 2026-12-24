@@ -68,10 +68,11 @@ def export(output: Path, sessions: int, scheduled: bool = False) -> int:
             futures.keep_feed(db)
             _write(output / "paper.json", futures.payload(db, utc_now()))
             _write(output / "riskdesk.json", futures.risk_payload(db, utc_now()))
+            _write(output / "exits.json", futures.exits_payload(db, utc_now()))
         else:
             _write(output / "paper.json", get_paper().payload(db, utc_now()))
             _write(output / "riskdesk.json", get_riskdesk().payload(db, utc_now()))
-        count = 7
+        count = 7 if futures is None else 8
         for market in settings.markets.values():
             for symbol in market.symbols:
                 body = {

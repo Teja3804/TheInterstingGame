@@ -105,6 +105,8 @@ python -m app.lab verify --state ../research-state --day 2026-12-17
 python -m app.lab judge  --state ../research-state --day 2026-12-17 --file verdict.json
 python -m app.lab status --state ../research-state
 python -m app.lab export --state ../research-state --out ../data   # what the paper account reads
+python -m app.lab exits  --state ../research-state --nse ../nse-state   # debate about exits
+python -m app.lab exits-judge --state ../research-state --day 2026-12-23 --file verdict.json
 ```
 
 `verdict.json`:

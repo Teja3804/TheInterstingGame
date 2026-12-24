@@ -79,7 +79,8 @@ h3 {
 
 .masthead nav {
   display: flex;
-  gap: 1.25rem;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
 }
 
 .nav-item {
@@ -87,6 +88,7 @@ h3 {
   border: 0;
   border-bottom: 2px solid transparent;
   padding: 0.15rem 0;
+  white-space: nowrap;
   color: #c5cfd9;
 }
 
@@ -1525,4 +1527,72 @@ td.wrap {
   .live-dot {
     animation: none;
   }
+}
+
+/* Exit analysis */
+.exit-verdict {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.exit-new td {
+  border-top: 2px solid var(--line);
+}
+
+td.exit-old {
+  padding-left: 1.4rem;
+}
+
+.swap-chart {
+  margin: 0.5rem 0 1rem;
+  max-width: 560px;
+}
+
+.swap-chart svg {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+}
+
+.swap-chart text {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.swap-chart .grid {
+  stroke: #e3e8ed;
+}
+
+.swap-chart .axis {
+  stroke: #9aa6b2;
+}
+
+.swap-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  font-size: 0.9rem;
+}
+
+.swap-legend i {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.3rem;
+  border-radius: 50%;
+}
+
+.exit-voices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.exit-voices h4 {
+  margin: 0 0 0.25rem;
+}
+
+.exit-voices p {
+  margin: 0 0 0.4rem;
 }
