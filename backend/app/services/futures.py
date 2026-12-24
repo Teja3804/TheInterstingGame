@@ -26,6 +26,7 @@ from app.core.exit_review import Trade, judge, kind, replacements, rivals, trade
 from app.core.exits import ExitRule, leaving, offers_from, profit_in_risk, resting
 from app.core.futures import LONG, SHORT, Play, Quote, Signal
 from app.core.futures_backtest import monthly_profit
+from app.core.futures_contracts import LEAVE_DAYS, ROOM_DAYS
 from app.core.futures_strategies import FAMILIES, Panels
 from app.models import (
     FuturesAccount,
@@ -38,12 +39,11 @@ from app.models import (
 from app.services.analysis import iso_utc
 from app.services.calendars import MarketCalendar
 from app.services.exit_review import ExitPlan, Followed, exit_plan, follow, read_exits, verdict
-from app.services.nse_model import FEED, account_params, read_feed
+from app.services.nse_model import FEED, account_params, picked_by, read_feed
 from app.services.research import MarketResearch, ResearchService, SymbolResearch
 
 APPROVED_FILE = "futures-approved.json"  # written by `python -m app.lab export`
 RANKING = "ranking"  # the family whose signals come from the nightly feed (app.nse)
-CONTRACT_ROOM = 10  # sessions a contract must have left when a trade opens
 SEVERITIES = ("CRITICAL", "HIGH", "MEDIUM", "INFO")
 
 
@@ -179,10 +179,10 @@ class FuturesService:
         market = self._settings.markets[self.cfg.market]
         return MarketCalendar(self.cfg.market, market, self._settings.sessions)
 
-    def expiry(self, day: dt.date, hold: int) -> dt.date:
-        """The first monthly expiry that leaves room for a trade entered after `day` to reach its
-        time limit, so a position never has to be rolled."""
-        needed = day + dt.timedelta(days=math.ceil((hold + 2) * 7 / 5) + 2)
+    def expiry(self, day: dt.date) -> dt.date:
+        """The contract of a trade ordered on `day`: the nearest one with enough days left. The
+        nearest is the most traded one, so it costs least."""
+        needed = day + dt.timedelta(days=ROOM_DAYS)
         for known in sorted(self.cfg.expiries):
             if known >= needed:
                 return known
@@ -205,7 +205,7 @@ class FuturesService:
         using |= {p.symbol: p.contract for p in state.positions.values()}
         rows = db.execute(select(SymbolProfile.symbol, SymbolProfile.sector)).all()
         sectors: dict[str, str | None] = {row[0]: row[1] for row in rows}
-        target = self.expiry(day, CONTRACT_ROOM).isoformat()
+        target = self.expiry(day).isoformat()
         out: dict[str, Quote] = {}
         for symbol, q in today["quotes"].items():
             contracts, margin = q["contracts"], self.cfg.contracts.margin_pct.get(symbol)
@@ -218,9 +218,19 @@ class FuturesService:
                 wanted = near[0]
             if margin is None:
                 continue
-            o, h, low, c, lot = contracts[wanted]
+            o, h, low, c, lot = contracts[wanted][:5]
+            traded, cost = contracts[wanted][5:7] if len(contracts[wanted]) > 5 else (1, None)
             out[symbol] = Quote(
-                o, h, low, c, q["atr_pct"] * c / 100, lot, margin, sectors.get(symbol)
+                o,
+                h,
+                low,
+                c,
+                q["atr_pct"] * c / 100,
+                lot,
+                margin,
+                sectors.get(symbol),
+                traded=bool(traded),
+                slippage_bps=cost,
             )
         return out
 
@@ -263,7 +273,7 @@ class FuturesService:
     def _account(self, db: Session) -> FuturesAccount | None:
         return db.scalar(select(FuturesAccount).where(FuturesAccount.key == self.cfg.account_key))
 
-    def _step(
+    def _evening(
         self,
         db: Session,
         feed: Mapping[str, Any],
@@ -271,12 +281,9 @@ class FuturesService:
         day: dt.date,
         extra: Sequence[tuple[Play, pd.DataFrame]],
         history: Mapping[str, Any],
-    ) -> engine.StepResult:
+    ) -> tuple[dict[str, Quote], list[Signal], dict[str, str]]:
+        """The day's prices, its candidates, and the held stocks that should go."""
         today = feed["days"][day.isoformat()]
-        for position in state.positions.values():
-            factor = (today["quotes"].get(position.symbol) or {}).get("factor") or 1.0
-            if factor != 1.0:
-                engine.split(position, factor)
         quotes = self._quotes(db, today, day, state)
         rules = self._exit_rules()
         lost = self._resting(history, day)
@@ -295,9 +302,29 @@ class FuturesService:
             **{p.symbol: p.contract for p in state.positions.values()},
         }.items():
             end = dt.date.fromisoformat(contract) if contract else None
-            if end and len(calendar.sessions_between(day + dt.timedelta(days=1), end)) <= 2:
-                leave[symbol] = "contract about to expire"
-        expiry = self.expiry(day, CONTRACT_ROOM).isoformat()
+            if (
+                end
+                and len(calendar.sessions_between(day + dt.timedelta(days=1), end)) <= LEAVE_DAYS
+            ):
+                leave[symbol] = engine.EXPIRING
+        return quotes, signals, leave
+
+    def _step(
+        self,
+        db: Session,
+        feed: Mapping[str, Any],
+        state: engine.State,
+        day: dt.date,
+        extra: Sequence[tuple[Play, pd.DataFrame]],
+        history: Mapping[str, Any],
+    ) -> engine.StepResult:
+        today = feed["days"][day.isoformat()]
+        for position in state.positions.values():
+            factor = (today["quotes"].get(position.symbol) or {}).get("factor") or 1.0
+            if factor != 1.0:
+                engine.split(position, factor)
+        quotes, signals, leave = self._evening(db, feed, state, day, extra, history)
+        expiry = self.expiry(day).isoformat()
         result = engine.step(
             self.params,
             state,
@@ -441,7 +468,7 @@ class FuturesService:
         state.pending = [o for o in state.pending if o not in dropped]
         before = {o.symbol for o in state.pending}
         if not state.stopped and state.halted_month != day.isoformat()[:7]:
-            expiry = self.expiry(day, CONTRACT_ROOM).isoformat()
+            expiry = self.expiry(day).isoformat()
             engine.enter(
                 self.params,
                 state,
@@ -470,6 +497,42 @@ class FuturesService:
             }
         )
 
+    def _fingerprint(self) -> str:
+        """The rules that decide the ranking's orders. When they change, waiting orders are
+        decided again."""
+        entry = next(p for p in self.cfg.plays if p.family == RANKING)
+        parts = [picked_by(self.cfg), self.cfg.margin_share, self.exit_plan().values()]
+        return json.dumps([*parts, {k: entry.params[k] for k in sorted(entry.params)}])
+
+    def _decide_again(
+        self,
+        db: Session,
+        feed: Mapping[str, Any],
+        state: engine.State,
+        history: dict[str, Any],
+        extra: Sequence[tuple[Play, pd.DataFrame]],
+        day: dt.date,
+    ) -> None:
+        """The rules changed after `day` was processed and before the next open: its orders are
+        replaced by what the new rules say at the same close. Open positions are not touched."""
+        old = {(o.action, o.side, o.symbol) for o in state.pending}
+        state.pending = []
+        quotes, signals, leave = self._evening(db, feed, state, day, extra, history)
+        expiry = self.expiry(day).isoformat()
+        engine.decide(self.params, state, day, quotes, signals, lambda _day, _hold: expiry, leave)
+        new = {(o.action, o.side, o.symbol) for o in state.pending}
+
+        def words(orders: set[tuple[str, str, str]]) -> str:
+            return ", ".join(" ".join(o) for o in sorted(orders)) or "none"
+
+        history["notes"].append(
+            {
+                "date": day.isoformat(),
+                "title": "Trading rules improved: orders decided again before the open",
+                "detail": f"Cancelled: {words(old - new)}. New: {words(new - old)}.",
+            }
+        )
+
     def update(self, db: Session, now: dt.datetime) -> dict[str, Any]:
         """Process every session in the nightly feed that is not yet processed. The first run
         opens the account at the feed's last close and decides the first orders there."""
@@ -493,9 +556,22 @@ class FuturesService:
             and set(history.get("plays") or []) != keys
             and self._before_next_open(account.last_session, now)  # else the next close does it
         )
-        extra = self._lab_strengths(db, now) if days or changed else []
+        rules = self._fingerprint()
+        ours = feed.get("picked_by") == picked_by(self.cfg)  # else a new ranking is on its way
+        again = (
+            ours
+            and account is not None
+            and account.last_session == every[-1]
+            and history.get("rules") != rules
+            and self._before_next_open(account.last_session, now)
+        )
+        extra = self._lab_strengths(db, now) if days or changed or again else []
         if account is not None and changed:
             self._change_strategies(db, feed, state, history, extra, account.last_session)
+        if account is not None and again:
+            self._decide_again(db, feed, state, history, extra, account.last_session)
+        if ours and (days or again):
+            history["rules"] = rules
         processed: list[str] = []
         for day in days:
             today = feed["days"][day.isoformat()]
@@ -534,7 +610,7 @@ class FuturesService:
             feed["days"],
             self.cfg.exits.follow_sessions,
         )
-        if account is not None and (processed or changed or restated or followed):
+        if account is not None and (processed or changed or again or restated or followed):
             account.state_json = json.dumps(state.to_json())
             account.history_json = json.dumps(history)
             account.updated_at = now.astimezone(dt.UTC).replace(tzinfo=None) if now.tzinfo else now
@@ -634,6 +710,8 @@ class FuturesService:
         base["outlook"] = feed["outlook"]
         base["own_strategies"] = feed["own_strategies"]
         base["ranking_made_utc"] = feed["made_at_utc"]
+        base["inputs"] = feed.get("inputs")
+        base["ranks"] = {s: round(v, 3) for s, v in feed["days"][feed["day"]]["ranks"].items()}
         base["backtest"] = tests
         base["plays"] = [
             {
@@ -748,6 +826,8 @@ class FuturesService:
             "month_pct": _r(100 * month_now / cfg.capital),
             "month_left_to_target": round(max(0.0, cfg.target_per_month - month_now)),
             "margin_used": round(margin),
+            "leaning": round(sum((1 if p["side"] == LONG else -1) * p["value"] for p in positions)),
+            "if_every_stop": round(sum(p["loss_at_stop"] - p["pnl"] for p in positions)),
             "contract_value": sum(p["value"] for p in positions),
             "backup": round(value - margin),
             "cash_pct": _r(100 * (value - margin) / value) if value else None,
@@ -1039,7 +1119,10 @@ class FuturesService:
             "The 50 most traded names are always allowed; others only when their swings are moderate "
             "or high.",
             f"Down {c.risk.month_loss_limit:,.0f} INR in a month: everything closes until next month. "
-            f"Down {c.risk.total_loss_limit:,.0f} INR in total: trading stops until you decide.",
+            f"Down {c.risk.total_loss_limit:,.0f} INR in total: trading stops until you decide. Both are "
+            "checked at the close and act at the next open, so the final loss can be larger.",
+            "Each trade uses the nearest futures contract with enough days left, because that one is "
+            "the most traded. The estimated cost of trading each stock is part of the choice.",
             "Simulated, on NSE's own end-of-day futures prices. Orders fill at the opening price. "
             "During the day that fill, stops and profits are estimated from the share's price; the "
             "evening file sets the final figures.",
@@ -1132,7 +1215,8 @@ class FuturesService:
                 "MEDIUM",
                 "BACKTEST",
                 "Past falls were bigger than the total loss limit",
-                f"In past tests the account fell about {typical:.0f}% from a high at worst. Trading "
+                f"In past tests the account fell about {typical:.0f}% from a high at worst (average of the "
+                "repeated tests). Trading "
                 f"stops at a loss of {limit:.0f}%.",
                 "Expect the limit to be reached in some years, even if the strategy works.",
             )

@@ -154,7 +154,7 @@ def follow(
                 if track["contract"] in known and nearest in known:
                     track["scale"] *= known[track["contract"]][3] / known[nearest][3]
                 track["contract"] = nearest
-            o, _, _, c, _ = contracts[track["contract"]]
+            o, c = contracts[track["contract"]][0], contracts[track["contract"]][3]
             path.append([day, round(o * track["scale"], 4), round(c * track["scale"], 4)])
             changed = True
     return changed

@@ -25,6 +25,9 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 LONG, SHORT = "long", "short"
+EXPIRING = "contract about to expire"
+GONE = "no longer traded: settled at the last price"
+GONE_AFTER = 3  # sessions without a price before that happens
 
 
 @dataclass(frozen=True)
@@ -74,6 +77,7 @@ class Params:
     month_loss_limit: float
     total_loss_limit: float
     costs: Costs
+    margin_share: float = 1.25  # one trade's margin, in equal shares of the margin limit, at most
 
 
 @dataclass(frozen=True)
@@ -89,6 +93,8 @@ class Quote:
     margin_pct: float
     sector: str | None = None
     dividend: float = 0.0  # ex-dividend per share today (futures prices already allow for it)
+    traded: bool = True  # nobody traded it today: valued at the settlement price, nothing fills
+    slippage_bps: float | None = None  # cost of trading this contract; None = the usual one
 
 
 @dataclass(frozen=True)
@@ -132,6 +138,7 @@ class Position:
     dividends: float = 0.0
     contract: str = ""
     best: float = 0.0  # best close so far from the trade's side; 0 = none yet
+    missing: int = 0  # sessions in a row without any price
 
     @property
     def sign(self) -> int:
@@ -219,7 +226,7 @@ def lots_for(params: Params, price: float, lot: float, margin_pct: float) -> int
     value = price * lot
     wanted = params.notional_cap / params.max_positions
     lots = max(1, round(wanted / value))
-    share = 1.25 * params.margin_cap / params.max_positions  # rounding may exceed the equal share
+    share = params.margin_share * params.margin_cap / params.max_positions
     while lots > 0 and lots * value * margin_pct / 100.0 > share:
         lots -= 1
     return lots
@@ -310,24 +317,33 @@ def enter(
             sectors[quote.sector] = sectors.get(quote.sector, 0) + 1
 
 
+def _slippage(params: Params, quote: Quote) -> float:
+    bps = params.costs.slippage_bps if quote.slippage_bps is None else quote.slippage_bps
+    return bps / 10_000.0
+
+
 def _open(
     params: Params,
     state: State,
     order: Order,
     today: str,
     raw: float,
-    margin_pct: float,
+    quote: Quote,
     out: StepResult,
 ) -> None:
     """Fill an opening order at `raw` plus slippage."""
     if order.symbol in state.positions:
         return
     sign = 1 if order.side == LONG else -1
-    price = raw * (1 + sign * params.costs.slippage_bps / 10_000.0)
+    price = raw * (1 + sign * _slippage(params, quote))
     shares = order.lots * order.lot
-    margin = price * shares * margin_pct / 100.0
+    margin = price * shares * quote.margin_pct / 100.0
     if sum(p.margin for p in state.positions.values()) + margin > params.margin_cap:
         out.notes.append((f"{order.symbol}: order dropped", "not enough margin"))
+        return
+    held = sum(p.mark * p.shares for p in state.positions.values())
+    if held + price * shares > params.notional_cap:
+        out.notes.append((f"{order.symbol}: order dropped", "contracts would exceed the limit"))
         return
     charge = params.costs.entry(price * shares, order.lots, selling=order.side == SHORT)
     state.cash -= charge
@@ -390,7 +406,7 @@ def enter_at_close(
         quote = quotes.get(order.symbol)
         if quote is None:
             continue  # stays an order for the next open
-        _open(params, state, order, today, quote.close, quote.margin_pct, out)
+        _open(params, state, order, today, quote.close, quote, out)
         state.pending.remove(order)
         position = state.positions.get(order.symbol)
         if position is not None:  # valued at the close, so slippage shows at once
@@ -406,9 +422,10 @@ def trade_session(
     """Waiting orders fill at the open, stops and targets work on the day's range, and what is
     left is valued at the close (or at the latest price, while the session is still on)."""
     today = day.isoformat()
-    slip = params.costs.slippage_bps / 10_000.0
 
     def close(position: Position, raw: float, reason: str) -> None:
+        quote = quotes.get(position.symbol)
+        slip = params.costs.slippage_bps / 10_000.0 if quote is None else _slippage(params, quote)
         price = raw * (1 - position.sign * slip)
         charge = params.costs.leaving(price * position.shares, selling=position.side == LONG)
         state.cash += position.sign * (price - position.mark) * position.shares - charge
@@ -444,26 +461,36 @@ def trade_session(
         held, quote = state.positions.get(order.symbol), quotes.get(order.symbol)
         if held is None:
             continue
-        if quote is None:
+        if quote is None or not (quote.traded or order.reason == EXPIRING):
             waiting.append(order)
             continue
         close(held, quote.open, order.reason)
     for order in [o for o in state.pending if o.action == "open"]:
         quote = quotes.get(order.symbol)
-        if quote is not None:  # an entry without a price that day is dropped
-            _open(params, state, order, today, quote.open, quote.margin_pct, out)
-    state.pending = waiting
+        if quote is not None and quote.traded:  # nobody traded it that day: dropped
+            _open(params, state, order, today, quote.open, quote, out)
+    state.pending = [o for o in waiting if o.symbol in state.positions]
 
     # 2. Stops and targets on the day's range, then settlement at the close.
     for position in list(state.positions.values()):
         quote = quotes.get(position.symbol)
         if quote is None:
+            # A stock that left futures trading must not hold its place for ever.
+            position.missing += 1
+            if position.missing >= GONE_AFTER:
+                close(position, position.mark, GONE)
             continue
+        position.missing = 0
         if quote.dividend and position.entry_date != today:
             amount = position.sign * quote.dividend * position.shares
             state.cash += amount
             position.dividends += amount
         s = position.sign
+        if not quote.traded:
+            state.cash += s * (quote.close - position.mark) * position.shares
+            position.mark = quote.close
+            position.sessions += 1
+            continue
         worst, best = (quote.low, quote.high) if s > 0 else (quote.high, quote.low)
         if s * (quote.open - position.stop) <= 0:
             close(position, quote.open, "stop (gap)")
@@ -483,6 +510,49 @@ def trade_session(
         carry = s * quote.close * position.shares * params.costs.carry_pct_per_year / 100 / 252
         state.cash -= carry
         position.paid += carry
+
+
+def decide(
+    params: Params,
+    state: State,
+    day: dt.date,
+    quotes: Mapping[str, Quote],
+    signals: Sequence[Signal],
+    contract_for: Callable[[dt.date, int], str] | None = None,
+    leave: Mapping[str, str] | None = None,
+) -> None:
+    """Orders for the next open: what closes, then what takes the free places."""
+    blocked = state.stopped or state.halted_month == state.month
+
+    # 4. Orders for the next open.
+    leaving = {o.symbol for o in state.pending}
+    for position in state.positions.values():
+        if position.symbol in leaving:
+            continue
+        reason = "risk limit" if blocked else None
+        if reason is None and position.sessions >= position.max_hold:
+            reason = "time limit"
+        if reason is None and leave:
+            reason = leave.get(position.symbol)
+        if reason is not None:
+            leaving.add(position.symbol)
+            state.pending.append(
+                Order(
+                    position.symbol,
+                    "close",
+                    position.side,
+                    position.lots,
+                    0.0,
+                    0.0,
+                    None,
+                    0,
+                    position.strategy,
+                    reason,
+                    position.contract,
+                )
+            )
+    if not blocked:
+        enter(params, state, day, quotes, signals, contract_for)
 
 
 def step(
@@ -518,38 +588,7 @@ def step(
                 f"down {lost_month:,.0f} this month",
             )
         )
-    blocked = state.stopped or state.halted_month == state.month
-
-    # 4. Orders for the next open.
-    leaving = {o.symbol for o in state.pending}
-    for position in state.positions.values():
-        if position.symbol in leaving:
-            continue
-        reason = "risk limit" if blocked else None
-        if reason is None and position.sessions >= position.max_hold:
-            reason = "time limit"
-        if reason is None and leave:
-            reason = leave.get(position.symbol)
-        if reason is not None:
-            leaving.add(position.symbol)
-            state.pending.append(
-                Order(
-                    position.symbol,
-                    "close",
-                    position.side,
-                    position.lots,
-                    0.0,
-                    0.0,
-                    None,
-                    0,
-                    position.strategy,
-                    reason,
-                    position.contract,
-                )
-            )
-    if not blocked:
-        enter(params, state, day, quotes, signals, contract_for)
-
+    decide(params, state, day, quotes, signals, contract_for, leave)
     out.point = _point(state, today)
     return out
 

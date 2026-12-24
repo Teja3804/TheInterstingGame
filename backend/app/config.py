@@ -398,6 +398,26 @@ class FuturesExitsConfig(BaseModel):
     lab: FuturesExitLabConfig
 
 
+class FuturesVersionConfig(BaseModel):
+    """A frozen set of rules that keeps trading on paper next to the live ones."""
+
+    key: str
+    name: str
+    margin_share: float = Field(gt=0)
+    room_days: int = Field(ge=3)
+    swing_tilt: float = Field(ge=0, le=2)
+    cost_weight: float = Field(ge=0)
+    keep_rank: float = Field(gt=0, lt=1)
+    swap_lead: float = Field(ge=0, lt=1)
+    stop_atr: float = Field(gt=0)
+    max_hold: int = Field(ge=1, le=21)
+
+
+class FuturesRaceConfig(BaseModel):
+    start: dt.date  # the first orders are decided at this close
+    frozen: list[FuturesVersionConfig]
+
+
 class FuturesConfig(BaseModel):
     """The long/short futures plan (PAPER). See config/futures.yaml."""
 
@@ -411,6 +431,7 @@ class FuturesConfig(BaseModel):
     max_positions: int = Field(ge=1)
     max_per_side: int = Field(ge=1)
     max_per_sector: int = Field(ge=1)
+    margin_share: float = Field(default=1.25, gt=0)
     risk: FuturesRiskConfig
     costs: FuturesCostsConfig
     expiries: list[dt.date]
@@ -418,6 +439,7 @@ class FuturesConfig(BaseModel):
     plays: list[FuturesPlayConfig]
     lab: FuturesLabConfig
     exits: FuturesExitsConfig
+    race: FuturesRaceConfig
 
 
 class Settings(BaseModel):

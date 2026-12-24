@@ -13,6 +13,8 @@ target_per_month: 200000       # 4% of 50 lakh. A goal to measure against; sizes
 max_positions: 12              # as many as 75 lakh of contracts allows, usually 9 to 11
 max_per_side: 6                # at most 6 longs and 6 shorts, so a market fall hits only one side
 max_per_sector: 4
+margin_share: 1.5              # one trade may need 1.5 equal shares of the margin (1.88 lakh). At 1.25 many
+                               # good stocks were skipped (BACKTEST: about +0.3 points a month)
 
 risk:
   month_loss_limit: 200000     # lose this in a calendar month: close all, wait for the next month
@@ -258,7 +260,10 @@ plays:
     # A long is kept while it ranks in the best 35%, a short in the worst 35%. swap_lead: sold only
     # when a replacement ranks at least 20 points better. The exit debate may change these
     # (app/core/exits.py lists every setting); its approved change wins over this file.
-    params: {keep_rank: 0.65, swap_lead: 0.2}
+    # swing_tilt 0: picked by score alone; 1 preferred jumpy stocks, which only looked good while the
+    # test gave them positions they could not have had. cost_weight: the estimated cost of getting in
+    # and out is taken off the expected move.
+    params: {keep_rank: 0.65, swap_lead: 0.2, swing_tilt: 0, cost_weight: 1}
     stop_atr: 3.0
     target_r: null
     max_hold: 20
@@ -281,7 +286,7 @@ exits:
     max_rounds: 12             # it normally ends when the day's free requests do
     ideas_per_member: 2
     keep_requests: 1
-    prior_tests: 45            # exit rules tried by hand on 21 to 24 Dec 2026; they raise the bar
+    prior_tests: 52            # exit rules tried by hand on 21 to 24 Dec 2026; they raise the bar
     shaken_runs: 3
     alpha: 0.05
     max_extra_fall: 1.15
@@ -298,6 +303,22 @@ exits:
       stop_atr: {type: float, min: 1.5, max: 6}
       target_r: {type: float, min: 0, max: 5}
       max_hold: {type: int, min: 5, max: 21}
+
+# A race on future sessions only: frozen rules keep trading on paper next to the live ones, from the
+# same scores, prices and costs. Never change a frozen version; add a new one when the rules change.
+race:
+  start: 2026-12-24
+  frozen:
+    - key: v1
+      name: Version 1 (rules of 24 Dec 2026)
+      margin_share: 1.25
+      room_days: 19
+      swing_tilt: 1
+      cost_weight: 0
+      keep_rank: 0.65
+      swap_lead: 0.2
+      stop_atr: 3
+      max_hold: 20
 
 # The daily AI lab under this plan: free models propose long/short ideas from these families.
 lab:

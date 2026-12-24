@@ -30,6 +30,7 @@ from app.core import ranker
 from app.core.exit_review import study
 from app.core.futures import DayPoint, Fill, Params
 from app.core.futures_backtest import monthly_profit, run, summary
+from app.core.futures_contracts import Contracts
 from app.core.futures_strategies import Panels
 from app.core.riskdesk import trial_z
 from app.council.clients import Participant, Reply
@@ -41,6 +42,8 @@ from app.services.exit_review import EXITS_FILE, ExitPlan, exit_plan
 
 FOLDER = "exits"  # inside the research branch
 LEDGER = "ledger.json"
+ENGINE = "real contracts:"  # tests before 24 Dec 2026 sized every trade by today's contracts, so
+# those rules may be tried again; they still count as tries
 SAID = 320  # characters kept of each model's conclusion
 
 BRIEF = """\
@@ -85,8 +88,7 @@ class Bench:
     cfg: FuturesConfig
     params: Params
     panels: Panels
-    values: dict[str, float]
-    margins: dict[str, float]
+    contracts: Contracts
     start: dt.date
     runs: list[tuple[pd.DataFrame, pd.DataFrame]]  # signals and ranks, slightly shaken
 
@@ -97,11 +99,10 @@ class Bench:
                 self.params,
                 self.panels,
                 [(plan.play(entry), signals)],
-                self.values,
-                self.margins,
-                self.start,
+                start=self.start,
                 ranks=ranks,
                 exits={entry.key: plan.rule},
+                contracts=self.contracts,
             )
             for signals, ranks in self.runs
         ]
@@ -131,14 +132,14 @@ def load_bench(cfg: FuturesConfig, state: Path) -> Bench:
     scores = pd.read_parquet(state / f"scores_{ranker.VERSION}.parquet")
     scores.index = pd.DatetimeIndex(pd.to_datetime(scores.index))
     scores = scores.reindex(columns=data.close.columns)
-    values, margins = nse_model.contract_sizes(cfg, data, nse_model.futures_table(state))
+    contracts = nse_model.load_contracts(data, nse_model.futures_table(state))
     spread, rng, runs = scores.std(axis=1), np.random.default_rng(1), []
     for i in range(cfg.exits.lab.shaken_runs):
         noise = pd.DataFrame(rng.normal(0, 0.15, scores.shape), scores.index, scores.columns)
         shaken = scores if i == 0 else scores + noise.mul(spread, axis=0)
         runs.append(
             (
-                nse_model._dated(ranker.strengths(data, shaken, nse_model.TOP)),
+                nse_model._dated(nse_model.pick(cfg, data, shaken, contracts)),
                 nse_model._dated(ranker.ranks(shaken)),
             )
         )
@@ -146,8 +147,7 @@ def load_bench(cfg: FuturesConfig, state: Path) -> Bench:
         cfg,
         nse_model.account_params(cfg),
         nse_model.backtest_panels(data),
-        values,
-        margins,
+        contracts,
         pd.Timestamp(scores.index[0]).date(),
         runs,
     )
@@ -257,7 +257,7 @@ def validate(raw: Any, cfg: FuturesConfig, current: ExitPlan) -> dict[str, float
 def key_of(change: Mapping[str, float], current: ExitPlan) -> str:
     """The complete rule, so a repeat is recognised even after the current rule changed."""
     full = {k: float(v) for k, v in current.changed(change).values().items()}
-    return ",".join(f"{k}={v:g}" for k, v in sorted(full.items()))
+    return ENGINE + ",".join(f"{k}={v:g}" for k, v in sorted(full.items()))
 
 
 def words(change: Mapping[str, float]) -> str:
@@ -572,12 +572,13 @@ def run_day(
         return count
 
     lessons = ledger["lessons"][-6:]
+    same = [t for t in ledger["trials"] if t["key"].startswith(ENGINE)]
     labels = assign_labels([m.name for m in members], rng or random.Random())
     seated, notes = list(members), []
     said: dict[str, str] = {}  # each member's latest words
     transcript: list[dict[str, str]] = []
     turn = dry = 0
-    first = first_prompt(cfg, current, base, study, verdict, ledger["trials"], lessons)
+    first = first_prompt(cfg, current, base, study, verdict, same, lessons)
     # Until the requests run out (a last word is kept for everyone) or two rounds bring nothing.
     started, patience = time.monotonic(), 60 * lab.answer_minutes
     while (
@@ -595,7 +596,7 @@ def run_day(
         room = left() - len(said)
         asking = seated if room >= len(seated) else seated[: max(1, int(room))]
         tests = len(ledger["trials"]) + lab.prior_tests
-        fresh = untested(cfg, ledger["trials"])
+        fresh = untested(cfg, [t for t in ledger["trials"] if t["key"].startswith(ENGINE)])
         asked = {
             m.name: first
             if not said

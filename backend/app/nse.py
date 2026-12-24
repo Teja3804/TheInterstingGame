@@ -4,8 +4,9 @@
     python -m app.nse update --state ../nse-state --feed ../nse-model/futures-model.json
 
 `due` prints yes when a finished Indian session is not in the feed yet and NSE's evening files
-should be out. `update` fetches the missing sessions, scores them and writes the feed; it
-prints what it did and leaves everything as it was when the files are not published yet.
+should be out, or when the rules changed since the feed was made. `update` fetches the missing
+sessions, scores them and writes the feed; it prints what it did and leaves everything as it was
+when the files are not published yet.
 """
 
 from __future__ import annotations
@@ -14,6 +15,9 @@ import argparse
 import datetime as dt
 import logging
 from pathlib import Path
+from typing import Any
+
+import pandas as pd
 
 from app.config import get_settings
 from app.providers.nse import fetch_day
@@ -40,12 +44,18 @@ def last_published(now: dt.datetime) -> dt.date | None:
     return done[-1] if done else None
 
 
+def _made_by_our_rules(feed: dict[str, Any]) -> bool:
+    settings = get_settings()
+    assert settings.futures is not None
+    return feed.get("picked_by") == nse_model.picked_by(settings.futures)
+
+
 def due(feed_path: Path, now: dt.datetime) -> bool:
     last = last_published(now)
     if last is None:
         return False
     feed = nse_model.read_feed(feed_path)
-    return feed is None or dt.date.fromisoformat(feed["day"]) < last
+    return feed is None or not _made_by_our_rules(feed) or dt.date.fromisoformat(feed["day"]) < last
 
 
 def _vix() -> object:
@@ -74,7 +84,8 @@ def update(state: Path, feed_path: Path, now: dt.datetime) -> bool:
         have.append(day)
         print(f"{day}: {len(found.futures)} futures, {len(found.options)} option rows")
     feed = nse_model.read_feed(feed_path)
-    if feed is not None and dt.date.fromisoformat(feed["day"]) >= have[-1]:
+    current = feed is not None and dt.date.fromisoformat(feed["day"]) >= have[-1]
+    if feed is not None and current and _made_by_our_rules(feed):
         print("nothing new")
         return False
     vix = _vix()
@@ -84,9 +95,14 @@ def update(state: Path, feed_path: Path, now: dt.datetime) -> bool:
     data = nse_model.load(state)
     scores, rules = nse_model.update_scores(state, data)
     fut = nse_model.futures_table(state)
-    tests = nse_model.run_tests(settings.futures, data, scores, fut)
+    contracts = nse_model.load_contracts(data, fut)
+    tests = nse_model.run_tests(settings.futures, data, scores, contracts)
+    tables = {name: nse_model.read_table(state, name) for name in ("opt", "dlv", "part")}
+    tables |= {"fut": fut, "vix": pd.read_parquet(state / "vix.parquet")}
     stamp = now.astimezone(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-    new = nse_model.make_feed(settings.futures, fut, data, scores, rules, tests, stamp)
+    new = nse_model.make_feed(
+        settings.futures, fut, data, scores, rules, tests, contracts, tables, stamp
+    )
     nse_model.write_feed(feed_path, new)
     book = tests["book"]
     print(f"ranking for {new['day']}: BACKTEST {book['avg_month_pct']}% a month, {tests['shaken']}")

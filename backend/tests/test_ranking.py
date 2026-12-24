@@ -181,9 +181,12 @@ def test_both_layouts_of_the_contract_file() -> None:
 def test_a_ranking_is_due_only_after_the_evening_files(tmp_path: Path) -> None:
     feed = tmp_path / "feed.json"
     noon, night = (dt.datetime(2026, 12, 21, h, tzinfo=dt.UTC) for h in (11, 14))
-    nse_model.write_feed(feed, {"version": ranker.VERSION, "day": "2026-12-18"})
+    cfg = job.get_settings().futures
+    assert cfg is not None
+    ours = {"version": ranker.VERSION, "picked_by": nse_model.picked_by(cfg)}
+    nse_model.write_feed(feed, {**ours, "day": "2026-12-18"})
     assert not job.due(feed, noon) and job.due(feed, night)
-    nse_model.write_feed(feed, {"version": ranker.VERSION, "day": "2026-12-21"})
+    nse_model.write_feed(feed, {**ours, "day": "2026-12-21"})
     assert not job.due(feed, night)
     nse_model.write_feed(feed, {"version": "old", "day": "2026-12-21"})
     assert job.due(feed, night)  # a new model version ranks again
