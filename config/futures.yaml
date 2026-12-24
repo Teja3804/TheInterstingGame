@@ -46,6 +46,48 @@ expiries: [2026-12-29, 2027-01-25, 2027-02-23]
 # refresh them now and then. Contract sizes and prices come from NSE's file every evening.
 contracts:
   as_of: 2026-12-21
+  # The group each stock counts in for `max_per_sector`: Yahoo's sector where it gives one (read
+  # 24 Dec 2026), the same groups by hand for the 48 stocks it leaves empty. The account and the
+  # past test both use this list; companies that left futures earlier are not in it.
+  sectors:
+    Basic Materials:
+      [AMBUJACEM, APLAPOLLO, ASIANPAINT, GRASIM, HINDALCO, HINDZINC, JINDALSTEL, JSWSTEEL,
+       NATIONALUM, NMDC, PIDILITIND, PIIND, SAIL, SHREECEM, SOLARINDS, TATASTEEL,
+       ULTRACEMCO, UPL, VEDL]
+    Communication Services:
+      [BHARTIARTL, INDUSTOWER, NAUKRI]
+    Consumer Cyclical:
+      [AMBER, BAJAJ-AUTO, BOSCHLTD, CROMPTON, EICHERMOT, ETERNAL, HEROMOTOCO, HYUNDAI,
+       INDHOTEL, JUBLFOOD, KALYANKJIL, "M&M", MARUTI, MOTHERSON, NYKAA, PAGEIND, SONACOMS,
+       SWIGGY, TITAN, TMPV, TRENT, TVSMOTOR, UNOMINDA, VOLTAS]
+    Consumer Defensive:
+      [BRITANNIA, COLPAL, DABUR, DMART, GODFRYPHLP, GODREJCP, HINDUNILVR, ITC, MARICO,
+       NESTLEIND, PATANJALI, TATACONSUM, UNITDSPR, VBL]
+    Energy:
+      [ADANIENT, BPCL, COALINDIA, HINDPETRO, IOC, OIL, ONGC, PETRONET, RELIANCE]
+    Financial Services:
+      ["360ONE", ABCAPITAL, ANGELONE, AUBANK, AXISBANK, BAJAJFINSV, BAJFINANCE, BANDHANBNK,
+       BANKBARODA, BANKINDIA, BSE, CAMS, CANBK, CDSL, CHOLAFIN, FEDERALBNK, HDFCAMC,
+       HDFCBANK, HDFCLIFE, ICICIBANK, ICICIGI, IDFCFIRSTB, INDIANB, INDUSINDBK, IRFC,
+       JIOFIN, KFINTECH, KOTAKBANK, LICHSGFIN, LICI, LTF, MANAPPURAM, MCX, MFSL, MOTILALOFS,
+       MUTHOOTFIN, PAYTM, PFC, PNB, PNBHOUSING, POLICYBZR, RBLBANK, RECLTD, SBICARD,
+       SBILIFE, SBIN, SHRIRAMFIN, UNIONBANK, YESBANK]
+    Healthcare:
+      [ALKEM, APOLLOHOSP, AUROPHARMA, BIOCON, CIPLA, DIVISLAB, DRREDDY, FORTIS, GLENMARK,
+       LAURUSLABS, LUPIN, MANKIND, MAXHEALTH, SUNPHARMA, TORNTPHARM, ZYDUSLIFE]
+    Industrials:
+      [ABB, ADANIPORTS, ASHOKLEY, ASTRAL, BDL, BEL, BHARATFORG, BHEL, BLUESTARCO, CGPOWER,
+       COCHINSHIP, CONCOR, CUMMINSIND, DELHIVERY, GMRAIRPORT, "GVT&D", HAL, HAVELLS, INDIGO,
+       KEI, LT, MAZDOCK, NBCC, POLYCAB, POWERINDIA, RVNL, SIEMENS, SRF, SUPREMEIND, SUZLON,
+       TIINDIA]
+    Real Estate:
+      [DLF, GODREJPROP, LODHA, OBEROIRLTY, PHOENIXLTD, PRESTIGE]
+    Technology:
+      [COFORGE, DIXON, HCLTECH, INFY, KAYNES, KPITTECH, LTM, MPHASIS, OFSS, PERSISTENT,
+       PGEL, PREMIERENE, TATAELXSI, TCS, TECHM, WAAREEENER, WIPRO]
+    Utilities:
+      [ADANIENSOL, ADANIGREEN, ADANIPOWER, GAIL, JSWENERGY, NHPC, NTPC, POWERGRID,
+       TATAPOWER]
   margin_pct:
     360ONE.NS:      20.96
     ABB.NS:         19.95
@@ -275,6 +317,7 @@ exits:
   follow_sessions: 60          # keep following a sold stock this long (about 3 months)
   judge_after: 10              # an exit is judged this many sessions later
   no_difference_pct: 1.0       # a move smaller than this either way made no real difference
+  no_difference_share: 0.25    # nor did one smaller than this share of the stock's usual move over that time
   enough_exits: 30             # no overall verdict from the account's own exits before this many
   live_stocks: 25              # the latest exits also get live prices
   recent_from: 2024-01-01      # shown separately in the study of past exits

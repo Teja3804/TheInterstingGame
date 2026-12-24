@@ -97,12 +97,18 @@ class Contracts:
         k = self.pick(i, j, None)
         return "" if k is None else dt.date.fromordinal(int(self.expiry[i, j, k])).isoformat()
 
+    def settled(self, i: int, j: int, wanted: int) -> float:
+        """The day's last price of one contract, NaN when there is none."""
+        k = self.pick(i, j, wanted)
+        return float("nan") if k is None else float(self.price[i, j, k, 3])
+
     def quote(self, i: int, j: int, held: int | None) -> Quote | None:
         """The day's prices of the contract held, or of the one a new trade would use."""
         k = self.pick(i, j, held)
         if k is None:
             return None
         o, h, low, c = (float(v) for v in self.price[i, j, k])
+        known = max(i - 1, 0)  # sizes of cost and margin at the open: only what was known then
         lot = float(self.lot[i, j, k])
         if not (np.isfinite(o + h + low + c) and c > 0 and lot > 0):
             return None
@@ -113,9 +119,9 @@ class Contracts:
             c,
             float(self.atr_pct[i, j]) * c,
             lot,
-            float(self.margin_pct[i, j]),
+            float(self.margin_pct[known, j]),
             traded=bool(self.traded[i, j, k]),
-            slippage_bps=self.slippage_bps(i, j, k, c * lot),
+            slippage_bps=self.slippage_bps(i, j, k, o * lot),
         )
 
     def usual_costs(self, value: float) -> pd.DataFrame:
@@ -128,7 +134,8 @@ class Contracts:
 
     def slippage_bps(self, i: int, j: int, k: int, value: float) -> float:
         """Half the usual spread plus the price impact of the order: the stock's daily swing times
-        the square root of the order's share of a day's trading."""
+        the square root of the order's share of a day's trading. Both as known the evening before."""
+        i = max(i - 1, 0)
         daily = max(float(self.turnover[i, j, k]), 1e5)
         swing = float(self.volatility[i, j])
         if not np.isfinite(swing):

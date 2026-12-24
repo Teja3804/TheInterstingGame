@@ -110,7 +110,13 @@ class Bench:
     def study(self, plan: ExitPlan) -> dict[str, Any]:
         """The nightly job's study of past exits, when its file does not hold one yet."""
         recent = self.cfg.exits.recent_from.isoformat()
-        return study([fills for _, fills in self.replay(plan)], self.panels.close, recent)
+        return study(
+            [fills for _, fills in self.replay(plan)],
+            self.panels.open,
+            self.panels.close,
+            self.contracts,
+            recent,
+        )
 
     def test(self, plan: ExitPlan) -> dict[str, Any]:
         months, parts = [], []
@@ -146,7 +152,7 @@ def load_bench(cfg: FuturesConfig, state: Path) -> Bench:
     return Bench(
         cfg,
         nse_model.account_params(cfg),
-        nse_model.backtest_panels(data),
+        nse_model.backtest_panels(data, cfg.contracts.sector_of()),
         contracts,
         pd.Timestamp(scores.index[0]).date(),
         runs,
@@ -280,6 +286,14 @@ def _table(study: Mapping[str, Any]) -> str:
         f"- {g['group']} ({g['exits']}): "
         + " ".join(f"{m['mean']:+.2f}({m['t']:+.1f})" for m in g["moves"] if m["mean"] is not None)
         for g in study["after"]
+    ]
+    lines.append(
+        "While the trade was held, average percent from the entry: at best / at worst / at the exit:"
+    )
+    lines += [
+        f"- {g['group']}: {g['best']:+.2f} / {g['worst']:+.2f} / {g['made']:+.2f}"
+        for g in study["after"]
+        if None not in (g.get("best"), g.get("worst"), g.get("made"))
     ]
     lines.append("The replacement's move minus the sold stock's, after 5, 10 and 20 sessions:")
     lines += [

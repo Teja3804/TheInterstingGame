@@ -25,11 +25,13 @@ from app.core.exit_review import (
 )
 from app.core.exits import ExitRule, leaving, offers_from, resting
 from app.core.futures import LONG, SHORT, Fill, Play, Position, Signal
+from app.core.futures_contracts import Contracts
+from app.core.futures_contracts import build as build_contracts
 from app.core.futures_strategies import Panels
 from app.council.clients import Reply
 from app.lab import exit_lab
 from app.services import nse_model
-from app.services.exit_review import exit_plan, follow
+from app.services.exit_review import Followed, exit_plan, follow, verdict
 from tests.test_futures import FuturesService, account, make_feed, panels, plan
 from tests.test_lab import FakeMember
 
@@ -187,26 +189,96 @@ def test_the_verdict_waits_for_enough_exits() -> None:
     assert mean == 2 and t == pytest.approx(3.4641, abs=1e-3)  # three groups, not six numbers
 
 
-def test_the_study_measures_from_the_exit_price() -> None:
-    days = [dt.date(2026, 1, 1) + dt.timedelta(days=n) for n in range(80)]
-    up = [100.0 + n for n in range(80)]
-    close = pd.DataFrame({"A": up, "B": [100.0] * 80}, index=days)
+DAYS = [dt.date(2026, 1, 1) + dt.timedelta(days=n) for n in range(80)]
+
+
+def real(prices: dict[str, list[float]]) -> Contracts:
+    """One far contract per stock at the given real prices."""
+    end = pd.Timestamp("2026-06-30")
+    rows = [
+        {"sym": s, "exp": end, "d": pd.Timestamp(d), "i": 0, "n": 100, "oi": 1, "u": c, "lot": 10}
+        | dict.fromkeys("ohlcs", c)
+        | {"val": 100 * 10 * c / 1e5}
+        for s, values in prices.items()
+        for d, c in zip(DAYS, values, strict=True)
+    ]
+    flat = pd.DataFrame(1.0, pd.DatetimeIndex(DAYS), list(prices))
+    return build_contracts(pd.DataFrame(rows), DAYS, list(prices), flat, 0.02 * flat, 0.02 * flat)
+
+
+def studied(actual: dict[str, list[float]], scale: dict[str, float], stop: bool = False) -> Any:
+    """40 trades in A, each replaced by one in B. The long series has its own scale per stock."""
+    series = pd.DataFrame({s: [scale[s] * v for v in p] for s, p in actual.items()}, index=DAYS)
     runs = []
     for shift in range(40):
-        a, b = days[shift].isoformat(), days[shift + 5].isoformat()
-        price = close["A"].iloc[shift + 5]
-        runs.append(
-            [
-                Fill(**fill(a, "A", "open", 100)),
-                Fill(**fill(b, "A", "close", price, 5)),
-                Fill(**fill(b, "B", "open", 100)),
-            ]
-        )
-    out = study(runs, close, "2026-01-20")
+        a, b, c = (DAYS[shift + n].isoformat() for n in (0, 5, 6))
+        old = [
+            fill(a, "A", "open", actual["A"][shift]),
+            fill(b, "A", "close", actual["A"][shift + 5], 5),
+        ]
+        if stop:
+            old[1]["reason"] = "stop"
+        new = fill(c if stop else b, "B", "open", actual["B"][shift + (6 if stop else 5)])
+        runs.append([Fill(**{**f, "contract": "2026-06-30"}) for f in (*old, new)])
+    return study(runs, series, series, real(actual), "2026-01-20")
+
+
+def test_the_study_measures_from_the_exit_price() -> None:
+    rising = {"A": [100.0 + n for n in range(80)], "B": [100.0] * 80}
+    out = studied(rising, {"A": 1, "B": 1})
     every, swap = out["after"][0], out["swaps"][0]
-    known = [100 * h / (105 + s) for s in range(40) for h in [10]]
+    known = [100 * 10 / (105 + s) for s in range(40)]
     assert every["moves"][3]["mean"] == pytest.approx(sum(known) / 40, abs=0.01)
     assert swap["moves"][1]["new"] == 0 and swap["moves"][1]["better"] == 0
+    assert out["runs"] == 40 and out["exits"] == 1  # trades of one run, averages of all
+
+
+def test_the_study_does_not_mix_real_prices_with_the_long_series() -> None:
+    """A price that never moves gives zero, whatever scale the long series has."""
+    flat = {"A": [800.0] * 80, "B": [25.0] * 80}
+    out = studied(flat, {"A": 0.01, "B": 40.0})
+    assert all(m["mean"] == 0 for g in out["after"] for m in g["moves"])
+    assert all(m["old"] == m["new"] == 0 for g in out["swaps"] for m in g["moves"])
+
+
+def test_stops_are_in_the_swap_study_and_unknown_days_are_not_losses() -> None:
+    better = {"A": [100.0] * 80, "B": [100.0 + n for n in range(80)]}
+    out = studied(better, {"A": 3, "B": 5}, stop=True)
+    group = {g["group"]: g for g in out["swaps"]}["stop reached"]
+    assert group["moves"][0]["better"] == 1
+    # The last swaps have no price 60 days on: they must not count as swaps that did worse.
+    series = pd.DataFrame(better, index=DAYS)
+    late = [
+        Fill(**{**f, "contract": "2026-06-30"})
+        for n in range(34, 70)
+        for f in (
+            fill(DAYS[n].isoformat(), f"A{n}", "open", 100),
+            fill(DAYS[n + 5].isoformat(), f"A{n}", "close", 100, 5),
+            fill(DAYS[n + 5].isoformat(), f"B{n}", "open", better["B"][n + 5]),
+        )
+    ]
+    names = {f"{x}{n}": better[x] for n in range(34, 70) for x in "AB"}
+    wide = pd.concat({k: series[k[0]] for k in names}, axis=1)
+    moves = study([late], wide, wide, real(names), "2026-01-20")["swaps"][0]["moves"]
+    assert [m["better"] for m in moves] == [1, 1, 1]
+
+
+def test_a_jumpy_stock_needs_a_bigger_move_and_a_better_replacement_counts() -> None:
+    trades, after = [], {}
+    for n in range(12):
+        day = (dt.date(2026, 1, 5) + dt.timedelta(days=7 * n)).isoformat()
+        t = trade(f"S{n}", "2026-01-01", day, 1)
+        trades.append(t)
+        path = [[day, 100, 100], *([f"{day}x{k}", 102 + n % 3, 102 + n % 3] for k in range(10))]
+        after[t.key] = {"path": path, "swing_pct": 1.0 if n < 6 else 6.0}
+    view = Followed(trades, after, {}, None)
+    assert view.band(trades[0], 10, 1.0, 0.25) == 1.0
+    assert view.band(trades[-1], 10, 1.0, 0.25) == pytest.approx(4.74, abs=0.01)
+    seen = verdict(view, 10, 1.0, 5, 0.25)
+    assert seen["state"] == "too early"
+    assert (seen["too_early"], seen["no_difference"]) == (6, 6)
+    covered = verdict(view, 10, 1.0, 5, 0.25, {t.key: 50.0 for t in trades})
+    assert covered["state"] == "worth it" and covered["swaps_ahead"] == 600
 
 
 # -- the account and its page ------------------------------------------------------------------

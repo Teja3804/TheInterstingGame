@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 
 from app.core.futures import LONG, Fill
+from app.core.futures_contracts import Contracts
 
 SAME_SIDE_FIRST_DAYS = 7  # a place left empty longer than this was not replaced
 STOPPED = "stop"  # reasons starting with this close during the day, after the open
@@ -177,12 +178,33 @@ HORIZONS = (1, 3, 5, 10, 15, 20)
 SWAP_HORIZONS = (5, 10, 20)
 
 
-def study(runs: Sequence[Sequence[Fill]], close: pd.DataFrame, recent: str) -> dict[str, Any]:
-    """What stocks did after the exits of the backtest, and how their replacements did. `runs`
-    are repeats of the test with slightly shaken scores; `recent` starts the recent period."""
-    prices = close.to_numpy(dtype=float)
+def study(
+    runs: Sequence[Sequence[Fill]],
+    opens: pd.DataFrame,
+    close: pd.DataFrame,
+    contracts: Contracts,
+    recent: str,
+) -> dict[str, Any]:
+    """What stocks did after the exits of the backtest, and how their replacements did. The first
+    of `runs` is the test itself, the others repeat it with slightly shaken scores; `recent` starts
+    the recent period. Counts are those of the first run, averages use all of them.
+
+    Trades are in the prices of one real contract, while `opens` and `close` follow each stock
+    across contracts and splits on a scale of its own. Every price is put on that scale through
+    the contract's close of the same day before the two are compared."""
+    prices, starts = close.to_numpy(dtype=float), opens.to_numpy(dtype=float)
     row = {str(d): i for i, d in enumerate(close.index)}
     column = {str(s): j for j, s in enumerate(close.columns)}
+    place = {str(d): i for i, d in enumerate(contracts.days)}
+    names = {s: j for j, s in enumerate(contracts.symbols)}
+
+    def level(t: Trade, price: float, day: str) -> float:
+        """A price of the trade's contract on `day`, on the scale of the long series."""
+        if not t.contract or t.symbol not in names:
+            return math.nan
+        wanted = dt.date.fromisoformat(t.contract).toordinal()
+        known = contracts.settled(place[day], names[t.symbol], wanted)
+        return price / known * float(prices[row[day], column[t.symbol]]) if known > 0 else math.nan
 
     def move(t: Trade, start: float, day: str, ahead: int) -> float:
         i = row[day] + ahead
@@ -192,25 +214,43 @@ def study(runs: Sequence[Sequence[Fill]], close: pd.DataFrame, recent: str) -> d
 
     after: list[dict[Any, Any]] = []
     swaps: list[dict[str, Any]] = []
-    for fills in runs:
+    for number, fills in enumerate(runs):
         trades = trades_from(vars(f) for f in fills)
         by_key = {t.key: t for t in trades}
+        path = {(f.symbol, f.date): f for f in fills if f.best_pct is not None}
         for t in trades:
             if t.closed is None or t.exit is None or t.closed not in row:
                 continue
+            start, way = level(t, t.exit, t.closed), path.get((t.symbol, t.closed))
             after.append(
-                {"reason": kind(t.reason), "won": (t.pnl or 0) > 0, "date": t.closed}
-                | {h: move(t, t.exit, t.closed, h) for h in HORIZONS}
+                {"reason": kind(t.reason), "won": (t.pnl or 0) > 0, "date": t.closed, "run": number}
+                | {h: move(t, start, t.closed, h) for h in HORIZONS}
+                | {k: getattr(way, f"{k}_pct", None) for k in ("best", "worst", "made")}
             )
         for new_key, old_key in replacements(trades).items():
             new, old = by_key[new_key], by_key[old_key]
-            if old.exit is None or old.closed is None or old.closed != new.opened:
+            if old.exit is None or old.closed is None:
                 continue
-            entry: dict[str, Any] = {"reason": kind(old.reason), "date": new.opened}
+            # Both from the moment of the swap; a stop is replaced a day or more later.
+            sold = (
+                level(old, old.exit, old.closed)
+                if old.closed == new.opened
+                else float(starts[row[new.opened], column[old.symbol]])
+            )
+            bought = level(new, new.entry, new.opened)
+            entry: dict[str, Any] = {
+                "reason": kind(old.reason),
+                "date": new.opened,
+                "run": number,
+            }
             for h in SWAP_HORIZONS:
-                entry[f"old{h}"] = move(old, old.exit, new.opened, h)
-                entry[f"new{h}"] = move(new, new.entry, new.opened, h)
+                entry[f"old{h}"] = move(old, sold, new.opened, h)
+                entry[f"new{h}"] = move(new, bought, new.opened, h)
             swaps.append(entry)
+
+    def count(frame: pd.DataFrame) -> int:
+        return int((frame["run"] == 0).sum())
+
     n = max(1, len(runs))
     a, s = pd.DataFrame(after), pd.DataFrame(swaps)
     if a.empty:
@@ -222,9 +262,15 @@ def study(runs: Sequence[Sequence[Fill]], close: pd.DataFrame, recent: str) -> d
         "from": str(a["date"].min()),
         "to": str(a["date"].max()),
         "runs": n,
-        "exits": round(len(a) / n),
+        "exits": count(a),
         "after": [
-            {"group": name, "exits": round(len(g) / n), "moves": [_cell(g, h) for h in HORIZONS]}
+            {
+                "group": name,
+                "exits": count(g),
+                "moves": [_cell(g, h) for h in HORIZONS],
+                # While it was held: at best, at worst, and what was left at the exit.
+                **{k: _round(pd.to_numeric(g[k]).mean()) for k in ("best", "worst", "made")},
+            }
             for name, g in groups
             if len(g) >= 30
         ],
@@ -238,7 +284,7 @@ def study(runs: Sequence[Sequence[Fill]], close: pd.DataFrame, recent: str) -> d
         out["swaps"] = [
             {
                 "group": name,
-                "swaps": round(len(g) / n),
+                "swaps": count(g),
                 "moves": [
                     _cell(g.assign(x=g[f"new{h}"] - g[f"old{h}"]), "x")
                     | {
@@ -246,7 +292,9 @@ def study(runs: Sequence[Sequence[Fill]], close: pd.DataFrame, recent: str) -> d
                         "new": _round(g[f"new{h}"].mean()),
                         "better": _round(float((g[f"new{h}"] > g[f"old{h}"]).mean()), 3),
                     }
-                    for h in SWAP_HORIZONS
+                    for h, g in (
+                        (h, g.dropna(subset=[f"new{h}", f"old{h}"])) for h in SWAP_HORIZONS
+                    )
                 ],
             }
             for name, g in kinds

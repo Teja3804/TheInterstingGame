@@ -4,6 +4,7 @@ change old trades."""
 from __future__ import annotations
 
 import datetime as dt
+from dataclasses import replace
 from typing import Any
 
 import numpy as np
@@ -75,6 +76,22 @@ def test_a_new_trade_takes_the_nearest_contract_and_a_held_one_stays() -> None:
     assert book.pick(near, 0, dt.date(2023, 12, 28).toordinal()) is None
     idle = book.quote(far, 0, dt.date(2024, 3, 28).toordinal())
     assert idle is not None and not idle.traded
+
+
+def test_costs_and_margin_at_the_open_know_nothing_of_that_day() -> None:
+    fut = table()
+    calm = contracts(fut)
+    today = pd.Timestamp(DAYS[30])
+    wild = fut.copy()
+    wild.loc[wild["d"] == today, ["n", "val"]] *= 50
+    swing = pd.DataFrame(0.02, pd.DatetimeIndex(DAYS), NAMES)
+    swing.loc[today:] = 0.2
+    flat = pd.DataFrame(1.0, pd.DatetimeIndex(DAYS), NAMES)
+    jumpy = build(wild, DAYS, NAMES, flat, 0.02 * flat, swing)
+    a, b, later = calm.quote(30, 0, None), jumpy.quote(30, 0, None), jumpy.quote(31, 0, None)
+    assert a is not None and b is not None and later is not None
+    assert a.slippage_bps == pytest.approx(b.slippage_bps) and a.margin_pct == b.margin_pct
+    assert later.margin_pct > b.margin_pct
 
 
 def params(**k: Any) -> Params:
@@ -154,3 +171,53 @@ def test_the_contract_limit_holds_at_the_open_and_costs_are_per_contract() -> No
     out = session(state, 0, {"A": quote(slippage_bps=20), "B": quote()}, p)
     assert [f.symbol for f in out.fills] == ["A"] and out.fills[0].price == pytest.approx(100.2)
     assert ("B: order dropped", "contracts would exceed the limit") in out.notes
+
+
+def test_the_contract_limit_counts_what_held_contracts_are_worth_at_the_open() -> None:
+    p = params(notional_cap=10_500)
+    state = futures.new_state(p)
+    state.pending = [order("A")]
+    session(state, 0, {"A": quote()}, p)
+    state.pending = [order("B")]  # 5,000 held + 5,000 new fits, but A opens 20% higher
+    out = session(state, 1, {"A": quote(120), "B": quote()}, p)
+    assert not out.fills and ("B: order dropped", "contracts would exceed the limit") in out.notes
+
+
+def test_a_contract_nobody_trades_waits_and_is_settled_on_its_last_day() -> None:
+    p, state = params(), futures.new_state(params())
+    first = order()
+    first.contract = DAYS[4].isoformat()
+    state.pending = [first]
+    session(state, 0, {"A": quote()}, p)
+    gone = {"A": futures.EXPIRING}
+    futures.step(p, state, DAYS[2], {"A": quote()}, [], leave=gone)
+    assert not session(state, 3, {"A": quote(90, traded=False)}, p).fills  # no trade, no exit
+    fill = session(state, 4, {"A": quote(88, traded=False)}, p).fills[0]
+    assert fill.price == 88 and fill.reason == futures.EXPIRING  # the exchange settles: no slippage
+    # Without any price on the last day it ends at the last known one, not three sessions later.
+    state = futures.new_state(p)
+    state.pending = [replace(first)]
+    session(state, 0, {"A": quote()}, p)
+    assert session(state, 4, {}, p).fills[0].reason == futures.ENDED
+
+
+def test_a_closed_trade_says_how_far_it_went_both_ways() -> None:
+    p, state = params(), futures.new_state(params())
+    state.pending = [order()]
+    session(state, 0, {"A": Quote(100, 104, 97, 103, 2.0, 50, 20, slippage_bps=0)}, p)
+    futures.step(p, state, DAYS[1], {"A": quote(108, slippage_bps=0)}, [], leave={"A": "x"})
+    fill = session(state, 2, {"A": quote(106, slippage_bps=0)}, p).fills[0]
+    assert (fill.best_pct, fill.worst_pct, fill.made_pct) == (8, -3, 6)
+
+
+def test_the_sector_limit_holds_in_the_test_too() -> None:
+    fut = table()
+    near = fut[fut["i"] == 0].pivot(index="d", columns="sym", values="c")
+    near.index = pd.Index(DAYS)
+    strength = pd.DataFrame(0.02, near.index, NAMES)
+    play = Play("p", "p", 9.0, None, 9)
+    for sectors, most in (({}, 3), (dict.fromkeys(NAMES, "bank"), 2)):
+        panels = Panels(near, near, near, near, near, 0.02 * near, near["S0"], sectors)
+        limits = params(max_per_sector=2)
+        points, _ = run(limits, panels, [(play, strength)], contracts=contracts(fut))
+        assert max(p.longs for p in points) == most

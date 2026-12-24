@@ -28,6 +28,7 @@ LONG, SHORT = "long", "short"
 EXPIRING = "contract about to expire"
 GONE = "no longer traded: settled at the last price"
 GONE_AFTER = 3  # sessions without a price before that happens
+ENDED = "contract ended: settled at the last price"
 
 
 @dataclass(frozen=True)
@@ -139,6 +140,20 @@ class Position:
     contract: str = ""
     best: float = 0.0  # best close so far from the trade's side; 0 = none yet
     missing: int = 0  # sessions in a row without any price
+    high: float = 0.0  # best and worst price of the day ranges so far, from the trade's side
+    low: float = 0.0  # 0 = none yet
+
+    def reach(self, price: float) -> None:
+        """Remember how far the price went for and against the trade."""
+        s = self.sign
+        if self.high == 0 or s * (price - self.high) > 0:
+            self.high = price
+        if self.low == 0 or s * (price - self.low) < 0:
+            self.low = price
+
+    def pct(self, price: float) -> float:
+        """A price as percent gained since the entry."""
+        return round(100 * self.sign * (price / self.entry_price - 1), 2) + 0.0  # never -0.0
 
     @property
     def sign(self) -> int:
@@ -175,6 +190,10 @@ class Fill:
     reason: str
     contract: str = ""
     r_multiple: float | None = None
+    # On closing fills, percent from the entry price: at best, at worst, and what was taken.
+    best_pct: float | None = None
+    worst_pct: float | None = None
+    made_pct: float | None = None
 
 
 @dataclass
@@ -329,9 +348,11 @@ def _open(
     today: str,
     raw: float,
     quote: Quote,
+    worth: Mapping[str, float],
     out: StepResult,
 ) -> None:
-    """Fill an opening order at `raw` plus slippage."""
+    """Fill an opening order at `raw` plus slippage. `worth` holds the prices of the same moment,
+    so the limit on all contracts counts what they are worth then, not at the last close."""
     if order.symbol in state.positions:
         return
     sign = 1 if order.side == LONG else -1
@@ -341,7 +362,7 @@ def _open(
     if sum(p.margin for p in state.positions.values()) + margin > params.margin_cap:
         out.notes.append((f"{order.symbol}: order dropped", "not enough margin"))
         return
-    held = sum(p.mark * p.shares for p in state.positions.values())
+    held = sum(worth.get(p.symbol, p.mark) * p.shares for p in state.positions.values())
     if held + price * shares > params.notional_cap:
         out.notes.append((f"{order.symbol}: order dropped", "contracts would exceed the limit"))
         return
@@ -402,11 +423,12 @@ def enter_at_close(
     order could not get that price: the decision is made after the close."""
     out = StepResult()
     today = day.isoformat()
+    closes = {s: q.close for s, q in quotes.items()}
     for order in [o for o in state.pending if o.action == "open"]:
         quote = quotes.get(order.symbol)
         if quote is None:
             continue  # stays an order for the next open
-        _open(params, state, order, today, quote.close, quote, out)
+        _open(params, state, order, today, quote.close, quote, closes, out)
         state.pending.remove(order)
         position = state.positions.get(order.symbol)
         if position is not None:  # valued at the close, so slippage shows at once
@@ -423,9 +445,12 @@ def trade_session(
     left is valued at the close (or at the latest price, while the session is still on)."""
     today = day.isoformat()
 
-    def close(position: Position, raw: float, reason: str) -> None:
+    def close(position: Position, raw: float, reason: str, settled: bool = False) -> None:
+        """`settled`: the exchange ends the contract at its own price, so nobody has to trade."""
         quote = quotes.get(position.symbol)
         slip = params.costs.slippage_bps / 10_000.0 if quote is None else _slippage(params, quote)
+        if settled:
+            slip = 0.0
         price = raw * (1 - position.sign * slip)
         charge = params.costs.leaving(price * position.shares, selling=position.side == LONG)
         state.cash += position.sign * (price - position.mark) * position.shares - charge
@@ -433,6 +458,8 @@ def trade_session(
         gross = position.sign * (price - position.entry_price) * position.shares
         pnl = gross + position.dividends - position.paid
         risk = abs(position.entry_price - position.stop) * position.shares
+        position.reach(position.entry_price)
+        position.reach(price)
         out.fills.append(
             Fill(
                 today,
@@ -448,6 +475,9 @@ def trade_session(
                 reason,
                 position.contract,
                 pnl / risk if risk > 0 else None,
+                position.pct(position.high),
+                position.pct(position.low),
+                position.pct(price),
             )
         )
         del state.positions[position.symbol]
@@ -456,19 +486,25 @@ def trade_session(
         state.month, state.month_start = today[:7], state.cash
 
     # 1. Orders decided at the previous close fill at this open: closes first.
+    def last_day(position: Position) -> bool:
+        return bool(position.contract) and today >= position.contract
+
     waiting: list[Order] = []
     for order in [o for o in state.pending if o.action == "close"]:
         held, quote = state.positions.get(order.symbol), quotes.get(order.symbol)
         if held is None:
             continue
-        if quote is None or not (quote.traded or order.reason == EXPIRING):
+        if quote is not None and not quote.traded and last_day(held):
+            close(held, quote.close, order.reason, settled=True)
+        elif quote is None or not quote.traded:
             waiting.append(order)
-            continue
-        close(held, quote.open, order.reason)
+        else:
+            close(held, quote.open, order.reason)
+    opens = {s: q.open for s, q in quotes.items()}
     for order in [o for o in state.pending if o.action == "open"]:
         quote = quotes.get(order.symbol)
         if quote is not None and quote.traded:  # nobody traded it that day: dropped
-            _open(params, state, order, today, quote.open, quote, out)
+            _open(params, state, order, today, quote.open, quote, opens, out)
     state.pending = [o for o in waiting if o.symbol in state.positions]
 
     # 2. Stops and targets on the day's range, then settlement at the close.
@@ -477,7 +513,9 @@ def trade_session(
         if quote is None:
             # A stock that left futures trading must not hold its place for ever.
             position.missing += 1
-            if position.missing >= GONE_AFTER:
+            if last_day(position):
+                close(position, position.mark, ENDED, settled=True)
+            elif position.missing >= GONE_AFTER:
                 close(position, position.mark, GONE)
             continue
         position.missing = 0
@@ -487,6 +525,9 @@ def trade_session(
             position.dividends += amount
         s = position.sign
         if not quote.traded:
+            if last_day(position):
+                close(position, quote.close, ENDED, settled=True)
+                continue
             state.cash += s * (quote.close - position.mark) * position.shares
             position.mark = quote.close
             position.sessions += 1
@@ -502,6 +543,8 @@ def trade_session(
             through = s * (quote.open - position.target) >= 0
             close(position, quote.open if through else position.target, "target")
             continue
+        position.reach(quote.high)
+        position.reach(quote.low)
         state.cash += s * (quote.close - position.mark) * position.shares
         position.mark = quote.close
         position.sessions += 1
@@ -624,7 +667,7 @@ def held_tonight(state: State, quotes: Mapping[str, Quote]) -> dict[str, Positio
 def split(position: Position, factor: float) -> None:
     """A split or bonus before the open: the price is multiplied by `factor`, shares divided."""
     position.shares /= factor
-    for name in ("entry_price", "stop", "mark", "best"):
+    for name in ("entry_price", "stop", "mark", "best", "high", "low"):
         setattr(position, name, getattr(position, name) * factor)
     if position.target is not None:
         position.target *= factor
