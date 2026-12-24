@@ -334,6 +334,46 @@ class FuturesService:
         db.commit()
         return {"entered": [f"{f.side} {f.symbol} at {f.price:.2f}" for f in result.fills]}
 
+    def _restate_charges(self, state: engine.State, history: dict[str, Any]) -> bool:
+        """When the owner changes the flat charges, every past trade is charged at the new rates
+        too, so profits, history and the charges table agree. Runs once per change."""
+        costs = self.params.costs
+        rule = None if costs.first_lot is None else [costs.first_lot, costs.extra_lot]
+        if rule is None or history.get("charges") == rule:
+            return False
+        saved: dict[str, float] = {}  # per day: old charge minus new
+        entry: dict[str, tuple[float, float]] = {}  # stock: old and new charge of its open trade
+        for f in history["fills"]:
+            old = float(f["charges"])
+            if f["action"] == "open":
+                new = costs.entry(f["price"] * f["shares"], f["lots"], f["side"] == SHORT)
+                entry[f["symbol"]] = (old, new)
+            else:
+                new = 0.0
+                before, after = entry.pop(f["symbol"], (0.0, 0.0))
+                f["pnl"] += before + old - after
+            f["charges"] = new
+            saved[f["date"]] = saved.get(f["date"], 0.0) + old - new
+        for symbol, (old, new) in entry.items():
+            if symbol in state.positions:
+                state.positions[symbol].paid += new - old
+        for d in history["days"]:
+            d["equity"] += sum(v for day, v in saved.items() if day <= d["date"])
+        total = sum(saved.values())
+        state.cash += total
+        state.month_start += sum(v for day, v in saved.items() if day[:7] < state.month)
+        history["charges"] = rule
+        if history["fills"]:
+            history["notes"].append(
+                {
+                    "date": history["days"][-1]["date"],
+                    "title": f"Charges changed to {rule[0]:g} INR for the first lot and "
+                    f"{rule[1]:g} for each further one, on entry only",
+                    "detail": f"Past trades were charged again at these rates: {total:+,.0f} INR.",
+                }
+            )
+        return True
+
     def _backdating_effect(
         self, history: dict[str, Any], quotes: Mapping[str, Quote], day: dt.date
     ) -> None:
@@ -417,6 +457,7 @@ class FuturesService:
         else:
             state = engine.State.from_json(json.loads(account.state_json))
             history = json.loads(account.history_json)
+        restated = self._restate_charges(state, history)
         every = [dt.date.fromisoformat(d) for d in sorted(feed["days"])]
         days = every[-1:] if account is None else [d for d in every if d > account.last_session]
         keys = {play.key for play, *_ in self.book()}
@@ -461,7 +502,7 @@ class FuturesService:
             history["days"].append(asdict(result.point))
             account.last_session = day
             processed.append(day.isoformat())
-        if account is not None and (processed or changed):
+        if account is not None and (processed or changed or restated):
             account.state_json = json.dumps(state.to_json())
             account.history_json = json.dumps(history)
             account.updated_at = now.astimezone(dt.UTC).replace(tzinfo=None) if now.tzinfo else now
@@ -617,6 +658,7 @@ class FuturesService:
                     "margin": round(p.margin),
                     "value": round(price * p.shares),
                     "pnl": round(pnl),
+                    "charges": round(p.paid, 2),
                     "loss_at_stop": round(p.sign * (p.stop - p.entry_price) * p.shares - p.paid),
                     "sessions": p.sessions,
                     "max_hold": p.max_hold,
@@ -702,6 +744,21 @@ class FuturesService:
                 k: sum(r[k] for r in rows) for k in ("closed", "wins", "realised", "open", "total")
             },
             "label": "PAPER",
+        }
+        paid = [f for f in fills if f["charges"]]
+        base["charges"] = {
+            "first_lot": self.params.costs.first_lot,
+            "extra_lot": self.params.costs.extra_lot,
+            "total": round(sum(f["charges"] for f in paid)),
+            "month": round(sum(f["charges"] for f in paid if f["date"][:7] == state.month)),
+            "trades": len(paid),
+            "rows": [
+                {
+                    k: f.get(k)
+                    for k in ("date", "symbol", "action", "side", "lots", "charges", "estimate")
+                }
+                for f in reversed(paid)
+            ][:100],
         }
         base["months"] = [
             {"month": m, "profit": round(p), "pct": _r(100 * p / cfg.capital)}

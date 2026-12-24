@@ -85,7 +85,9 @@ def lab_params(cfg: FuturesConfig) -> Params:
         max_positions=rules.max_positions,
         max_per_side=rules.max_per_side,
         max_per_sector=rules.max_per_sector,
-        costs=dataclasses.replace(p.costs, carry_pct_per_year=rules.carry_pct_per_year),
+        costs=dataclasses.replace(
+            p.costs, carry_pct_per_year=rules.carry_pct_per_year, first_lot=None, extra_lot=0.0
+        ),
     )
 
 

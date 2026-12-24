@@ -20,8 +20,12 @@ skipped, so some evenings fill fewer places or lean to one side.
 
 - Signals after NSE's evening files, orders at the next open, stops and targets on the day's range
   (a stop counts first; a gap through a stop fills at the open).
-- **Real NSE futures prices and contract sizes**, Zerodha margin rates and charges, 0.05% estimated
-  slippage each way. The futures premium is in the prices.
+- **Real NSE futures prices and contract sizes**, Zerodha margin rates, 0.05% estimated slippage each
+  way. The futures premium is in the prices.
+- **Charges, the owner's rates since 24 Dec 2026:** ₹350 for the first lot of a trade and ₹200 for each
+  further one, paid on entry; none on exit. Earlier trades were charged again at these rates. The
+  percentage estimate used before came to about ₹396 a trade, entry and exit together; the AI lab
+  still uses it so that its older tests stay comparable. BACKTEST effect: none worth naming.
 - A contract with at least 10 sessions left is used; a trade closes before its contract expires.
 - A trade closes when its rank fades (a long below the best 35%, a short above the worst 35%), at
   its stop (3 times the usual daily range) or after 20 sessions.
