@@ -913,6 +913,8 @@ export interface FuturesOutlook {
 export interface FuturesResponse {
   plan: "futures";
   outlook?: FuturesOutlook | null;
+  next_open_utc?: string | null;
+  session_seen?: boolean;
   own_strategies?: {
     symbol: string;
     rules: { words: string; cases: number; strength: number }[];
@@ -994,6 +996,7 @@ export interface FuturesResponse {
     shares: number;
     price: number;
     pnl: number | null;
+    estimate?: boolean;
     reason: string;
   }[];
   plays?: {

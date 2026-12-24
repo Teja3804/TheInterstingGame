@@ -67,6 +67,22 @@ def _quote_time(value: Any) -> dt.datetime | None:
     return None
 
 
+def _day_range(frame: pd.DataFrame, moment: dt.datetime) -> tuple[float, float, float] | None:
+    """Open, high and low of the session the latest price belongs to, if the daily row is there."""
+    index = frame.index
+    if not isinstance(index, pd.DatetimeIndex) or index.tz is None or not len(frame):
+        return None
+    if not {"Open", "High", "Low"} <= set(frame.columns):
+        return None
+    if index[-1].date() != moment.astimezone(index.tz).date():
+        return None
+    row = frame.iloc[-1]
+    first, high, low = float(row["Open"]), float(row["High"]), float(row["Low"])
+    if not all(math.isfinite(v) and v > 0 for v in (first, high, low)) or low > high:
+        return None
+    return first, high, low
+
+
 class YFinanceProvider(MarketDataProvider):
     name = "yfinance"
 
@@ -213,6 +229,7 @@ class YFinanceProvider(MarketDataProvider):
             market_time=market_time,
             currency=_text(meta.get("currency")),
             daily_closes=closes,
+            day_range=_day_range(frame, market_time),
         )
 
     @staticmethod
