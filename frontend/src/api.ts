@@ -1149,6 +1149,7 @@ export interface ExitsResponse {
   debate: {
     day: string;
     models: number;
+    invited: number;
     rounds: number;
     requests: number;
     tested: number;

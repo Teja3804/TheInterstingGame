@@ -53,10 +53,11 @@ leave at the right time, let the models fight over it, and let new trades use th
   side if there is one. It is always compared with that trade, and with an earlier one only if that
   one did better than the trade in between (Reliance, SBI, Tata Motors). Same days, own sizes, INR.
 - **Past exits** (`study` in the nightly tests): what happened after about 5,700 exits and 3,900 swaps.
-- **The debate** (`lab/exit_lab.py`, in `strategy-lab.yml` after the daily lab, once a trading day): up to
-  6 free models use whatever free requests are left. They propose exit rules as numbers from a menu
+- **The debate** (`lab/exit_lab.py`, in `strategy-lab.yml` after the daily lab, once a trading day): every
+  free model on offer (up to 12) uses whatever free requests are left; busy ones are asked again each
+  round. They propose exit rules as numbers from a menu
   of 12 settings, the code tests each one in the account's engine, and they argue until the requests
-  run out or nobody has anything new. They see statistics only, never stocks, sizes or profits.
+  run out or two rounds bring nothing new. They see statistics only, never stocks, sizes or profits.
 - **The gate**: better than the current rule by more than luck (the bar rises with every rule ever
   tried), in 3 of 4 periods, not worse since 2024 or in the unseen months, and no clearly bigger fall.
   An approved rule is used by the account from its next update (`data/futures-exits.json`), and the

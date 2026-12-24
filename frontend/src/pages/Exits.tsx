@@ -424,7 +424,11 @@ function Debate({ data }: { data: ExitsResponse }) {
           </p>
           <div className="stat-row">
             <Stat label="Latest debate" value={formatDate(d.day)} hint={`${d.rounds} rounds`} />
-            <Stat label="Models" value={d.models} hint={`${d.requests} free requests used`} />
+            <Stat
+              label="Models that answered"
+              value={`${d.models} of ${d.invited}`}
+              hint={`${d.requests} free requests made`}
+            />
             <Stat label="Rules tested" value={d.tested} hint={`${d.tested_ever} so far`} />
           </div>
           {d.judge && <p className="lab-message">{d.judge}</p>}
