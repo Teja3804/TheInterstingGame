@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import MarketConfig, Settings
 from app.core import quotes as checks
-from app.models import FuturesAccount, LatestQuote, PriceBar
+from app.models import FuturesAccount, LatestQuote, PriceBar, SessionRange
 from app.providers.base import MarketDataProvider, ProviderError
 from app.services.calendars import MarketCalendar, as_utc, to_naive_utc, utc_now
 
@@ -150,6 +150,11 @@ class QuoteService:
                 row.warnings = "\n".join(result.warnings) or None
                 row.last_error = None
                 row.last_error_at = None
+                if raw.day_range is not None:
+                    first, high, low = raw.day_range
+                    db.merge(
+                        SessionRange(symbol=symbol, date=session, open=first, high=high, low=low)
+                    )
                 return None, result.warnings
             message = f"{symbol}: quote rejected ({'; '.join(result.warnings)})"
         logger.warning("quote failed for %s: %s", symbol, message)

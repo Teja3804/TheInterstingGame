@@ -7,11 +7,12 @@ While the plan is enabled this account replaces the share account. It places no 
 from __future__ import annotations
 
 import calendar as month_calendar
+import copy
 import datetime as dt
 import json
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import Any
 
 import numpy as np
@@ -24,7 +25,14 @@ from app.core import futures as engine
 from app.core.futures import LONG, SHORT, Play, Quote, Signal
 from app.core.futures_backtest import monthly_profit
 from app.core.futures_strategies import FAMILIES, Panels
-from app.models import FuturesAccount, FuturesFeed, LatestQuote, RiskAlert, SymbolProfile
+from app.models import (
+    FuturesAccount,
+    FuturesFeed,
+    LatestQuote,
+    RiskAlert,
+    SessionRange,
+    SymbolProfile,
+)
 from app.services.analysis import iso_utc
 from app.services.calendars import MarketCalendar
 from app.services.nse_model import FEED, account_params, read_feed
@@ -485,6 +493,51 @@ class FuturesService:
                 out[row.symbol] = (row.price / spot, iso_utc(row.market_time) or "")
         return out
 
+    def _so_far(
+        self, db: Session, feed: Mapping[str, Any], stored: engine.State, last: dt.date
+    ) -> tuple[engine.State, list[dict[str, Any]], dict[str, tuple[float, str]]]:
+        """The account with today's session as far as it has gone: orders filled at the open,
+        stops that were reached, the rest at the latest price. An estimate from share prices, for
+        the page only: nothing is saved, and the evening file decides the final figures.
+        Returns the state, today's fills, and each stock's latest share price with its time."""
+        moves = self._live(db, feed) if feed["day"] == last.isoformat() else {}
+        ranges = {r.symbol: r for r in db.scalars(select(SessionRange))}
+        base = feed["days"][feed["day"]]
+        tz = self._calendar().tz
+        state = copy.deepcopy(stored)
+        quotes: dict[str, Quote] = {}
+        seen: dict[str, tuple[float, str]] = {}
+        day: dt.date | None = None
+        for symbol, quote in self._quotes(db, base, last, state).items():
+            moved, when = moves.get(symbol, (None, ""))
+            spot = base["quotes"][symbol]["spot"]
+            if moved is None or not 0.6 < moved < 1.6:  # nothing today, or a split
+                continue
+            price = quote.close * moved
+            bar = ranges.get(symbol)
+            date = dt.datetime.fromisoformat(when.replace("Z", "+00:00")).astimezone(tz).date()
+            if bar is None or bar.date != date:
+                continue
+            day = date if day is None else max(day, date)
+            scale = quote.close / spot
+            quotes[symbol] = replace(
+                quote,
+                open=bar.open * scale,
+                high=max(bar.high * scale, price),
+                low=min(bar.low * scale, price),
+                close=price,
+            )
+            seen[symbol] = (spot * moved, when)
+        if day is None:
+            return stored, [], {}
+        # An order whose stock has no price yet keeps waiting instead of being dropped.
+        later = [o for o in state.pending if o.action == "open" and o.symbol not in quotes]
+        state.pending = [o for o in state.pending if o not in later]
+        out = engine.StepResult()
+        engine.trade_session(self.params, state, day, quotes, out)
+        state.pending += later
+        return state, [asdict(f) | {"estimate": True} for f in out.fills], seen
+
     def payload(self, db: Session, now: dt.datetime) -> dict[str, Any]:
         cfg = self.cfg
         feed = self.feed()
@@ -529,19 +582,24 @@ class FuturesService:
             return base | {"unavailable_reason": "The account opens at the next update."}
         state = engine.State.from_json(json.loads(account.state_json))
         history = json.loads(account.history_json)
-        live = self._live(db, feed) if feed["day"] == account.last_session.isoformat() else {}
+        state, today_fills, seen = self._so_far(db, feed, state, account.last_session)
+        upcoming = self._calendar().sessions_between(
+            account.last_session + dt.timedelta(days=1),
+            account.last_session + dt.timedelta(days=15),
+        )
+        base["next_open_utc"] = (
+            iso_utc(self._calendar().session_open_utc(upcoming[0])) if upcoming else None
+        )
+        base["session_seen"] = bool(seen)
         # The ranking of the last processed close; share prices only when it is the feed's last.
         today = feed["days"].get(account.last_session.isoformat()) or {}
         ranks, keep = today.get("ranks", {}), self._keep()
         current = feed["day"] == account.last_session.isoformat()
         spots = {s: q["spot"] for s, q in today.get("quotes", {}).items()} if current else {}
         positions: list[dict[str, Any]] = []
-        live_change = 0.0
         for p in state.positions.values():
-            moved, as_of = live.get(p.symbol, (1.0, None))
-            price = p.mark * moved
-            change = p.sign * (price - p.mark) * p.shares
-            live_change += change
+            share, as_of = seen.get(p.symbol, (spots.get(p.symbol), None))
+            price = p.mark
             pnl = p.sign * (price - p.entry_price) * p.shares + p.dividends - p.paid
             positions.append(
                 {
@@ -567,7 +625,7 @@ class FuturesService:
                     "reason": p.reason,
                     # What the page needs to follow the share live (frontend/src/live.ts).
                     "close_price": p.mark,
-                    "close_spot": spots.get(p.symbol),
+                    "close_spot": share,
                     "close_pnl": round(
                         p.sign * (p.mark - p.entry_price) * p.shares + p.dividends - p.paid, 2
                     ),
@@ -575,14 +633,14 @@ class FuturesService:
                     "keep_rank": keep.get(p.strategy),
                 }
             )
-        value = state.cash + live_change
+        value = state.cash
         days = history["days"]
+        live_change = value - days[-1]["equity"] if days else 0.0
         month_now = value - state.month_start
         months = monthly_profit([engine.DayPoint(**d) for d in days], cfg.capital)
-        if months and live_change:
-            last_month = list(months)[-1]
-            months[last_month] += live_change
-        fills = history["fills"]
+        if seen:
+            months[state.month] = months.get(state.month, 0.0) + live_change
+        fills = history["fills"] + today_fills
         rows = []
         # A strategy that no longer trades keeps its row, so the rows always add up.
         traded = {f["strategy"] for f in fills} | {p["strategy"] for p in positions}
@@ -619,7 +677,7 @@ class FuturesService:
             "cash_pct": _r(100 * (value - margin) / value) if value else None,
             "opened": account.opened_session.isoformat(),
             "as_of": account.last_session.isoformat(),
-            "live": bool(live_change),
+            "live": bool(seen),
             "paused_this_month": state.halted_month == state.month and bool(state.month),
             "stopped": state.stopped,
         }
@@ -689,8 +747,9 @@ class FuturesService:
             "or high.",
             f"Down {c.risk.month_loss_limit:,.0f} INR in a month: everything closes until next month. "
             f"Down {c.risk.total_loss_limit:,.0f} INR in total: trading stops until you decide.",
-            "Simulated, on NSE's own end-of-day futures prices. During the day, open trades follow "
-            "the share's price; the evening file sets the final figures.",
+            "Simulated, on NSE's own end-of-day futures prices. Orders fill at the opening price. "
+            "During the day that fill, stops and profits are estimated from the share's price; the "
+            "evening file sets the final figures.",
         ]
 
     # -- the risk desk -------------------------------------------------------------------------

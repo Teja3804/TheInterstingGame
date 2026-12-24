@@ -43,9 +43,24 @@ function SideChip({ side }: { side: "long" | "short" }) {
 
 function Orders({ data }: { data: FuturesResponse }) {
   const orders = data.orders ?? [];
-  if (orders.length === 0) return <p className="notice">No orders for the next open.</p>;
+  const [now] = useState(() => Date.now());
+  const opened = !!data.next_open_utc && now >= Date.parse(data.next_open_utc);
+  if (orders.length === 0)
+    return (
+      <p className="notice">
+        {data.session_seen
+          ? "None yet. This morning's orders are filled. New ones come after tonight's ranking, at about 7 to 8 PM India time."
+          : "No orders for the next open."}
+      </p>
+    );
   return (
     <div className="table-scroll">
+      {opened && (
+        <p className="notice">
+          The market has opened. These fill at today&apos;s opening price and move to the lists
+          around this one within about 15 to 30 minutes.
+        </p>
+      )}
       <table>
         <thead>
           <tr>
@@ -172,7 +187,7 @@ function Positions({ data }: { data: FuturesResponse }) {
                 {exact(p.stop)}
                 <div className="sub">
                   {pastStop(p)
-                    ? "reached: closes in tonight's update"
+                    ? "reached: closing"
                     : `${inr(p.loss_at_stop, true)} if hit`}
                 </div>
               </td>
@@ -346,7 +361,10 @@ export function FuturesAccount({ data: published }: { data: FuturesResponse }) {
                       {name(f.symbol)}
                     </td>
                     <td className="num">{formatNumber(f.shares, 0)}</td>
-                    <td className="num">{inr(f.price)}</td>
+                    <td className="num">
+                      {exact(f.price)}
+                      {f.estimate && <div className="sub">estimate until tonight</div>}
+                    </td>
                     <td className={`num ${signClass(f.pnl)}`}>{f.pnl === null ? "" : inr(f.pnl, true)}</td>
                     <td>{f.reason}</td>
                   </tr>

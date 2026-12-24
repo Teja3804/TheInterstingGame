@@ -232,6 +232,18 @@ class FuturesAccount(Base):
     updated_at: Mapped[dt.datetime] = mapped_column(DateTime)
 
 
+class SessionRange(Base):
+    """Open, high and low so far of the latest session, fetched together with the quote."""
+
+    __tablename__ = "session_ranges"
+
+    symbol: Mapped[str] = mapped_column(String(32), primary_key=True)
+    date: Mapped[dt.date] = mapped_column(Date)
+    open: Mapped[float] = mapped_column(Float)
+    high: Mapped[float] = mapped_column(Float)
+    low: Mapped[float] = mapped_column(Float)
+
+
 class FuturesFeed(Base):
     """A copy of the latest nightly ranking, so the database file alone is enough to rebuild the
     account's page (the daily risk alerts task restores only the database)."""

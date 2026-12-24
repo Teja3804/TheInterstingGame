@@ -58,6 +58,7 @@ class RawQuote:
     market_time: dt.datetime
     currency: str | None
     daily_closes: list[tuple[dt.date, float]] = field(default_factory=list)
+    day_range: tuple[float, float, float] | None = None  # open, high, low of that session
 
 
 class ProviderError(Exception):

@@ -387,18 +387,11 @@ def enter_at_close(
     return out
 
 
-def step(
-    params: Params,
-    state: State,
-    day: dt.date,
-    quotes: Mapping[str, Quote],
-    signals: Sequence[Signal],
-    contract_for: Callable[[dt.date, int], str] | None = None,
-    leave: Mapping[str, str] | None = None,
-) -> StepResult:
-    """Process one completed session. `signals` are read at this session's close; `leave` names
-    held stocks to close at the next open, with the reason."""
-    out = StepResult()
+def trade_session(
+    params: Params, state: State, day: dt.date, quotes: Mapping[str, Quote], out: StepResult
+) -> None:
+    """Waiting orders fill at the open, stops and targets work on the day's range, and what is
+    left is valued at the close (or at the latest price, while the session is still on)."""
     today = day.isoformat()
     slip = params.costs.slippage_bps / 10_000.0
 
@@ -475,6 +468,22 @@ def step(
         carry = s * quote.close * position.shares * params.costs.carry_pct_per_year / 100 / 252
         state.cash -= carry
         position.paid += carry
+
+
+def step(
+    params: Params,
+    state: State,
+    day: dt.date,
+    quotes: Mapping[str, Quote],
+    signals: Sequence[Signal],
+    contract_for: Callable[[dt.date, int], str] | None = None,
+    leave: Mapping[str, str] | None = None,
+) -> StepResult:
+    """Process one completed session. `signals` are read at this session's close; `leave` names
+    held stocks to close at the next open, with the reason."""
+    out = StepResult()
+    today = day.isoformat()
+    trade_session(params, state, day, quotes, out)
 
     # 3. Risk limits at the close.
     lost_month = state.month_start - state.cash

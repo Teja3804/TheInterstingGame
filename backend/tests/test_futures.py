@@ -22,6 +22,7 @@ from app.core.futures_strategies import FAMILIES, Panels, season
 from app.db import Base
 from app.lab import futures_lab
 from app.lab.ledger import Ledger
+from app.models import LatestQuote, SessionRange
 from app.services import nse_model
 from app.services.calendars import MarketCalendar
 from app.services.futures import FuturesService
@@ -483,6 +484,58 @@ def test_orders_of_a_dropped_strategy_are_replaced_before_the_open(
         assert after and "OLD.NS" not in {o.symbol for o in after}
         assert all(o.strategy == "ranking" for o in after)
         assert not service.update(db, evening)["strategies_changed"]
+
+
+def test_the_page_shows_todays_fills_before_the_evening_file(
+    panels: Panels, account: tuple[FuturesService, Path, Any]
+) -> None:
+    service, path, db_engine = account
+    now = dt.datetime(2026, 12, 22, 5, tzinfo=dt.UTC)
+    with Session(db_engine) as db:
+        nse_model.write_feed(path, make_feed(panels, 9, -1))
+        service.update(db, now)
+        row = service._account(db)
+        assert row is not None
+        saved = row.state_json
+        before = service.payload(db, now)
+        assert before["orders"] and not before["session_seen"]
+        feed = service.feed()
+        assert feed is not None
+        today = dt.datetime.combine(row.last_session, dt.time(5)) + dt.timedelta(days=4)
+        orders = {o["symbol"]: o for o in before["orders"]}
+        late, hit = list(orders)[0], list(orders)[1]
+        for symbol in orders:
+            if symbol == late:
+                continue  # its price has not arrived yet
+            spot = feed["days"][feed["day"]]["quotes"][symbol]["spot"]
+            up = 1 if orders[symbol]["side"] == LONG else -1
+            low, high = spot * 0.99, spot * 1.01
+            if symbol == hit:  # moves 20% against the trade: the stop is reached
+                low, high = (spot * 0.8, high) if up > 0 else (low, spot * 1.2)
+            db.add(
+                LatestQuote(
+                    symbol=symbol, market="IN", source="t", price=spot * 1.005, market_time=today
+                )
+            )
+            db.add(SessionRange(symbol=symbol, date=today.date(), open=spot, high=high, low=low))
+        db.commit()
+        body = service.payload(db, now)
+        json.dumps(body, allow_nan=False)
+        assert [o["symbol"] for o in body["orders"]] == [late]
+        assert {p["symbol"] for p in body["positions"]} == set(orders) - {late, hit}
+        fills = [f for f in body["fills"] if f.get("estimate")]
+        assert len([f for f in fills if f["action"] == "open"]) == len(orders) - 1
+        assert [(f["symbol"], f["reason"]) for f in fills if f["action"] == "close"] == [
+            (hit, "stop")
+        ]
+        rows = body["by_strategy"]["total"]
+        assert rows["total"] == pytest.approx(body["account"]["total_pnl"], abs=8)
+        assert sum(m["profit"] for m in body["months"]) == pytest.approx(
+            body["account"]["total_pnl"], abs=8
+        )
+        p = body["positions"][0]
+        assert p["price"] == pytest.approx(p["close_spot"], rel=1e-3) and p["price_as_of_utc"]
+        assert row.state_json == saved  # an estimate for the page: nothing is stored
 
 
 def test_waiting_orders_can_be_entered_at_the_close(

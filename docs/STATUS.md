@@ -39,6 +39,12 @@ estimated from the share's move since the last close; nothing live is stored and
 it. If the stream is unreachable, the 15-minute figures stay. This is a second place where the page
 does arithmetic (with `positionMath.ts`), because the prices never pass through the backend.
 
+**Today's fills on the page (24 Dec):** the account is processed once a day, after NSE's evening files,
+so during the session the page used to show trades that had already been closed at the open, and new
+ones as still waiting. The page now estimates the session so far from share prices: orders filled at
+the open, stops reached, the rest at the latest price (`FuturesService._so_far`, fetched with each
+15-minute update; table `session_ranges`). Nothing of the estimate is stored; the evening file decides.
+
 **Why there is no profit target** (BACKTEST, 6 shaken runs each, average month): none +1.72%; at 0.5,
 1, 1.5, 2 and 3 times the risk +1.66%, +1.81%, +1.95%, +1.76%, +1.72%. The runs of each overlap, so the
 differences are luck-sized. Nothing was changed.
