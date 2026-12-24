@@ -1648,6 +1648,369 @@
     },
     "charges": 22431
    }
+  },
+  {
+   "id": "T0028",
+   "key": "market_direction(window=63)|stop=2.5ATR|target=3R|hold=15",
+   "idea": {
+    "family": "market_direction",
+    "params": {
+     "window": 63.0
+    },
+    "stop_atr": 2.5,
+    "target_r": 3.0,
+    "max_hold": 15,
+    "hypothesis": "Trading only with the Nifty trend\u2014longs in strength above the average, shorts in weakness below it\u2014should improve both legs by avoiding counter-trend trades."
+   },
+   "proposed_by": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "proposed_on": "2026-12-24",
+   "dev_end": "2025-12-09",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": -0.042,
+    "month_sd_pct": 4.53,
+    "t_stat": -0.14,
+    "months_positive": 0.475,
+    "months_at_target": 0.171,
+    "best_month_pct": 16.43,
+    "worst_month_pct": -7.94,
+    "worst_fall_pct": 85.47,
+    "trades": 740,
+    "win_rate": 0.454,
+    "avg_trade": -653,
+    "profit_by_side": {
+     "long": -36657,
+     "short": -446663
+    },
+    "charges": 473308
+   },
+   "edge_vs_baseline_r": null,
+   "status": "tested",
+   "frozen_at": null,
+   "paper": null,
+   "votes": 0,
+   "validation": {
+    "months": 7,
+    "avg_month_pct": -0.439,
+    "month_sd_pct": 5.048,
+    "t_stat": -0.23,
+    "months_positive": 0.429,
+    "months_at_target": 0.429,
+    "best_month_pct": 4.99,
+    "worst_month_pct": -6.73,
+    "worst_fall_pct": 12.84,
+    "trades": 19,
+    "win_rate": 0.526,
+    "avg_trade": -13710,
+    "profit_by_side": {
+     "long": 419792,
+     "short": -680278
+    },
+    "charges": 12515
+   }
+  },
+  {
+   "id": "T0029",
+   "key": "strong_dip(lookback=126,share=0.1)|stop=2.5ATR|target=3R|hold=15",
+   "idea": {
+    "family": "strong_dip",
+    "params": {
+     "lookback": 126.0,
+     "share": 0.1
+    },
+    "stop_atr": 2.5,
+    "target_r": 3.0,
+    "max_hold": 15,
+    "hypothesis": "Buy strong stocks on a weekly dip and short weak stocks on a weekly bounce because trends tend to resume after short-term pullbacks."
+   },
+   "proposed_by": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "proposed_on": "2026-12-24",
+   "dev_end": "2025-12-09",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": 0.581,
+    "month_sd_pct": 4.554,
+    "t_stat": 1.88,
+    "months_positive": 0.502,
+    "months_at_target": 0.212,
+    "best_month_pct": 17.41,
+    "worst_month_pct": -7.46,
+    "worst_fall_pct": 47.67,
+    "trades": 1259,
+    "win_rate": 0.492,
+    "avg_trade": 4870,
+    "profit_by_side": {
+     "long": 5648407,
+     "short": 483112
+    },
+    "charges": 801710
+   },
+   "edge_vs_baseline_r": null,
+   "status": "tested",
+   "frozen_at": null,
+   "paper": null,
+   "votes": 0,
+   "validation": {
+    "months": 7,
+    "avg_month_pct": -4.545,
+    "month_sd_pct": 7.016,
+    "t_stat": -1.71,
+    "months_positive": 0.286,
+    "months_at_target": 0.0,
+    "best_month_pct": 0.39,
+    "worst_month_pct": -19.7,
+    "worst_fall_pct": 32.2,
+    "trades": 41,
+    "win_rate": 0.366,
+    "avg_trade": -35174,
+    "profit_by_side": {
+     "long": -1058833,
+     "short": -383284
+    },
+    "charges": 23704
+   }
+  },
+  {
+   "id": "T0030",
+   "key": "macd_turn()|stop=2ATR|target=3R|hold=10",
+   "idea": {
+    "family": "macd_turn",
+    "params": {},
+    "stop_atr": 2.0,
+    "target_r": 3.0,
+    "max_hold": 10,
+    "hypothesis": "A MACD histogram sign change marks a shift in momentum, so entering in the new direction at the next open should capture the early leg of a trend change."
+   },
+   "proposed_by": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+   "proposed_on": "2026-12-24",
+   "dev_end": "2025-12-09",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": -0.377,
+    "month_sd_pct": 3.98,
+    "t_stat": -1.4,
+    "months_positive": 0.452,
+    "months_at_target": 0.129,
+    "best_month_pct": 24.21,
+    "worst_month_pct": -7.61,
+    "worst_fall_pct": 88.27,
+    "trades": 1849,
+    "win_rate": 0.449,
+    "avg_trade": -2252,
+    "profit_by_side": {
+     "long": 1706660,
+     "short": -5870498
+    },
+    "charges": 1211097
+   },
+   "edge_vs_baseline_r": null,
+   "status": "tested",
+   "frozen_at": null,
+   "paper": null,
+   "votes": 0,
+   "validation": {
+    "months": 7,
+    "avg_month_pct": 0.376,
+    "month_sd_pct": 3.465,
+    "t_stat": 0.29,
+    "months_positive": 0.429,
+    "months_at_target": 0.286,
+    "best_month_pct": 5.04,
+    "worst_month_pct": -4.2,
+    "worst_fall_pct": 8.06,
+    "trades": 60,
+    "win_rate": 0.45,
+    "avg_trade": 3681,
+    "profit_by_side": {
+     "long": 84164,
+     "short": 136720
+    },
+    "charges": 38477
+   }
+  },
+  {
+   "id": "T0031",
+   "key": "market_direction(window=126)|stop=2ATR|target=3R|hold=15",
+   "idea": {
+    "family": "market_direction",
+    "params": {
+     "window": 126.0
+    },
+    "stop_atr": 2.0,
+    "target_r": 3.0,
+    "max_hold": 15,
+    "hypothesis": "When Nifty trends strongly, selecting stocks by momentum strength in the same direction captures sustained moves while filtering range\u2011bound noise."
+   },
+   "proposed_by": "openrouter/nvidia/nemotron-3.5-lightning:free",
+   "proposed_on": "2026-12-24",
+   "dev_end": "2025-12-09",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": 0.125,
+    "month_sd_pct": 4.863,
+    "t_stat": 0.38,
+    "months_positive": 0.429,
+    "months_at_target": 0.171,
+    "best_month_pct": 18.23,
+    "worst_month_pct": -8.13,
+    "worst_fall_pct": 61.18,
+    "trades": 789,
+    "win_rate": 0.423,
+    "avg_trade": 1715,
+    "profit_by_side": {
+     "long": 2076167,
+     "short": -723319
+    },
+    "charges": 498749
+   },
+   "edge_vs_baseline_r": null,
+   "status": "tested",
+   "frozen_at": null,
+   "paper": null,
+   "votes": 0,
+   "validation": {
+    "months": 7,
+    "avg_month_pct": 0.973,
+    "month_sd_pct": 4.311,
+    "t_stat": 0.6,
+    "months_positive": 0.571,
+    "months_at_target": 0.286,
+    "best_month_pct": 6.57,
+    "worst_month_pct": -5.1,
+    "worst_fall_pct": 9.52,
+    "trades": 23,
+    "win_rate": 0.478,
+    "avg_trade": 8928,
+    "profit_by_side": {
+     "long": 603513,
+     "short": -398158
+    },
+    "charges": 14790
+   }
+  },
+  {
+   "id": "T0032",
+   "key": "strong_dip(lookback=126,share=0.15)|stop=2.5ATR|target=3R|hold=12",
+   "idea": {
+    "family": "strong_dip",
+    "params": {
+     "lookback": 126.0,
+     "share": 0.15
+    },
+    "stop_atr": 2.5,
+    "target_r": 3.0,
+    "max_hold": 12,
+    "hypothesis": "Temporary dips in strong stocks and short bounces in weak stocks create high\u2011probability mean\u2011reversion setups with defined risk on both sides."
+   },
+   "proposed_by": "openrouter/nvidia/nemotron-3.5-lightning:free",
+   "proposed_on": "2026-12-24",
+   "dev_end": "2025-12-09",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": 0.377,
+    "month_sd_pct": 4.69,
+    "t_stat": 1.18,
+    "months_positive": 0.493,
+    "months_at_target": 0.194,
+    "best_month_pct": 18.98,
+    "worst_month_pct": -7.34,
+    "worst_fall_pct": 38.34,
+    "trades": 1510,
+    "win_rate": 0.467,
+    "avg_trade": 2627,
+    "profit_by_side": {
+     "long": 4200267,
+     "short": -232918
+    },
+    "charges": 951442
+   },
+   "edge_vs_baseline_r": null,
+   "status": "tested",
+   "frozen_at": null,
+   "paper": null,
+   "votes": 0,
+   "validation": {
+    "months": 7,
+    "avg_month_pct": -0.444,
+    "month_sd_pct": 6.821,
+    "t_stat": -0.17,
+    "months_positive": 0.714,
+    "months_at_target": 0.143,
+    "best_month_pct": 7.93,
+    "worst_month_pct": -13.64,
+    "worst_fall_pct": 17.14,
+    "trades": 47,
+    "win_rate": 0.553,
+    "avg_trade": -778,
+    "profit_by_side": {
+     "long": -379923,
+     "short": 343355
+    },
+    "charges": 26395
+   }
+  },
+  {
+   "id": "T0033",
+   "key": "unpredictable(follow=0,gap_pct=5,market=0,share=0.2)|stop=2ATR|target=2.5R|hold=10",
+   "idea": {
+    "family": "unpredictable",
+    "params": {
+     "follow": 0.0,
+     "gap_pct": 5.0,
+     "market": 0.0,
+     "share": 0.2
+    },
+    "stop_atr": 2.0,
+    "target_r": 2.5,
+    "max_hold": 10,
+    "hypothesis": "Extreme deviations from short\u2011term averages in volatile stocks are more likely to revert than continue, offering probabilistic edge on both long and short entries."
+   },
+   "proposed_by": "openrouter/nvidia/nemotron-3.5-lightning:free",
+   "proposed_on": "2026-12-24",
+   "dev_end": "2025-12-09",
+   "dev": {
+    "months": 217,
+    "avg_month_pct": -0.666,
+    "month_sd_pct": 4.537,
+    "t_stat": -2.16,
+    "months_positive": 0.392,
+    "months_at_target": 0.147,
+    "best_month_pct": 16.52,
+    "worst_month_pct": -8.17,
+    "worst_fall_pct": 175.43,
+    "trades": 1381,
+    "win_rate": 0.45,
+    "avg_trade": -5246,
+    "profit_by_side": {
+     "long": -2176333,
+     "short": -5067788
+    },
+    "charges": 852430
+   },
+   "edge_vs_baseline_r": null,
+   "status": "tested",
+   "frozen_at": null,
+   "paper": null,
+   "votes": 0,
+   "validation": {
+    "months": 7,
+    "avg_month_pct": -0.817,
+    "month_sd_pct": 3.19,
+    "t_stat": -0.68,
+    "months_positive": 0.429,
+    "months_at_target": 0.0,
+    "best_month_pct": 2.76,
+    "worst_month_pct": -5.7,
+    "worst_fall_pct": 12.4,
+    "trades": 46,
+    "win_rate": 0.326,
+    "avg_trade": -8437,
+    "profit_by_side": {
+     "long": -18912,
+     "short": -369169
+    },
+    "charges": 25486
+   }
   }
  ],
  "scorecard": {
@@ -1685,7 +2048,8 @@
  "days": [
   "2026-12-21",
   "2026-12-22",
-  "2026-12-23"
+  "2026-12-23",
+  "2026-12-24"
  ],
  "rules": {},
  "message": {

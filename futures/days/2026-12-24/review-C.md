@@ -1,0 +1,23 @@
+I am member C. I will judge every idea only by the numbers the project’s code produced, not by the reasoning text. After 333 counted tests, a “good” backtest line is more likely to be luck than edge, so I am deliberately harsh on my own ideas too.
+
+**T0028 (member C): market_direction(window=63)** — I do not believe it.  
+Development is −0.042% a month and validation is −0.439% a month. Both are negative, so it does not meet the 4%/month goal in either sample. It does not profit from both sides: development shorts lost −446,663 INR and validation shorts lost −680,278 INR; longs were roughly flat in development (+419,792 INR only in validation). The worst fall of 85.47% in development is not bearable on a 50 lakh account with only 10 lakh of margin — that is ruin, not a drawdown. Validation has only 19 trades, so the 43% of months reaching goal is noise. The idea is not new: a 63-day trend filter is a standard regime filter. Vote: no.
+
+**T0029 (member C): strong_dip(lookback=126, share=0.1)** — I do not believe it.  
+Development shows +0.581% a month, but almost all of it comes from longs (+5,648,407 INR); shorts contributed only +483,112 INR. Validation collapses to −4.545% a month with 0% of months reaching the goal, and both sides lose there (longs −1,058,833 INR, shorts −383,284 INR). The development worst fall of 47.67% is too high for this account size. It is not really new: buying strong stocks on dips and shorting weak stocks on bounces is a classic momentum-pullback idea; changing lookback to 126 and share to 0.1 is a parameter choice, not a new economic reason. Vote: no.
+
+**T0030 (member C): macd_turn()** — I do not believe it.  
+Development is −0.377% a month with an 88.27% worst fall — not bearable. Shorts lost −5,870,498 INR in development while longs made +1,706,660 INR, so the short leg is destroying the strategy. Validation is +0.376% a month but on only 60 trades; longs made +84,164 INR and shorts +136,720 INR, which is easily luck after 333 tests, especially since the win rate is unchanged at 0.45. A MACD histogram sign change is a well-known momentum signal, not a new idea. Vote: no.
+
+**T0031 (member D): market_direction(window=126)** — I do not believe it, and I disagree with member D’s claim that this captures sustained moves.  
+Development is only +0.125% a month, far below the 4%/month goal, and shorts lost −723,319 INR. Validation is +0.973% a month but on only 23 trades, which is too small to trust after 333 tests; shorts still lost −398,158 INR there. The development worst fall of 61.18% is not bearable. Trend-plus-momentum is standard, not new. The code does not show sustained moves being captured, particularly on the short side. Vote: no.
+
+**T0032 (member D): strong_dip(lookback=126, share=0.15)** — I do not believe it, and I disagree with member D.  
+Development is +0.377% a month but it is long-driven: longs +4,200,267 INR versus shorts −232,918 INR. Validation reverses to −0.444% a month, with longs −379,923 INR and shorts only +343,355 INR, so it does not hold out of sample. The development worst fall of 38.34% is too high. This is not really new; it is a small parameter tweak of T0029 (share 0.15 vs 0.1, hold 12 vs 15), exactly the kind of minor change rule 3 warns against. Vote: no.
+
+**T0033 (member D): unpredictable(follow=0, gap_pct=5, market=0, share=0.2)** — I do not believe it, and I strongly disagree with member D’s claim of a probabilistic edge.  
+Development is −0.666% a month with a 175.43% worst fall — catastrophic and not bearable on any realistic margin limit. Both sides lose heavily: longs −2,176,333 INR and shorts −5,067,788 INR. Validation is worse: −0.817% a month, 0% of months reaching the goal, win rate 0.326, with shorts −369,169 INR. The mean-reversion story for extreme gaps sounds plausible, but the code shows losses on both sides and a drawdown larger than the account. Vote: no.
+
+**Overall:** None of these ideas reaches the 4%/month goal in validation, none profits reliably from both sides, the validation samples are 19–60 trades (too small to separate from luck after 333 tests), the worst falls are mostly unbearable for a 10 lakh margin account, and none is genuinely new — they are standard filters, classic dip-buying, or small parameter tweaks. Shorts lose in nearly every case, which is consistent with rule 2 but not fixed by any of these proposals.
+
+PROMOTE: none
