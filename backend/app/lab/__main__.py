@@ -76,9 +76,7 @@ Seats = tuple[
 ]
 
 
-def _seat(
-    router: OpenRouterSettings, key: str, ledger: Ledger, seats: int, keep: int = 0
-) -> Seats | None:
+def _seat(router: OpenRouterSettings, key: str, ledger: Ledger, seats: int) -> Seats | None:
     """The day's free models and the backups for busy ones, within today's request allowance."""
     account = OpenRouterAccount(router, key)
     live = account.free_models()
@@ -89,7 +87,7 @@ def _seat(
         live,
         seats,
         before := account.free_requests_remaining(),
-        router.daily_reserve + keep,
+        router.daily_reserve,
         rounds=2,
     )
     if len(plan.models) < 2:
@@ -217,19 +215,30 @@ def cmd_exits(cfg: FuturesConfig, root: Path, nse: Path, keep: int) -> int:
     lab = cfg.exits.lab
     bench = exit_lab.load_bench(cfg, nse)
     study = feed["tests"].get("exits") or bench.study(exit_lab.exit_plan_now(cfg, state))
-    benched = Ledger.load(root / futures_lab.FOLDER)
-    seated = _seat(council.openrouter, key, benched, lab.seats, keep)
-    if seated is None:
-        return 1
-    _, members, backups, notes, before = seated
-    print(f"Exit debate for the {day} candle with {len(members)} free models. " + "; ".join(notes))
+    router = council.openrouter.model_copy(update={"max_retries": 1})  # busy: asked next round
+    account = OpenRouterAccount(router, key)
+    skip = [
+        *lab.skip_models,
+        *router.benched,
+        *Ledger.load(root / futures_lab.FOLDER).benched,
+    ]
+    names = exit_lab.seats(router.preferred_models, account.free_models(), skip, lab.seats)
+    members = [OpenRouterParticipant(m, router, key) for m in names]
+    spare = keep + lab.keep_requests
+
+    def left() -> float:
+        now = account.free_requests_remaining()  # busy answers do not always count
+        used = sum(m.requests for m in members)
+        return (50 - used if now is None else now) - spare
+
+    if len(members) < 2 or left() < 4:
+        print(f"Only {len(members)} free models or too few requests left; no exit debate today.")
+        return 0
+    print(f"Exit debate for the {day} candle with {len(members)} free models.", flush=True)
     init_db()
     with get_session_factory()() as db:
         verdict = service.payload(db, utc_now()).get("exit_verdict")
-    allowance = None if before is None else before - keep - lab.keep_requests
-    record = exit_lab.run_day(
-        state, day, cfg, bench.test, study, verdict, members, backups, allowance
-    )
+    record = exit_lab.run_day(state, day, cfg, bench.test, study, verdict, members, left)
     print(
         f"{len(record['tests'])} exit rules tested in {record['rounds']} rounds, "
         f"{record['requests']} free requests used; approved: {record['approved'] or 'none'}."

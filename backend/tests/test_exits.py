@@ -25,6 +25,7 @@ from app.core.exit_review import (
 from app.core.exits import ExitRule, leaving, offers_from, resting
 from app.core.futures import LONG, SHORT, Fill, Play, Position, Signal
 from app.core.futures_strategies import Panels
+from app.council.clients import Reply
 from app.lab import exit_lab
 from app.services import nse_model
 from app.services.exit_review import exit_plan, follow
@@ -292,20 +293,37 @@ def fake_test(best: float) -> Any:
 def test_the_debate_runs_until_nothing_is_new_and_the_gate_decides(
     plan: Any, tmp_path: Path
 ) -> None:
-    a = FakeMember(
-        "openrouter/a:free", [answer(keep_rank=0.8), answer(keep_rank=0.5), "none", LAST]
-    )
+    a = FakeMember("openrouter/a:free", [answer(keep_rank=0.8), "none", "none", "none", LAST])
     b = FakeMember(
         "openrouter/b:free",
-        [answer(keep_rank=0.8) + answer(keep_rank=9) + answer(magic=1), "none", "none", LAST],
+        [
+            answer(keep_rank=0.8) + answer(keep_rank=9) + answer(magic=1),
+            "none",
+            "none",
+            "none",
+            LAST,
+        ],
     )
+    busy = FakeMember("openrouter/c:free", [None, answer(keep_rank=0.5), "none", "none", LAST])
+    gone = FakeMember("openrouter/d:free", [None])
+    gone.ask = lambda _p: Reply(None, "HTTP 404: account xyz", 0.0)  # type: ignore[method-assign]
     record = exit_lab.run_day(
-        tmp_path, "2026-12-24", plan, fake_test(1.0), {}, None, [a, b], [], None, random.Random(1)
+        tmp_path,
+        "2026-12-24",
+        plan,
+        fake_test(1.0),
+        {},
+        None,
+        [a, b, busy, gone],
+        rng=random.Random(1),
     )
     assert [t["change"] for t in record["tests"]] == [{"keep_rank": 0.8}, {"keep_rank": 0.5}]
-    assert record["rounds"] == 3 and len(record["rejected"]) == 3
+    assert record["rounds"] == 4 and len(record["rejected"]) == 3
+    seats = (tmp_path / "days" / "2026-12-24" / "seats.json").read_text()
+    assert "asked again" in seats and "left the debate" in seats and "xyz" not in seats
+    assert len(record["members"]) == 3 and record["invited"] == 4
     assert [t["gate"]["result"] for t in record["tests"]] == ["approved", "rejected"]
-    assert record["conclusions"]["A"]["wrong"] == "nothing clear."
+    assert next(iter(record["conclusions"].values()))["wrong"] == "nothing clear."
     exit_lab.export(tmp_path, tmp_path / "out", "me/repo")
     saved = json.loads((tmp_path / "out" / "futures-exits.json").read_text())
     assert saved["rule"] == {"keep_rank": 0.8} and saved["debate"]["approved"] == "X001"
@@ -333,10 +351,20 @@ def test_a_lucky_rule_is_not_approved_and_requests_are_respected(plan: Any, tmp_
         for i, n in enumerate("ab")
     ]
     noisy = fake_test(0.0)
+
+    def left() -> float:
+        return 5 - sum(m.requests for m in members)
+
     record = exit_lab.run_day(
-        tmp_path, "2026-12-24", plan, noisy, {}, None, members, [], 5, random.Random(1)
+        tmp_path, "2026-12-24", plan, noisy, {}, None, members, left, random.Random(1)
     )
     assert record["requests"] <= 5 and record["approved"] is None
     assert exit_lab.load_ledger(tmp_path)["approved"] is None
     with pytest.raises(ValueError, match="already ran"):
-        exit_lab.run_day(tmp_path, "2026-12-24", plan, noisy, {}, None, members, [], 5)
+        exit_lab.run_day(tmp_path, "2026-12-24", plan, noisy, {}, None, members)
+
+
+def test_every_free_model_gets_a_seat() -> None:
+    live = ["~x/latest:free", "new/one:free", "b/known:free", "tiny/m:free", "paid/x"]
+    got = exit_lab.seats(["a/gone:free", "b/known:free"], live, ["tiny/m:free"], 12)
+    assert got == ["b/known:free", "new/one:free"]

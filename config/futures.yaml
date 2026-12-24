@@ -274,8 +274,9 @@ exits:
   live_stocks: 25              # the latest exits also get live prices
   recent_from: 2024-01-01      # shown separately in the study of past exits
   lab:
-    seats: 6
-    max_rounds: 6
+    seats: 12                  # every free model on offer, best known first
+    skip_models: ["scaledown/toolcall:free", "liquid/lfm-3-1.7b:free"]  # not made for reasoning
+    max_rounds: 12             # it normally ends when the day's free requests do
     ideas_per_member: 2
     keep_requests: 1
     prior_tests: 45            # exit rules tried by hand on 21 to 24 Dec 2026; they raise the bar
