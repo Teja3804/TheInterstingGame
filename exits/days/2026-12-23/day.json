@@ -742,5 +742,5 @@
   ]
  },
  "status": "judged",
- "judge": "On the whole we do not leave too early. In the BACKTEST the stock we sold gained another 0.16% in the next 10 trading days, but its replacement did about 0.6 points better. Winners we sold do keep going a little (0.72% in 20 days), yet letting them run cost up to 0.44 points a month. The models have tested 9 rules so far and none beat the current one by more than luck, so nothing changes. Model B's advice to hold longer is wrong: its own test lost money."
+ "judge": "On the whole we do not leave too early. In the BACKTEST the stock we sold gained another 0.16% in the next 10 trading days, but its replacement did about 0.6 points better. Winners we sold do keep going a little (0.72% in 20 days), yet letting them run cost up to 0.44 points a month. The models have tested 9 rules so far and none beat the current one by more than luck, so nothing changes. Model B's advice to hold longer is wrong: its own test earned less."
 }
