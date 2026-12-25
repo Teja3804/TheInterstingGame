@@ -1,15 +1,15 @@
 # Temporary research branch: NSE's public option prices for a backtest.
 name: Explore data
 on: {push: {branches: [explore-data]}}
-permissions: {contents: write}
+permissions: {contents: write, actions: read}
 jobs:
   get:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       max-parallel: 5
-      matrix: {year: [2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017, 2016, 2015, 2014, 2013, 2012]}
+      matrix: {year: [2020, 2022]}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -25,6 +25,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: {path: out, merge-multiple: true}
+      - uses: actions/download-artifact@v4
+        with: {path: out, merge-multiple: true, run-id: "51829797182", github-token: "${{ github.token }}"}
       - run: |
           cd out && ls -la && git init -q -b explore-out && git config user.name bot && git config user.email bot@users.noreply.github.com
           git add -A && git commit -q -m data && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" explore-out

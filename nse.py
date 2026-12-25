@@ -12,6 +12,7 @@ import logging
 import time
 import urllib.error
 import urllib.request
+import http.client
 import zipfile
 from dataclasses import dataclass
 
@@ -41,7 +42,7 @@ def _get(path: str) -> bytes | None:
     """The file, or None when NSE says it does not exist."""
     request = urllib.request.Request(BASE + path, headers={"User-Agent": "Mozilla/5.0"})
     problem = ""
-    for attempt in range(4):
+    for attempt in range(8):
         time.sleep(PAUSE + 5 * attempt)
         try:
             with urllib.request.urlopen(request, timeout=40) as reply:  # noqa: S310
@@ -51,7 +52,7 @@ def _get(path: str) -> bytes | None:
             if exc.code == 404:
                 return None
             problem = f"HTTP {exc.code}"
-        except OSError as exc:
+        except (OSError, http.client.HTTPException) as exc:
             problem = type(exc).__name__
     raise NseError(f"{path}: {problem}")
 
