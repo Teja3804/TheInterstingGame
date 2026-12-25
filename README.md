@@ -11,7 +11,9 @@ A paper-only trading system for Indian stock futures, with a decision-support da
 4. **Exit analysis**: what closed trades did afterwards, compared with what replaced them.
 5. **Strategies**: tonight's ranking of about 150 stock futures, each stock's own rules, the live rules
    against a frozen Version 1, and the daily AI search.
-6. **Data**: freshness, sources and warnings.
+6. **WRT other**: a second ₹50 lakh paper account whose ranking also reads US, Asian and European markets,
+   commodities, currencies and bonds, with the links that proved real.
+7. **Data**: freshness, sources and warnings.
 
 Every evening `ranking.yml` reads NSE's public files (futures, options, delivery, investor types), ranks the
 stocks and tests the account's rules on 15 years of real futures prices. How it works, results and
