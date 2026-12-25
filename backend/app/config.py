@@ -376,6 +376,10 @@ class FuturesVersionConfig(BaseModel):
 
     key: str
     name: str
+    margin_cap: float = Field(gt=0)
+    notional_cap: float = Field(gt=0)
+    max_positions: int = Field(ge=1)
+    max_per_side: int = Field(ge=1)
     margin_share: float = Field(gt=0)
     room_days: int = Field(ge=3)
     swing_tilt: float = Field(ge=0, le=2)

@@ -540,11 +540,11 @@ function TestTable({ data }: { data: FuturesResponse }) {
 /** Frozen rules against the live ones, on new sessions only. */
 function Race({ race }: { race: NonNullable<NonNullable<FuturesResponse["backtest"]>["race"]> }) {
   return (
-    <Section title="Live rules against Version 1" aside={<PaperTag />}>
+    <Section title="Live rules against older versions" aside={<PaperTag />}>
       {race.sessions < 1 ? (
         <p>
-          Starts with the first session after {formatDate(race.start)}. Version 1 stays frozen, so any
-          later change has to prove itself against it on days nobody has seen.
+          Starts with the first session after {formatDate(race.start)}. Version 1 and the same rules with ₹15
+          lakh stay frozen, so every later change has to prove itself on days nobody has seen.
         </p>
       ) : (
         <>

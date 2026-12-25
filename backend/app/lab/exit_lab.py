@@ -48,7 +48,7 @@ SAID = 320  # characters kept of each model's conclusion
 
 BRIEF = """\
 You are one member of the exit desk of a PAPER trading project (simulated money, no broker).
-The account holds up to 12 Indian stock futures for days to weeks, long and short. Every evening
+The account holds up to 16 Indian stock futures for days to weeks, long and short. Every evening
 about 150 stocks are ranked from 0 to 1 by a model; it buys the top and shorts the bottom. When a
 trade closes, its place goes to the best free candidate at the next open. Your job is only the
 EXIT: are trades closed at the wrong time, what goes wrong, and which exit rule is better?"""

@@ -1,17 +1,17 @@
 # The futures plan (PAPER only; asked for by the owner on 21 Dec 2026). While `enabled`, this
 # account replaces the share account in paper.yaml: that one stops moving and is kept.
-# Long and short stock futures, up to 12 stocks at a time, with at most 15 lakh used as margin out
-# of 50 lakh (raised from 10 lakh by the owner on 24 Dec 2026). Nothing here places a real order.
+# Long and short stock futures, up to 16 stocks at a time, with at most 20 lakh used as margin out
+# of 50 lakh (the owner raised it from 10 to 15 lakh on 24 Dec and to 20 lakh on 25 Dec 2026). Both
+# accounts use these limits. Nothing here places a real order.
 enabled: true
 market: IN
 account_key: IN-futures-50L
 capital: 5000000
-margin_cap: 1500000            # the money put at work as margin
-notional_cap: 7500000          # total contract value: 1.5 times the account. 15 lakh of margin buys
-                               # this much; with 50 lakh the higher margin limit would change nothing
+margin_cap: 2000000            # the money put at work as margin
+notional_cap: 10000000         # total contract value: twice the account, about what 20 lakh of margin buys
 target_per_month: 200000       # 4% of 50 lakh. A goal to measure against; sizes never chase it
-max_positions: 12              # as many as 75 lakh of contracts allows, usually 9 to 11
-max_per_side: 6                # at most 6 longs and 6 shorts, so a market fall hits only one side
+max_positions: 16              # more stocks at the same size each; better than 12 bigger trades (BACKTEST)
+max_per_side: 8                # at most 8 longs and 8 shorts, so a market fall hits only one side
 max_per_sector: 4
 margin_share: 1.5              # one trade may need 1.5 equal shares of the margin (1.88 lakh). At 1.25 many
                                # good stocks were skipped (BACKTEST: about +0.3 points a month)
@@ -19,8 +19,9 @@ margin_share: 1.5              # one trade may need 1.5 equal shares of the marg
 risk:
   month_loss_limit: 200000     # lose this in a calendar month: close all, wait for the next month
   total_loss_limit: null       # no stop on the total loss (the owner's decision, 24 Dec 2026)
-  fall_warning: 1250000        # a fall from the highest value deeper than any in the tests (11.4 lakh in
-                               # 9 runs since 2012): warn that the ranking may have stopped working
+  fall_warning: 1200000        # the deepest fall from the highest value the owner accepts (25 Dec 2026). It
+                               # warns, it does not stop. About the usual worst fall since 2012 in the
+                               # tests; the worst of 24 repeats fell 15.5 lakh
 
 # Charges on stock futures at a discount broker (Zerodha charge list, read 21 Dec 2026).
 # STT 0.05% on the sell side applies since 1 Apr 2026. Slippage is an ESTIMATE.
@@ -354,8 +355,26 @@ exits:
 race:
   start: 2026-12-24
   frozen:
+    - key: limits15              # today's rules with the limits before 25 Dec: was the raise worth it?
+      name: Same rules, ₹15 lakh and 12 stocks
+      margin_cap: 1500000
+      notional_cap: 7500000
+      max_positions: 12
+      max_per_side: 6
+      margin_share: 1.5
+      room_days: 9
+      swing_tilt: 0
+      cost_weight: 1
+      keep_rank: 0.65
+      swap_lead: 0.2
+      stop_atr: 3
+      max_hold: 20
     - key: v1
       name: Version 1 (rules of 24 Dec 2026)
+      margin_cap: 1500000
+      notional_cap: 7500000
+      max_positions: 12
+      max_per_side: 6
       margin_share: 1.25
       room_days: 19
       swing_tilt: 1
