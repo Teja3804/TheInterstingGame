@@ -9,6 +9,7 @@ import { Paper } from "./pages/Paper";
 import { Risk } from "./pages/Risk";
 import { Stocks } from "./pages/Stocks";
 import { Strategies } from "./pages/Strategies";
+import { WrtOther } from "./pages/WrtOther";
 import { updateIsLate } from "./siteStatus";
 import { useLoad } from "./useLoad";
 
@@ -18,6 +19,7 @@ const VIEWS = [
   ["risk", "Risk desk"],
   ["exits", "Exit analysis"],
   ["strategies", "Strategies"],
+  ["wrt", "WRT other"],
   ["data", "Data"],
 ] as const;
 type View = (typeof VIEWS)[number][0];
@@ -154,6 +156,7 @@ export function App() {
         {view === "exits" && <ExitAnalysis />}
         {view === "strategies" &&
           (futures ? <FuturesStrategies data={futures} /> : <Strategies market={market} />)}
+        {view === "wrt" && <WrtOther zone={zone} />}
         {view === "data" && <DataStatus />}
       </main>
     </div>

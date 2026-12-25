@@ -595,16 +595,24 @@ function Usage({ data }: { data: ExitsResponse }) {
 
 export function ExitAnalysis() {
   const load = useLoad(screens.exits, "exits");
-  const published = load.data;
-  const symbols = published
-    ? [
-        ...published.exits.slice(0, 40).map((e) => e.symbol),
-        ...published.comparisons.flatMap((c) => (c.position ? [c.symbol] : [])),
-      ]
-    : [];
-  const { ticks, last } = useTicks([...new Set(symbols)]);
   if (load.error) return <p className="notice notice-error">Exit analysis unavailable: {load.error}</p>;
-  if (!published) return <p className="notice">Loading the exit analysis…</p>;
+  if (!load.data) return <p className="notice">Loading the exit analysis…</p>;
+  return <ExitView published={load.data} />;
+}
+
+/** `debated`: the models argue about this account's exits every day. */
+export function ExitView({
+  published,
+  debated = true,
+}: {
+  published: ExitsResponse;
+  debated?: boolean;
+}) {
+  const symbols = [
+    ...published.exits.slice(0, 40).map((e) => e.symbol),
+    ...published.comparisons.flatMap((c) => (c.position ? [c.symbol] : [])),
+  ];
+  const { ticks, last } = useTicks([...new Set(symbols)]);
   const data = withLiveExits(published, ticks);
   return (
     <>
@@ -613,7 +621,7 @@ export function ExitAnalysis() {
       <Verdict data={data} />
       <Exited data={data} />
       <Comparisons data={data} />
-      <Debate data={data} />
+      {debated && <Debate data={data} />}
       {data.study && data.study.exits > 0 && <Study study={data.study} />}
       <Usage data={data} />
     </>
