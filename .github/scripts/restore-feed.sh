@@ -7,6 +7,9 @@ state=$(bash .github/scripts/branch-state.sh nse-model)
 if [ "$state" = present ]; then
   bash .github/scripts/fetch-branch.sh nse-model
   git show FETCH_HEAD:futures-model.json > data/futures-model.json
+  # The second account's ranking, which also reads other markets.
+  git show FETCH_HEAD:futures-world.json > data/futures-world.json 2>/dev/null \
+    || rm -f data/futures-world.json
   echo "restored the nightly ranking ($(du -h data/futures-model.json | cut -f1))"
 else
   echo "no nightly ranking yet"

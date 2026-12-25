@@ -425,6 +425,28 @@ class FuturesRaceConfig(BaseModel):
     frozen: list[FuturesVersionConfig]
 
 
+class WorldMarketConfig(BaseModel):
+    key: str
+    symbol: str
+    name: str
+    group: str
+    same_day: bool = False
+    rate: bool = False
+
+
+class FuturesWorldConfig(BaseModel):
+    """The second PAPER account, whose ranking also reads other markets."""
+
+    enabled: bool = False
+    account_key: str
+    name: str
+    month_loss_limit: float = Field(gt=0)
+    weight: float = Field(gt=0, le=1)
+    ready_utc: dt.time
+    history_from: dt.date
+    markets: list[WorldMarketConfig]
+
+
 class FuturesConfig(BaseModel):
     """The long/short futures plan (PAPER). See config/futures.yaml."""
 
@@ -447,6 +469,34 @@ class FuturesConfig(BaseModel):
     lab: FuturesLabConfig
     exits: FuturesExitsConfig
     race: FuturesRaceConfig
+    world: FuturesWorldConfig | None = None
+    follow_exit_debate: bool = True  # use the exit rule the models' debate got approved
+
+    def world_account(self) -> FuturesConfig:
+        """The same plan for the account that also reads other markets."""
+        assert self.world is not None
+        plays = [
+            p.model_copy(
+                update={
+                    "name": "Nightly ranking plus other markets",
+                    "description": "The nightly ranking, and what happened abroad after India "
+                    "closed: US shares, commodities, currencies and bonds, times each stock's own "
+                    "past link with them. Decided again every morning before the open.",
+                }
+            )
+            for p in self.plays
+            if p.family == "ranking"
+        ]
+        return self.model_copy(
+            update={
+                "account_key": self.world.account_key,
+                "risk": self.risk.model_copy(
+                    update={"month_loss_limit": self.world.month_loss_limit}
+                ),
+                "plays": plays,
+                "follow_exit_debate": False,  # its rules were tested on the other account
+            }
+        )
 
 
 class Settings(BaseModel):

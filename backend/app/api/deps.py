@@ -74,3 +74,14 @@ def get_futures() -> FuturesService | None:
     if settings.futures.market not in settings.markets:
         return None
     return FuturesService(settings, get_research())
+
+
+@lru_cache(maxsize=1)
+def get_world() -> FuturesService | None:
+    """The second PAPER account, whose ranking also reads other markets."""
+    settings = get_settings()
+    if get_futures() is None or settings.futures is None:
+        return None
+    if settings.futures.world is None or not settings.futures.world.enabled:
+        return None
+    return FuturesService(settings, get_research(), world=True)

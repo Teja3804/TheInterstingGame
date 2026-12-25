@@ -1,12 +1,16 @@
 """The nightly ranking of stock futures from NSE's public files (.github/workflows/ranking.yml).
 
-    python -m app.nse due --feed ../data/futures-model.json
+    python -m app.nse due --feed ../data/futures-model.json --world ../data/futures-world.json
     python -m app.nse update --state ../nse-state --feed ../nse-model/futures-model.json
 
 `due` prints yes when a finished Indian session is not in the feed yet and NSE's evening files
 should be out, or when the rules changed since the feed was made. `update` fetches the missing
 sessions, scores them and writes the feed; it prints what it did and leaves everything as it was
 when the files are not published yet.
+
+`--world` is the ranking of the second PAPER account, which also reads other markets
+(app.services.world_model). It is due with every new ranking, and once more in the morning when
+America has closed and India has not opened: then only this file is made again.
 """
 
 from __future__ import annotations
@@ -21,10 +25,13 @@ import pandas as pd
 
 from app.config import get_settings
 from app.providers.nse import fetch_day
-from app.services import nse_model
+from app.providers.world import fetch_world
+from app.services import nse_model, world_model
 from app.services.calendars import MarketCalendar, utc_now
 
 READY_AFTER = dt.timedelta(hours=3)  # after the close; the last file comes around 18:30 IST
+PATIENCE = dt.timedelta(hours=2)  # how long to wait for a market the free source is late with
+LAST_CALL = dt.timedelta(minutes=20)  # a ranking started later would miss the open
 
 
 def _calendar() -> MarketCalendar:
@@ -50,11 +57,46 @@ def _made_by_our_rules(feed: dict[str, Any]) -> bool:
     return feed.get("picked_by") == nse_model.picked_by(settings.futures)
 
 
-def due(feed_path: Path, now: dt.datetime) -> bool:
+def next_open(day: dt.date) -> tuple[dt.date, dt.datetime]:
+    """The session after `day` and when it opens."""
+    calendar = _calendar()
+    ahead = calendar.sessions_between(day + dt.timedelta(days=1), day + dt.timedelta(days=15))
+    return ahead[0], calendar.session_open_utc(ahead[0])
+
+
+def night_ready(day: dt.date, ready_utc: dt.time) -> dt.datetime:
+    """When the last American day before the session after `day` is complete."""
+    last = next_open(day)[0] - dt.timedelta(days=1)
+    while last.weekday() >= 5:
+        last -= dt.timedelta(days=1)
+    return dt.datetime.combine(last, ready_utc, dt.UTC)
+
+
+def world_due(world_path: Path, plain: dict[str, Any], now: dt.datetime) -> bool:
+    """Is there no world-aware ranking for the plain one's day, or only the evening's?"""
+    futures = get_settings().futures
+    if futures is None or futures.world is None or not futures.world.enabled:
+        return False
+    day = dt.date.fromisoformat(plain["day"])
+    if now >= next_open(day)[1] - LAST_CALL:
+        return False  # too late for its orders; the next evening makes a new one
+    feed = nse_model.read_feed(world_path)
+    if (
+        feed is None
+        or feed["day"] != plain["day"]
+        or feed.get("picked_by") != world_model.made_by(futures)
+    ):
+        return True
+    return not feed["world"]["final"] and now >= night_ready(day, futures.world.ready_utc)
+
+
+def due(feed_path: Path, now: dt.datetime, world_path: Path | None = None) -> bool:
     last = last_published(now)
     if last is None:
         return False
     feed = nse_model.read_feed(feed_path)
+    if feed is not None and world_path is not None and world_due(world_path, feed, now):
+        return True
     return feed is None or not _made_by_our_rules(feed) or dt.date.fromisoformat(feed["day"]) < last
 
 
@@ -67,7 +109,7 @@ def _vix() -> object:
     return close
 
 
-def update(state: Path, feed_path: Path, now: dt.datetime) -> bool:
+def update(state: Path, feed_path: Path, now: dt.datetime, world_path: Path | None = None) -> bool:
     settings = get_settings()
     assert settings.futures is not None
     last = last_published(now)
@@ -85,17 +127,26 @@ def update(state: Path, feed_path: Path, now: dt.datetime) -> bool:
         print(f"{day}: {len(found.futures)} futures, {len(found.options)} option rows")
     feed = nse_model.read_feed(feed_path)
     current = feed is not None and dt.date.fromisoformat(feed["day"]) >= have[-1]
-    if feed is not None and current and _made_by_our_rules(feed):
+    done = feed is not None and current and _made_by_our_rules(feed)
+    also_world = world_path is not None and (
+        not done or (feed is not None and world_due(world_path, feed, now))
+    )
+    if done and not also_world:
         print("nothing new")
         return False
-    vix = _vix()
-    if len(vix) < 4000:  # type: ignore[arg-type]
-        raise SystemExit("India VIX history is incomplete; trying again next time")
-    nse_model.save_vix(state, vix)  # type: ignore[arg-type]
+    if not done:
+        vix = _vix()
+        if len(vix) < 4000:  # type: ignore[arg-type]
+            raise SystemExit("India VIX history is incomplete; trying again next time")
+        nse_model.save_vix(state, vix)  # type: ignore[arg-type]
     data = nse_model.load(state)
-    scores, rules = nse_model.update_scores(state, data)
+    scores, rules, own = nse_model.update_scores(state, data)
     fut = nse_model.futures_table(state)
     contracts = nse_model.load_contracts(data, fut)
+    if also_world and done:
+        assert world_path is not None
+        _world(state, world_path, now, data, (scores, rules, own), fut, contracts)
+        return True
     tests = nse_model.run_tests(settings.futures, data, scores, contracts)
     tables = {name: nse_model.read_table(state, name) for name in ("opt", "dlv", "part")}
     tables |= {"fut": fut, "vix": pd.read_parquet(state / "vix.parquet")}
@@ -106,7 +157,46 @@ def update(state: Path, feed_path: Path, now: dt.datetime) -> bool:
     nse_model.write_feed(feed_path, new)
     book = tests["book"]
     print(f"ranking for {new['day']}: BACKTEST {book['avg_month_pct']}% a month, {tests['shaken']}")
+    if also_world:
+        assert world_path is not None
+        _world(state, world_path, now, data, (scores, rules, own), fut, contracts)
     return True
+
+
+def _world(
+    state: Path,
+    path: Path,
+    now: dt.datetime,
+    data: Any,
+    ranking: tuple[pd.DataFrame, dict[str, Any], pd.DataFrame],
+    fut: pd.DataFrame,
+    contracts: Any,
+) -> None:
+    """The second account's ranking. A failure here never holds back the first one."""
+    futures = get_settings().futures
+    if futures is None or futures.world is None or not futures.world.enabled:
+        return
+    try:
+        plan = futures.world
+        fetched = fetch_world([m.symbol for m in plan.markets], plan.history_from)
+        world_model.save_prices(state, fetched)
+        waiting = world_model.behind(world_model.read_prices(state), plan)
+        day = data.days[-1].date()
+        opens = next_open(day)[0]
+        ready = night_ready(day, plan.ready_utc)
+        # Late prices are waited for, but not until the open is missed.
+        final = now >= ready and (not waiting or now >= ready + PATIENCE)
+        feed = world_model.make(
+            futures, state, data, ranking, fut, contracts, path, opens, final, now, waiting
+        )
+        world_model.write(path, feed)
+    except Exception:  # noqa: BLE001
+        logging.getLogger(__name__).exception("no ranking with other markets this time")
+        return
+    print(
+        f"ranking with other markets for {feed['day']} "
+        f"({'final' if final else 'evening version'}): {feed['tests']['shaken']}"
+    )
 
 
 def main() -> int:
@@ -115,11 +205,12 @@ def main() -> int:
     parser.add_argument("command", choices=("due", "update"))
     parser.add_argument("--state", type=Path, default=Path("../nse-state"))
     parser.add_argument("--feed", type=Path, required=True)
+    parser.add_argument("--world", type=Path)
     args = parser.parse_args()
     if args.command == "due":
-        print("yes" if due(args.feed, utc_now()) else "no")
+        print("yes" if due(args.feed, utc_now(), args.world) else "no")
     else:
-        update(args.state, args.feed, utc_now())
+        update(args.state, args.feed, utc_now(), args.world)
     return 0
 
 

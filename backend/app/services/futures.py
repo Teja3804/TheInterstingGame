@@ -35,11 +35,13 @@ from app.models import (
     RiskAlert,
     SessionRange,
 )
+from app.services import world_model
 from app.services.analysis import iso_utc
 from app.services.calendars import MarketCalendar
 from app.services.exit_review import ExitPlan, Followed, exit_plan, follow, read_exits, verdict
 from app.services.nse_model import FEED, account_params, picked_by, read_feed
 from app.services.research import MarketResearch, ResearchService, SymbolResearch
+from app.services.world_model import WORLD_FEED
 
 APPROVED_FILE = "futures-approved.json"  # written by `python -m app.lab export`
 RANKING = "ranking"  # the family whose signals come from the nightly feed (app.nse)
@@ -81,11 +83,14 @@ def _r(value: float | None, digits: int = 2) -> float | None:
 
 
 class FuturesService:
-    def __init__(self, settings: Settings, research: ResearchService) -> None:
+    def __init__(self, settings: Settings, research: ResearchService, world: bool = False) -> None:
+        """`world`: the second account, whose ranking also reads other markets."""
         assert settings.futures is not None
         self._settings = settings
         self._research = research
-        self.cfg = settings.futures
+        self.world = world
+        self.cfg = settings.futures.world_account() if world else settings.futures
+        self._made_by = world_model.made_by(settings.futures) if world else picked_by(self.cfg)
         self.params = params_from(self.cfg)
 
     # -- data --------------------------------------------------------------------------------
@@ -104,6 +109,8 @@ class FuturesService:
             approved = json.loads(path.read_text(encoding="utf-8")).get("plays", [])
         except (OSError, ValueError):
             approved = []
+        if self.world:
+            approved = []  # those ideas read NSE prices only: they belong to the first account
         for raw in approved:
             if raw.get("family") not in FAMILIES:  # never the learned one
                 continue
@@ -126,12 +133,16 @@ class FuturesService:
 
     def feed(self) -> dict[str, Any] | None:
         """The nightly ranking: real futures prices, ranks and signals of the last sessions."""
-        return read_feed(REPO_ROOT / "data" / FEED)
+        plain = read_feed(REPO_ROOT / "data" / FEED)
+        if self.world:
+            return world_model.read(REPO_ROOT / "data" / WORLD_FEED, plain)
+        return plain
 
     def keep_feed(self, db: Session) -> None:
         """Copy the ranking into the database, or bring it back when only the database is here."""
-        path = REPO_ROOT / "data" / FEED
-        row = db.get(FuturesFeed, 1)
+        path = REPO_ROOT / "data" / (WORLD_FEED if self.world else FEED)
+        number = 2 if self.world else 1
+        row = db.get(FuturesFeed, number)
         if not path.exists():
             if row is not None:
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -139,7 +150,7 @@ class FuturesService:
             return
         text = path.read_text(encoding="utf-8")
         if row is None:
-            db.add(FuturesFeed(id=1, data=text))
+            db.add(FuturesFeed(id=number, data=text))
         elif row.data != text:
             row.data = text
         db.commit()
@@ -158,7 +169,8 @@ class FuturesService:
 
     def exit_plan(self) -> ExitPlan:
         """How ranking trades end, with the exit debate's approved change if there is one."""
-        return exit_plan(next(p for p in self.cfg.plays if p.family == RANKING))
+        entry = next(p for p in self.cfg.plays if p.family == RANKING)
+        return exit_plan(entry, self.cfg.follow_exit_debate)
 
     def _exit_rules(self) -> dict[str, ExitRule]:
         rule = self.exit_plan().rule
@@ -551,12 +563,14 @@ class FuturesService:
             }
         )
 
-    def _fingerprint(self) -> str:
+    def _fingerprint(self, feed: Mapping[str, Any]) -> str:
         """The rules that decide the ranking's orders. When they change, waiting orders are
         decided again."""
         entry = next(p for p in self.cfg.plays if p.family == RANKING)
-        parts = [picked_by(self.cfg), self.cfg.margin_share, self.exit_plan().values()]
-        return json.dumps([*parts, {k: entry.params[k] for k in sorted(entry.params)}])
+        parts = [self._made_by, self.cfg.margin_share, self.exit_plan().values()]
+        rules = [*parts, {k: entry.params[k] for k in sorted(entry.params)}]
+        # The second account's orders are decided again when the night abroad is over.
+        return json.dumps([*rules, feed["day"], feed["world"]["final"]] if self.world else rules)
 
     def _decide_again(
         self,
@@ -584,7 +598,9 @@ class FuturesService:
         history["notes"].append(
             {
                 "date": day.isoformat(),
-                "title": "Trading rules improved: orders decided again before the open",
+                "title": "The night abroad is over: orders decided again before the open"
+                if self.world
+                else "Trading rules improved: orders decided again before the open",
                 "detail": f"Cancelled: {words(old - new)}. New: {words(new - old)}.",
             }
         )
@@ -612,8 +628,8 @@ class FuturesService:
             and set(history.get("plays") or []) != keys
             and self._before_next_open(account.last_session, now)  # else the next close does it
         )
-        rules = self._fingerprint()
-        ours = feed.get("picked_by") == picked_by(self.cfg)  # else a new ranking is on its way
+        rules = self._fingerprint(feed)
+        ours = feed.get("picked_by") == self._made_by  # else a new ranking is on its way
         again = (
             ours
             and account is not None
@@ -900,6 +916,7 @@ class FuturesService:
             "stopped": state.stopped,
         }
         base["positions"] = positions
+        base["shocks"] = self._shocks(positions)
         view = self._followed(db, feed, history, today_fills)
         checks = self._order_checks(view.trades, state, tests, upcoming)
         base["exit_verdict"] = self._verdict(view, {p["symbol"]: p["pnl"] for p in positions})
@@ -948,6 +965,37 @@ class FuturesService:
         base["fills"] = list(reversed(fills))[:200]
         base["notes"] = list(reversed(history["notes"]))[:50]
         return base
+
+    def _shocks(self, positions: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+        """What a big week in each other market would do to the open trades, going by how each
+        stock moved with it over the last three years. Worst direction first."""
+        made = read_feed(REPO_ROOT / "data" / WORLD_FEED)
+        if made is None or not positions:
+            return []
+        out = []
+        for m in made["world"].get("exposures", []):
+            hits = {
+                p["symbol"]: (1 if p["side"] == LONG else -1)
+                * p["value"]
+                * m["effects"][p["symbol"]]
+                for p in positions
+                if p["symbol"] in m["effects"]
+            }
+            total = sum(hits.values()) / 100
+            out.append(
+                {
+                    "key": m["key"],
+                    "name": m["name"],
+                    "rate": m["rate"],
+                    # The direction that hurts, and what it would cost.
+                    "move_pct": -m["move_pct"] if total > 0 else m["move_pct"],
+                    "effect": -round(abs(total)),
+                    "most": max(hits, key=lambda s: hits[s] * (1 if total > 0 else -1))
+                    if hits
+                    else None,
+                }
+            )
+        return sorted(out, key=lambda r: r["effect"])
 
     # -- the exit department ---------------------------------------------------------------------
 
@@ -1053,7 +1101,8 @@ class FuturesService:
 
     def exits_payload(self, db: Session, now: dt.datetime) -> dict[str, Any]:
         """The Exit analysis page."""
-        c, plan, saved = self.cfg.exits, self.exit_plan(), read_exits()
+        c, plan = self.cfg.exits, self.exit_plan()
+        saved = {} if self.world else read_exits()  # the debate is about the first account
         body = self.payload(db, now)
         out: dict[str, Any] = {
             "label": "PAPER",
@@ -1310,6 +1359,19 @@ class FuturesService:
                     "price, which can hide a loss.",
                 )
         repeats = (body.get("backtest") or {}).get("shaken") or {}  # one run can be lucky
+        worst = next(iter(body.get("shocks") or []), None)
+        if worst and -worst["effect"] >= 0.5 * c.risk.month_loss_limit:
+            unit = " points" if worst["rate"] else "%"
+            add(
+                "fut_world",
+                "MEDIUM",
+                "PAPER",
+                f"The open trades lean on one market: {worst['name']}",
+                f"A move of {worst['move_pct']:+g}{unit} there in a week would cost about "
+                f"{-worst['effect']:,} INR, going by the last three years. Most of it from "
+                f"{worst['most']}.",
+                "Nothing to do now. Expect the trades to lose together if it happens.",
+            )
         average = repeats.get("avg_month_pct", book.get("avg_month_pct"))
         reached = repeats.get("months_at_target", book.get("months_at_target")) or 0
         if average is not None and average < 100 * c.target_per_month / c.capital:

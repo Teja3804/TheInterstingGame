@@ -357,6 +357,9 @@ def cmd_export(state: Path, out: Path, repo: str) -> int:
         else None,
     }
     (out / "lab-desk.json").write_text(json.dumps(desk, indent=1), encoding="utf-8")
+    talk = state / "world" / "debate.json"  # the models on other markets, for "WRT other"
+    if talk.is_file():
+        (out / "world-debate.json").write_text(talk.read_text(encoding="utf-8"), encoding="utf-8")
     print(
         f"Exported {len(ideas)} paper idea(s), rule change: {'yes' if ledger.rules.get('applied') else 'none'}."
     )

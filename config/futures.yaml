@@ -365,6 +365,55 @@ race:
       stop_atr: 3
       max_hold: 20
 
+# The second PAPER account, "WRT other": the same money, engine, stocks and rules, but its ranking also
+# reads other markets. Orders are decided again each morning, when America has closed and before
+# India opens. app/core/world.py says what is read and when it was known.
+world:
+  enabled: true
+  account_key: IN-futures-50L-world
+  name: WRT other
+  month_loss_limit: 200000
+  weight: 0.5                  # share of the world-aware model in the score; the rest is the plain ranking
+  ready_utc: "22:30"           # America has closed and the free source has its day
+  history_from: 2006-01-01
+  markets:                     # Yahoo Finance symbols (free, delayed, unofficial). same_day: closes before
+    # India does, so its day is known the same evening. rate: a yield, its change counts in points.
+    # Tried and left out: natural gas (the free series jumps whenever the contract changes), cotton,
+    # sugar and soybean oil (no link with any stock beyond luck).
+    - {key: us, symbol: "^GSPC", name: "S&P 500 (US)", group: us}
+    - {key: ustech, symbol: "^NDX", name: "Nasdaq 100 (US tech)", group: us}
+    - {key: itfirms, symbol: "ACN", name: "Accenture (US IT services)", group: us}
+    - {key: usbank, symbol: "XLF", name: "US banks", group: us}
+    - {key: credit, symbol: "HYG", name: "US risky bonds", group: us}
+    - {key: vix, symbol: "^VIX", name: "US fear index", group: us}
+    - {key: cars, symbol: "GM", name: "General Motors", group: us}
+    - {key: pharma, symbol: "XLV", name: "US health care", group: us}
+    - {key: infy, symbol: "INFY", name: "Infosys in New York", group: twins}
+    - {key: wit, symbol: "WIT", name: "Wipro in New York", group: twins}
+    - {key: hdb, symbol: "HDB", name: "HDFC Bank in New York", group: twins}
+    - {key: ibn, symbol: "IBN", name: "ICICI Bank in New York", group: twins}
+    - {key: rdy, symbol: "RDY", name: "Dr Reddys in New York", group: twins}
+    - {key: inda, symbol: "INDA", name: "India fund in New York", group: twins}
+    - {key: oil, symbol: "BZ=F", name: "Oil (Brent)", group: energy}
+    - {key: oilshares, symbol: "XLE", name: "US oil companies", group: energy}
+    - {key: gold, symbol: "GC=F", name: "Gold", group: metals}
+    - {key: silver, symbol: "SI=F", name: "Silver", group: metals}
+    - {key: copper, symbol: "HG=F", name: "Copper", group: metals}
+    - {key: steel, symbol: "SLX", name: "Steel makers", group: metals}
+    - {key: miners, symbol: "BHP", name: "BHP (mining)", group: metals}
+    - {key: alu, symbol: "AA", name: "Alcoa (aluminium)", group: metals}
+    - {key: japan, symbol: "^N225", name: "Nikkei 225 (Japan)", group: asia, same_day: true}
+    - {key: hk, symbol: "^HSI", name: "Hang Seng (Hong Kong)", group: asia, same_day: true}
+    - {key: china, symbol: "000001.SS", name: "Shanghai (China)", group: asia, same_day: true}
+    - {key: korea, symbol: "^KS11", name: "Kospi (Korea)", group: asia, same_day: true}
+    - {key: uk, symbol: "^FTSE", name: "FTSE 100 (UK)", group: europe}
+    - {key: germany, symbol: "^GDAXI", name: "DAX (Germany)", group: europe}
+    - {key: em, symbol: "EEM", name: "Emerging markets", group: us}
+    - {key: dollar, symbol: "DX-Y.NYB", name: "US dollar index", group: money}
+    - {key: inr, symbol: "INR=X", name: "Rupees per dollar", group: money}
+    - {key: yen, symbol: "JPY=X", name: "Yen per dollar", group: money}
+    - {key: us10y, symbol: "^TNX", name: "US 10-year yield", group: money, rate: true}
+
 # The daily AI lab under this plan: free models propose long/short ideas from these families.
 lab:
   development_end: 2025-12-09
