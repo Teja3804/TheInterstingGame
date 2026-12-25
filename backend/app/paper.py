@@ -16,7 +16,7 @@ import json
 import logging
 import sys
 
-from app.api.deps import get_futures, get_paper, get_riskdesk
+from app.api.deps import get_futures, get_paper, get_riskdesk, get_world
 from app.db import get_session_factory, init_db
 from app.services.calendars import utc_now
 
@@ -35,6 +35,11 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
             report = futures.update(db, utc_now())
             report["risk_desk"] = futures.risk_update(db, utc_now())
+            second = get_world()
+            if second is not None:  # the account that also reads other markets
+                second.keep_feed(db)
+                report["wrt_other"] = second.update(db, utc_now())
+                report["wrt_other"]["risk_desk"] = second.risk_update(db, utc_now())
         print(json.dumps(report, indent=2))
         return 0
     if args[:1] == ["enter-at-close"]:

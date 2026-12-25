@@ -4,6 +4,9 @@
 # account's rules and saves the tables back. The small result goes to the `nse-model` branch,
 # which the paper account and the site read. Started by publish-site.yml when a finished session
 # has no ranking yet; the cron line is only a backup.
+#
+# The second PAPER account ("WRT other") also reads other markets. Its ranking is made with the evening
+# one, and once more in the morning when America has closed and India has not opened yet.
 name: Nightly ranking
 
 on:
@@ -19,7 +22,7 @@ permissions:
 jobs:
   rank:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     concurrency:
       group: nightly-ranking
       cancel-in-progress: false
@@ -46,15 +49,17 @@ jobs:
         id: rank
         working-directory: backend
         run: |
-          before=$(sha256sum ../data/futures-model.json 2>/dev/null || true)
-          python -m app.nse update --state ../nse-state --feed ../data/futures-model.json
-          after=$(sha256sum ../data/futures-model.json 2>/dev/null || true)
+          before=$(sha256sum ../data/futures-*.json 2>/dev/null || true)
+          python -m app.nse update --state ../nse-state --feed ../data/futures-model.json \
+            --world ../data/futures-world.json
+          after=$(sha256sum ../data/futures-*.json 2>/dev/null || true)
           if [ "$before" != "$after" ]; then echo "new=yes" >> "$GITHUB_OUTPUT"; fi
 
       - name: Save the tables and the ranking
         if: steps.rank.outputs.new == 'yes'
         run: |
           mkdir nse-model && cp data/futures-model.json nse-model/
+          if [ -f data/futures-world.json ]; then cp data/futures-world.json nse-model/; fi
           for branch in nse-data nse-model; do
             folder=$([ "$branch" = nse-data ] && echo nse-state || echo nse-model)
             (

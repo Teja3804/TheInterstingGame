@@ -18,10 +18,12 @@ from app.api.deps import (
     get_research,
     get_riskdesk,
     get_settings_dep,
+    get_world,
 )
 from app.config import Settings
 from app.core import freshness
 from app.db import get_db
+from app.services import world_page
 from app.services.analysis import AnalysisService, iso_utc, series_to_json
 from app.services.calendars import MarketClock, utc_now
 from app.services.futures import FuturesService
@@ -416,12 +418,16 @@ def paper_update(
     paper: PaperService = Depends(get_paper),
     desk: RiskDeskService = Depends(get_riskdesk),
     futures: FuturesService | None = Depends(get_futures),
+    world: FuturesService | None = Depends(get_world),
 ) -> dict[str, Any]:
     """Move the paper account forward through every completed session not yet processed,
     then record the risk desk's alerts."""
     if futures is not None:
         report = futures.update(db, utc_now())
         report["risk_desk"] = futures.risk_update(db, utc_now())
+        if world is not None:
+            report["wrt_other"] = world.update(db, utc_now())
+            report["wrt_other"]["risk_desk"] = world.risk_update(db, utc_now())
         return report
     report = paper.update(db, utc_now())
     report["risk_desk"] = desk.update(db, utc_now())
@@ -439,13 +445,29 @@ def exit_analysis(
     return futures.exits_payload(db, utc_now())
 
 
+@router.get("/world")
+def other_markets(
+    db: Session = Depends(get_db),
+    futures: FuturesService | None = Depends(get_futures),
+    world: FuturesService | None = Depends(get_world),
+) -> dict[str, Any]:
+    """The second PAPER account, whose ranking also reads other markets, next to the first."""
+    if futures is None or world is None:
+        raise HTTPException(status_code=404, detail="the second account is off")
+    return world_page.page(futures, world, db, utc_now())
+
+
 @router.get("/riskdesk")
 def risk_desk(
     db: Session = Depends(get_db),
     desk: RiskDeskService = Depends(get_riskdesk),
     futures: FuturesService | None = Depends(get_futures),
+    world: FuturesService | None = Depends(get_world),
 ) -> dict[str, Any]:
     """The risk desk: alerts and the account's state against its limits."""
     if futures is not None:
-        return futures.risk_payload(db, utc_now())
+        first = futures.risk_payload(db, utc_now())
+        if world is None:
+            return first
+        return world_page.joined_risk(first, world.risk_payload(db, utc_now()))
     return desk.payload(db, utc_now())

@@ -93,9 +93,12 @@ def load(state: Path) -> Nse:
 # -- scores --------------------------------------------------------------------------------------
 
 
-def update_scores(state: Path, data: Nse) -> tuple[pd.DataFrame, dict[str, list[ranker.Rule]]]:
+def update_scores(
+    state: Path, data: Nse
+) -> tuple[pd.DataFrame, dict[str, list[ranker.Rule]], pd.DataFrame]:
     """Scores of every session since 2012. A stored score is never changed: only sessions after
-    the last stored one are scored, unless the model's version changed."""
+    the last stored one are scored, unless the model's version changed. Also returns each stock's
+    rules and its own score."""
     own, rules = ranker.stock_scores(data)
     path = state / f"scores_{ranker.VERSION}.parquet"
     old = pd.DataFrame()
@@ -105,7 +108,7 @@ def update_scores(state: Path, data: Nse) -> tuple[pd.DataFrame, dict[str, list[
     since = None
     if not old.empty:
         if old.index[-1] >= data.days[-1]:
-            return old, rules
+            return old, rules, own
         since = (old.index[-1] + pd.Timedelta(days=1)).date()
     logger.info("scoring from %s", since or ranker.FIRST_YEAR)
     new = ranker.model_scores(data, own, since)
@@ -113,7 +116,7 @@ def update_scores(state: Path, data: Nse) -> tuple[pd.DataFrame, dict[str, list[
     for stale in state.glob("scores_*.parquet"):
         stale.unlink()
     scores.astype(np.float32).to_parquet(path, compression="zstd")
-    return scores, rules
+    return scores, rules, own
 
 
 # -- past results --------------------------------------------------------------------------------
@@ -189,11 +192,15 @@ def backtest_panels(data: Nse, sectors: Mapping[str, str]) -> Panels:
 
 
 def run_tests(
-    cfg: FuturesConfig, data: Nse, scores: pd.DataFrame, contracts: Contracts
+    cfg: FuturesConfig,
+    data: Nse,
+    scores: pd.DataFrame,
+    contracts: Contracts,
+    with_race: bool = True,
 ) -> dict[str, Any]:
     """The account's own rules and engine from 2012 on, on real futures prices (BACKTEST)."""
     entry = next(p for p in cfg.plays if p.family == "ranking")
-    plan = exit_plan(entry)
+    plan = exit_plan(entry, cfg.follow_exit_debate)
     play = plan.play(entry)
     params = account_params(cfg)
     panels = backtest_panels(data, cfg.contracts.sector_of())
@@ -278,7 +285,7 @@ def run_tests(
             ),
         },
         "fresh": fresh_starts(cfg, replay, [p.date for p in points], recent),
-        "race": race(cfg, data, scores, contracts, panels),
+        **({"race": race(cfg, data, scores, contracts, panels)} if with_race else {}),
         "plays": {},
         "exits": study(all_fills, panels.open, panels.close, contracts, recent),
         "stocks": int(data.universe.iloc[-1].sum()),
@@ -368,7 +375,7 @@ def race(
     if late.empty:
         return {"start": start.isoformat(), "sessions": 0, "runners": []}
     params = account_params(cfg)
-    plan = exit_plan(entry)
+    plan = exit_plan(entry, cfg.follow_exit_debate)
     rows: list[dict[str, Any]] = []
 
     def enter(key: str, name: str, signals: pd.DataFrame, values: pd.DataFrame, **own: Any) -> None:

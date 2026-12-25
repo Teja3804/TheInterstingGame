@@ -94,10 +94,10 @@ jobs:
       - name: Take the nightly ranking
         run: bash .github/scripts/restore-feed.sh
 
-      - name: Is a new ranking due (a finished Indian session without one)?
+      - name: Is a new ranking due (a finished Indian session, or the night abroad is over)?
         id: rankdue
         working-directory: backend
-        run: echo "due=$(python -m app.nse due --feed ../data/futures-model.json)" >> "$GITHUB_OUTPUT"
+        run: echo "due=$(python -m app.nse due --feed ../data/futures-model.json --world ../data/futures-world.json)" >> "$GITHUB_OUTPUT"
 
       - name: Take the strategy lab's results for the paper account
         # The exit rule approved by the exit debate is used from here on. Judge-promoted ideas join the weekly strategy choice; a rule change the judge applied

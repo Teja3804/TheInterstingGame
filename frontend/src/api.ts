@@ -1078,6 +1078,8 @@ export interface FuturesResponse {
     months: { month: string; profit: number; pct: number }[];
   };
   inputs?: FuturesInputs | null;
+  /** What a big week in another market would do to the open trades, worst first. */
+  shocks?: WorldShock[];
   /** Tonight's place of every ranked stock: 0 worst, 1 best. */
   ranks?: Record<string, number>;
   lab?: {
@@ -1097,6 +1099,108 @@ export interface FreshStarts {
   lowest_pct?: number;
   year_pct?: number;
   worst_year_pct?: number;
+}
+
+export interface WorldShock {
+  key: string;
+  name: string;
+  rate: boolean;
+  move_pct: number;
+  effect: number;
+  most: string | null;
+}
+
+/** world.json: the second paper account, whose ranking also reads other markets. */
+export interface WorldSide {
+  since_start: number | null;
+  value: number | null;
+  total_pnl: number | null;
+  month_pnl: number | null;
+  trades_open: number;
+  if_every_stop: number | null;
+  avg_month_pct: number | null;
+  recent_month_pct: number | null;
+  worst_fall_pct: number | null;
+  months_at_target: number | null;
+}
+export interface WorldMarket {
+  key: string;
+  name: string;
+  group: string;
+  rate: boolean;
+  same_day: boolean;
+  price: number;
+  price_date: string;
+  day_pct: number | null;
+  week_pct: number | null;
+  month_pct: number | null;
+}
+export interface WorldLink {
+  stock: string;
+  market: string;
+  corr: number;
+  z: number;
+  same_years: number;
+  years: number;
+  last3: number;
+  effect_pct: number;
+}
+export interface WorldEvidence {
+  name: string;
+  cells: { sessions: number; corr: number; t: number }[];
+}
+export interface WorldDebate {
+  date: string;
+  asked: number;
+  summary: string;
+  members: { name: string; first: string; last: string; says: string; judge: string }[];
+  links: { stock: string; market: string; said: string; by: string; result: string; corr: number }[];
+  ideas: { idea: string; month_pct: number; result: string }[];
+}
+export interface WorldResponse {
+  account: FuturesResponse;
+  exits: ExitsResponse;
+  risk: RiskDeskResponse;
+  compare: { from: string | null; plain: WorldSide; world: WorldSide };
+  debate: WorldDebate | null;
+  world: {
+    day: string;
+    made_at_utc: string;
+    final: boolean;
+    opens: string;
+    waiting: string[];
+    markets: WorldMarket[];
+    effects: {
+      symbol: string;
+      held: boolean;
+      effect_pct: number;
+      from: { market: string; name: string; moved_pct: number; effect_pct: number }[];
+    }[];
+    connections: {
+      from: string;
+      to: string;
+      weeks: number;
+      stocks: number;
+      pairs: number;
+      bar: number;
+      strong_share: number;
+      strong_share_luck: number;
+      unstable: number;
+      links: WorldLink[];
+      nifty: { market: string; corr: number | null; last3: number | null }[];
+    };
+    evidence: { rows: WorldEvidence[]; groups: WorldEvidence[]; years: Record<string, number> };
+    stops: {
+      limit: number | null;
+      live: boolean;
+      runs: number;
+      net: number;
+      avg_month_pct: number;
+      recent_month_pct: number;
+      worst_month_pct: number;
+      worst_fall_pct: number;
+    }[];
+  } | null;
 }
 
 /** exits.json: the exit department (docs/FUTURES_PLAN.md). */
@@ -1278,6 +1382,7 @@ export const screens = {
       SNAPSHOT ? "./data/riskdesk.json" : "/api/riskdesk",
     ),
   exits: () => request<ExitsResponse>(SNAPSHOT ? "./data/exits.json" : "/api/exits"),
+  world: () => request<WorldResponse>(SNAPSHOT ? "./data/world.json" : "/api/world"),
   symbol: async (symbol: string): Promise<SymbolBundle> => {
     if (SNAPSHOT)
       return request<SymbolBundle>(`./data/symbols/${safeName(symbol)}.json`);

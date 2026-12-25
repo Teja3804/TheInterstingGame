@@ -22,9 +22,11 @@ from app.api.deps import (
     get_quotes,
     get_research,
     get_riskdesk,
+    get_world,
 )
 from app.config import get_settings
 from app.db import get_session_factory, init_db
+from app.services import world_page
 from app.services.analysis import iso_utc
 from app.services.calendars import utc_now
 
@@ -67,12 +69,19 @@ def export(output: Path, sessions: int, scheduled: bool = False) -> int:
         if futures is not None:
             futures.keep_feed(db)
             _write(output / "paper.json", futures.payload(db, utc_now()))
-            _write(output / "riskdesk.json", futures.risk_payload(db, utc_now()))
+            desk = futures.risk_payload(db, utc_now())
             _write(output / "exits.json", futures.exits_payload(db, utc_now()))
+            second = get_world()
+            if second is not None:
+                second.keep_feed(db)
+                body = world_page.page(futures, second, db, utc_now())
+                _write(output / "world.json", body)
+                desk = world_page.joined_risk(desk, body["risk"])
+            _write(output / "riskdesk.json", desk)
         else:
             _write(output / "paper.json", get_paper().payload(db, utc_now()))
             _write(output / "riskdesk.json", get_riskdesk().payload(db, utc_now()))
-        count = 7 if futures is None else 8
+        count = 7 if futures is None else 8 + (get_world() is not None)
         for market in settings.markets.values():
             for symbol in market.symbols:
                 body = {

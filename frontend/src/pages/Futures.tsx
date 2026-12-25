@@ -2,7 +2,7 @@
 // figure comes from the backend (paper.json while config/futures.yaml is enabled), except the
 // live profit of open trades, which ../live works out from the price stream.
 import { useEffect, useState } from "react";
-import type { FuturesOutlook, FuturesResponse, FuturesTest, OutlookRow, SeasonRow } from "../api";
+import type { FuturesOutlook, FuturesResponse, FuturesTest, OutlookRow, SeasonRow, WorldShock } from "../api";
 import { BacktestTag, pct, Section, signed, Stat, Warnings } from "../components/bits";
 import { formatDate, formatNumber, signClass } from "../format";
 import { useTicks, withLive } from "../live";
@@ -606,6 +606,50 @@ function TestStats({ test, capital }: { test: FuturesTest; capital: number }) {
 }
 
 /** Below the alerts on the Risk desk page: the limits, and what the rules did in the past. */
+/** Points for a yield, percent for everything else. */
+export const worldMove = (value: number | null | undefined, rate: boolean, digits = 1) =>
+  value == null
+    ? "–"
+    : rate
+      ? `${value > 0 ? "+" : value < 0 ? "−" : ""}${formatNumber(Math.abs(value), 2)} points`
+      : signed(value, digits);
+
+function Shocks({ rows }: { rows: WorldShock[] }) {
+  return (
+    <Section title="If the world moves against us" aside={<PaperTag />}>
+      <p>
+        What one bad week in each market would do to the trades open now, going by how each stock
+        moved with it over the last three years.
+      </p>
+      <div className="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Market</th>
+              <th className="num">A big week that hurts</th>
+              <th className="num">Our trades</th>
+              <th>Hit hardest</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((s) => (
+              <tr key={s.key}>
+                <td>{s.name}</td>
+                <td className="num">{worldMove(s.move_pct, s.rate)}</td>
+                <td className={`num ${signClass(s.effect)}`}>{inr(s.effect, true)}</td>
+                <td>{s.most ? name(s.most) : "–"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="footnote">
+        Each market alone. They often move together, so do not add the rows up.
+      </p>
+    </Section>
+  );
+}
+
 export function FuturesRisk({ data }: { data: FuturesResponse }) {
   const test = data.backtest;
   return (
@@ -633,6 +677,7 @@ export function FuturesRisk({ data }: { data: FuturesResponse }) {
           </div>
         </Section>
       )}
+      {(data.shocks?.length ?? 0) > 0 && <Shocks rows={data.shocks ?? []} />}
       <Section title="Limits the account obeys">
         <ul className="findings">
           {data.rules.map((rule) => (

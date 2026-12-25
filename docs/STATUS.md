@@ -1,9 +1,25 @@
 # Status
 
 Last updated: 2026-12-24. Futures plan (PAPER) run by a nightly ranking of
-every liquid stock future, on real NSE futures prices. PRs #5 to #40 merged before it.
+every liquid stock future, on real NSE futures prices. PRs #5 to #41 merged before it.
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-25: second paper account, "WRT other"
+
+Asked for: relate NSE stocks to foreign markets, commodities, currencies and bonds, check that the links are not
+luck, let other models argue, and run a second ₹50 lakh account on it with its own risk and exits. Method,
+results and what was dropped: `docs/FUTURES_PLAN.md`, "The second account".
+
+- New page **WRT other** (`world.json`, `/api/world`): account, connections, risk, exits, the models' views.
+- The nightly job makes a second file, `futures-world.json`, in the evening and again after America closes
+  (`python -m app.nse due|update --world`). World prices are kept as `world.parquet` on `nse-data`.
+- Risk desk: what a bad week in each other market would do to the open trades, for both accounts.
+
+Verified by running it: tests, linters, type checks; evening and morning runs on real data; both accounts on a
+copy of the live database; every tab in a browser at two widths.
+Known limits: the free source is sometimes hours late with American closing prices (the job waits up to two
+hours, then uses what it has); the morning run depends on GitHub starting in time.
 
 ## 2026-12-24 late night: no stop on the total loss
 

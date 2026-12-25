@@ -212,6 +212,62 @@ Stocks with bigger swings earned more: the calmest third of stocks made little.
   Leaving at the open or later when a rank fades: no difference. Cutting trades that are far down by
   12:15: no reliable gain. Stops do act during the day.
 
+## The second account: "WRT other" (since 25 Dec 2026)
+
+Asked for by the owner: a second ₹50 lakh paper account that trades the same liquid stocks with the same
+rules, but also relates them to other markets. It has its own ranking, orders, risk alerts, exit review and
+page. Settings: `world:` in `config/futures.yaml`. Code: `core/world.py`, `services/world_model.py`.
+
+- **What it reads** (Yahoo Finance, free, delayed, since 2006): S&P 500, Nasdaq 100, US sectors, fear
+  index and risky bonds; Indian companies listed in New York; Brent, US oil companies; gold, silver, copper,
+  steel, mining, aluminium; Japan, Hong Kong, China, Korea; UK, Germany; emerging markets; the dollar index,
+  rupee, yen and US 10-year yield. 33 series.
+- **Links**: each stock's own move (without the Nifty's part) against every market, learned on the 750
+  sessions before, refreshed monthly.
+- **When it decides**: a price counts only once that market had closed. The evening ranking uses what is
+  known then; when America has closed the ranking is made again and the waiting orders are decided again
+  before India opens. If that run fails, the evening's orders stand.
+- **The score** is half the plain ranking, half a model that also reads these conditions.
+- **Exits**: the same rules; the rank that decides them includes the other markets. The daily exit debate
+  concerns the first account only.
+- **Risk desk**: for both accounts, what a bad week in each other market would do to the open trades. Alerts
+  about its PAPER trades also appear on the main risk desk, starting with "WRT other:".
+
+**Which connections are real** (weekly moves since 2009, BACKTEST). Of about 4,850 pairs, 10% have a strong link
+(z above 3) against 0.2% by luck. About 200 pass everything: stronger than the strongest lucky pair, the same
+way in 3 of 4 years, and still there lately. Oil companies rise with oil; paint and adhesive makers fall;
+Hindalco, Vedanta, Tata Steel, Hindustan Zinc, NMDC follow metals and miners; IT follows US IT services;
+Muthoot Finance follows gold; Tata Motors follows US and German cars. **Reliance has no link with oil.** The
+rupee, US yields and China move the Nifty more than single stocks.
+
+**Does it predict?** (rank correlation with the move after the next open; the plain ranking has 0.057)
+
+| | Next day | 10 days |
+|---|---:|---:|
+| Known by the Indian evening | 0.00 | 0.01 |
+| Overnight abroad | **0.030** (t 12) | **0.017** (t 6) |
+| Check: the night before | 0.00 | 0.01 |
+| Check: links of a wrong stock | 0.00 | 0.00 |
+
+Positive in every year since 2012. It comes from New York listings, metals, US shares and oil; not from Europe,
+currencies or bonds. Alone it is about as large as the costs, so it is only used on top of the ranking.
+
+**The account** (BACKTEST, 7 repeats): +2.09% a month since 2012 against +1.76%, and +2.35% against +1.97% since
+2024 (t 3.0). A control with as many extra models but no other markets made +1.88%, so about a third of the gain is
+only that; the lead over the control has t 1.8, which is not beyond doubt. Its worst fall was no smaller.
+
+Monthly stop at ₹2, 3, 4 lakh or none: the average month is the same within 0.06 points, while the worst
+month and the worst fall grow without a stop. ₹2 lakh stays.
+
+Tried on top and dropped: enter only when the night agrees (−0.19 a month, smaller falls), skip names the night is
+against (+0.03), more weight on the night (−0.01), close when the night is against a trade (−0.23), other rank
+limits and stop distances (none better). Left out of the data: natural gas (the free series jumps with every
+contract change), cotton, sugar, soybean oil (no links).
+
+**The models' debate** (25 Dec 2026, two rounds, 5 of 10 free models answered, statistics only): first 4 no and
+1 partly; after seeing the tests 4 said run it on paper. Of the 21 links they named, 4 are clear and 5 likely.
+Stored in `research/world/debate.json`, shown on the page.
+
 ## The AI lab under this plan (`app/lab/futures_lab.py`)
 
 Same daily run and judge, new ledger in `research/futures/`. Free models propose long/short ideas
