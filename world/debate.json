@@ -1,0 +1,234 @@
+{
+ "date": "2026-12-25",
+ "asked": 10,
+ "summary": "Before the tests most said no. After seeing the results, 4 of 5 say run it on paper.",
+ "members": [
+  {
+   "name": "Nemotron 3.5 Super",
+   "first": "no",
+   "last": "yes, as a small addition",
+   "says": "The links are real (Tata Motors with Ford, Hindalco with aluminium, Infosys with the Nasdaq), but the overnight effect alone is only as big as trading costs. Use it on top of the normal ranking and stop if it makes no money after costs.",
+   "judge": "Right. That is how it is built: half normal ranking, half a model that also reads other markets."
+  },
+  {
+   "name": "Particle 1",
+   "first": "no",
+   "last": "yes",
+   "says": "I was wrong to reject the second account: the mix beat both the current ranking and the control. The lead over the control is modest, so slippage or overfitting could erase it.",
+   "judge": "Right. The control had as many models but no world data. The lead over it is not yet beyond doubt."
+  },
+  {
+   "name": "Nemotron 3 Nano",
+   "first": "no",
+   "last": "yes",
+   "says": "I was wrong that costs would eat the whole edge. The risk left is that the small overnight signal gets lost in slippage.",
+   "judge": "Fair. Three of the six links it named do not exist, and Titan moves with gold, not against it."
+  },
+  {
+   "name": "Flint 1.1",
+   "first": "partly",
+   "last": "yes, without the extra rules",
+   "says": "I was wrong that overnight moves are already in the price. Run the base mix only: the extra entry and exit rules made it worse. Stop if it fails to beat the current ranking.",
+   "judge": "Right on the rules. It misread one result: Infosys does move with the Nasdaq."
+  },
+  {
+   "name": "Nemotron 3.5 Lightning",
+   "first": "no",
+   "last": "no",
+   "says": "The edge disappears after costs, and foreign links are far too small to matter.",
+   "judge": "Wrong on the numbers: charges and slippage are already taken off in our tests."
+  }
+ ],
+ "links": [
+  {
+   "stock": "TMPV",
+   "market": "Ford",
+   "said": "+",
+   "by": "Nemotron 3.5 Super",
+   "result": "clear link",
+   "corr": 0.25
+  },
+  {
+   "stock": "NATIONALUM",
+   "market": "Alcoa (aluminium)",
+   "said": "+",
+   "by": "Particle 1",
+   "result": "clear link",
+   "corr": 0.36
+  },
+  {
+   "stock": "INFY",
+   "market": "Nasdaq 100",
+   "said": "+",
+   "by": "Flint 1.1",
+   "result": "clear link",
+   "corr": 0.2
+  },
+  {
+   "stock": "HINDALCO",
+   "market": "Aluminium",
+   "said": "+",
+   "by": "Nemotron 3 Nano",
+   "result": "clear link",
+   "corr": 0.47
+  },
+  {
+   "stock": "JSWSTEEL",
+   "market": "ArcelorMittal",
+   "said": "+",
+   "by": "Particle 1",
+   "result": "likely, but weak",
+   "corr": 0.12
+  },
+  {
+   "stock": "SUNPHARMA",
+   "market": "Teva",
+   "said": "+",
+   "by": "Particle 1",
+   "result": "likely, but weak",
+   "corr": 0.16
+  },
+  {
+   "stock": "TCS",
+   "market": "Nasdaq 100",
+   "said": "+",
+   "by": "Flint 1.1",
+   "result": "likely, but weak",
+   "corr": 0.13
+  },
+  {
+   "stock": "TMPV",
+   "market": "FTSE 100",
+   "said": "+",
+   "by": "Nemotron 3.5 Lightning",
+   "result": "likely, but weak",
+   "corr": 0.16
+  },
+  {
+   "stock": "HINDCOPPER",
+   "market": "Freeport (copper)",
+   "said": "+",
+   "by": "Particle 1",
+   "result": "likely, short history",
+   "corr": 0.27
+  },
+  {
+   "stock": "TITAN",
+   "market": "Gold",
+   "said": "-",
+   "by": "Nemotron 3 Nano",
+   "result": "wrong way round: it moves with gold, weakly",
+   "corr": 0.14
+  },
+  {
+   "stock": "RELIANCE",
+   "market": "Oil",
+   "said": "-",
+   "by": "Nemotron 3 Nano",
+   "result": "no link",
+   "corr": 0.08
+  },
+  {
+   "stock": "RELIANCE",
+   "market": "S&P 500",
+   "said": "+",
+   "by": "Flint 1.1",
+   "result": "no link",
+   "corr": 0.0
+  },
+  {
+   "stock": "HDFCBANK",
+   "market": "Rupees per dollar",
+   "said": "-",
+   "by": "Flint 1.1",
+   "result": "no link",
+   "corr": -0.04
+  },
+  {
+   "stock": "MUTHOOTFIN",
+   "market": "Copper",
+   "said": "+",
+   "by": "Nemotron 3 Nano",
+   "result": "too weak to tell",
+   "corr": 0.15
+  },
+  {
+   "stock": "HINDALCO",
+   "market": "Gold",
+   "said": "-",
+   "by": "Nemotron 3.5 Super",
+   "result": "no link that way",
+   "corr": 0.1
+  },
+  {
+   "stock": "ADANIPORTS",
+   "market": "FTSE 100",
+   "said": "+",
+   "by": "Nemotron 3.5 Super",
+   "result": "no link",
+   "corr": -0.06
+  },
+  {
+   "stock": "ADANIPORTS",
+   "market": "Singapore index",
+   "said": "+",
+   "by": "Nemotron 3.5 Lightning",
+   "result": "no link",
+   "corr": 0.02
+  },
+  {
+   "stock": "GAIL",
+   "market": "Natural gas",
+   "said": "+",
+   "by": "Particle 1",
+   "result": "no link",
+   "corr": 0.02
+  },
+  {
+   "stock": "COALINDIA",
+   "market": "Natural gas",
+   "said": "+",
+   "by": "Nemotron 3.5 Lightning",
+   "result": "no link",
+   "corr": 0.01
+  },
+  {
+   "stock": "ITC",
+   "market": "Sugar",
+   "said": "+",
+   "by": "Nemotron 3.5 Lightning",
+   "result": "no link",
+   "corr": 0.03
+  },
+  {
+   "stock": "POWERGRID",
+   "market": "US 10-year yield",
+   "said": "-",
+   "by": "Nemotron 3.5 Lightning",
+   "result": "no link",
+   "corr": 0.02
+  }
+ ],
+ "ideas": [
+  {
+   "idea": "Enter only when the overnight signal agrees with the ranking",
+   "month_pct": -0.19,
+   "result": "not used: fewer bad falls, but less profit"
+  },
+  {
+   "idea": "Skip only stocks the night is strongly against",
+   "month_pct": 0.03,
+   "result": "not used: no real difference"
+  },
+  {
+   "idea": "Give the night more weight when entering",
+   "month_pct": -0.01,
+   "result": "not used: no difference"
+  },
+  {
+   "idea": "Close a trade when the night is strongly against it",
+   "month_pct": -0.23,
+   "result": "not used: worse"
+  }
+ ]
+}
