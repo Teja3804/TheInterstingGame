@@ -5,11 +5,11 @@ permissions: {contents: write, actions: read}
 jobs:
   get:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 8
     strategy:
       fail-fast: false
       max-parallel: 5
-      matrix: {year: [2020, 2022]}
+      matrix: {year: [2022q1, 2022q2, 2022q3, 2022q4, 2022q5, 2022q6, 2022q7, 2022q8, 2022q9, 2022q10, 2022q11, 2022q12]}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,6 +27,8 @@ jobs:
         with: {path: out, merge-multiple: true}
       - uses: actions/download-artifact@v4
         with: {path: out, merge-multiple: true, run-id: "51829797182", github-token: "${{ github.token }}"}
+      - uses: actions/download-artifact@v4
+        with: {path: out, merge-multiple: true, run-id: "51832732221", github-token: "${{ github.token }}"}
       - run: |
           cd out && ls -la && git init -q -b explore-out && git config user.name bot && git config user.email bot@users.noreply.github.com
           git add -A && git commit -q -m data && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" explore-out

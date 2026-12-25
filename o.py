@@ -1,9 +1,10 @@
 """One year of NSE stock and Nifty options near the money, two nearest monthly expiries."""
 import sys, os, datetime as dt, numpy as np, pandas as pd, nse
 nse.PAUSE = 0.6
-y = int(sys.argv[1]); os.makedirs('out', exist_ok=True); fr = []; bad = []; n = 0
-d = dt.date(y, 1, 1); end = min(dt.date(y, 12, 31), dt.date(2026, 12, 24))
+y, q = (int(v) for v in sys.argv[1].split('q')); os.makedirs('out', exist_ok=True); fr = []; bad = []; n = 0
+d = dt.date(y, q, 1); end = (dt.date(y, q, 28) + dt.timedelta(days=7)).replace(day=1) - dt.timedelta(days=1)
 while d <= end:
+    print(d, flush=True)
     if d.weekday() < 5 or (d.month, d.day) in ((2, 1), (2, 28), (1, 20), (3, 2), (5, 18), (11, 1), (10, 24), (11, 12), (11, 4), (11, 14), (10, 27), (10, 30), (11, 7), (11, 11), (11, 3), (11, 13)):
         try:
             raw = nse._get(nse.contract_path(d))
@@ -19,5 +20,5 @@ while d <= end:
         except nse.NseError as e: bad.append(str(e))
     d += dt.timedelta(days=1)
 x = pd.concat(fr).sort_values(['sym', 'exp', 'call', 'k', 'd']); x['sym'] = x.sym.astype('category')
-x.to_parquet(f'out/opt_{y}.parquet', compression='zstd', compression_level=15, index=False)
-print(y, n, 'days', len(x), 'rows', os.path.getsize(f'out/opt_{y}.parquet') // 2**20, 'MB', 'bad', bad)
+x.to_parquet(f'out/opt_{y}q{q}.parquet', compression='zstd', compression_level=15, index=False)
+print(y, n, 'days', len(x), 'rows', os.path.getsize(f'out/opt_{y}q{q}.parquet') // 2**20, 'MB', 'bad', bad)
