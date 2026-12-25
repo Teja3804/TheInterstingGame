@@ -11,12 +11,6 @@ export function formatNumber(value: number | null | undefined, digits = 2): stri
   });
 }
 
-/** A fraction such as 0.0123 shown as "+1.23%". */
-export function formatFraction(value: number | null | undefined, digits = 2): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) return DASH;
-  return formatPercent(value * 100, digits);
-}
-
 /** A value already in percent such as 1.23 shown as "+1.23%". */
 export function formatPercent(value: number | null | undefined, digits = 2): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return DASH;
@@ -68,33 +62,4 @@ export function formatInstant(utcIso: string | null | undefined, zone: string): 
     hour12: false,
   }).format(date);
   return `${parts} ${zone}`;
-}
-
-export function formatVolume(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) return DASH;
-  return value.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 2 });
-}
-
-/** Indian-style grouping with the rupee sign: 5000000 -> "₹50,00,000". */
-export function formatRupees(value: number | null | undefined, digits = 0): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) return DASH;
-  const body = Math.abs(value).toLocaleString("en-IN", {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  });
-  return `${value < 0 ? "−" : ""}₹${body}`;
-}
-
-/** Same, with an explicit sign for gains and losses: "+₹12,500", "−₹3,000". */
-export function formatRupeesSigned(value: number | null | undefined, digits = 0): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) return DASH;
-  return `${value > 0 ? "+" : ""}${formatRupees(value, digits)}`;
-}
-
-/** Short form for chart axes: 5000000 -> "₹50.0 L", 12000000 -> "₹1.20 Cr". */
-export function formatLakhs(value: number): string {
-  const sign = value < 0 ? "−" : "";
-  const abs = Math.abs(value);
-  if (abs >= 1e7) return `${sign}₹${(abs / 1e7).toFixed(2)} Cr`;
-  return `${sign}₹${(abs / 1e5).toFixed(1)} L`;
 }

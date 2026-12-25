@@ -1,37 +1,4 @@
 import type { ReactNode } from "react";
-import { formatNumber } from "../format";
-
-const ACTION_CLASS: Record<string, string> = {
-  "Buy candidate": "chip-buy",
-  Watch: "chip-watch",
-  "No trade": "chip-none",
-  Rejected: "chip-reject",
-  Unavailable: "chip-unavailable",
-  Hold: "chip-buy",
-  Exit: "chip-reject",
-  "Hold, consider hedging or reducing": "chip-warn",
-};
-
-export function ActionChip({ action, large = false }: { action: string; large?: boolean }) {
-  return (
-    <span className={`chip ${ACTION_CLASS[action] ?? "chip-none"}${large ? " chip-large" : ""}`}>
-      {action}
-    </span>
-  );
-}
-
-/** A 0 to 100 score as a number with a bar. The bar is decoration; the number is the value. */
-export function ScoreMeter({ score, compact = false }: { score: number | null; compact?: boolean }) {
-  if (score === null) return <span className="muted">–</span>;
-  return (
-    <span className={compact ? "meter meter-compact" : "meter"}>
-      <span className="meter-value">{formatNumber(score, 0)}</span>
-      <span className="meter-track" aria-hidden="true">
-        <span className="meter-fill" style={{ width: `${Math.max(0, Math.min(100, score))}%` }} />
-      </span>
-    </span>
-  );
-}
 
 /** Tiny line of recent closes. Shape only: no axis, no values. */
 export function Spark({ values }: { values: (number | null)[] | undefined }) {

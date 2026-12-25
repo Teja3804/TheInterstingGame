@@ -100,9 +100,8 @@ jobs:
         run: echo "due=$(python -m app.nse due --feed ../data/futures-model.json --world ../data/futures-world.json)" >> "$GITHUB_OUTPUT"
 
       - name: Take the strategy lab's results for the paper account
-        # The exit rule approved by the exit debate is used from here on. Judge-promoted ideas join the weekly strategy choice; a rule change the judge applied
-        # (only inside the account's limits, checked again by the paper service) and the
-        # judge's latest message are shown on the Paper page. No research branch: skipped.
+        # The exit rule approved by the exit debate, approved lab ideas and the judge's latest
+        # message, all checked again by the paper service. No research branch: skipped.
         run: bash .github/scripts/restore-lab.sh
 
       - name: Is the strategy lab due (a new Indian candle without a lab day)?
@@ -123,7 +122,7 @@ jobs:
         working-directory: backend
         run: python -m app.paper enter-at-close
 
-      - name: Export every screen as JSON
+      - name: Export every page as JSON
         working-directory: backend
         env:
           # Read only to report whether AI reviews are available; export calls no model.

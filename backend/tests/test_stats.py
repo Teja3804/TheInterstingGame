@@ -65,57 +65,6 @@ def test_open_trades_are_left_out_and_empty_is_safe() -> None:
     assert s.profit_factor is None and s.max_drawdown_pct == 0.0
 
 
-def test_bootstrap_refuses_small_samples() -> None:
-    args = dict(
-        horizon_trades=20,
-        paths=500,
-        risk_pct=0.5,
-        drawdown_threshold_pct=5.0,
-        losing_streak=5,
-        min_trades=30,
-        seed=1,
-    )
-    assert stats.bootstrap([1.0] * 29, **args) is None  # type: ignore[arg-type]
-    assert stats.bootstrap([1.0] * 30, **args) is not None  # type: ignore[arg-type]
-
-
-def test_bootstrap_extremes_and_determinism() -> None:
-    args = dict(
-        horizon_trades=20,
-        paths=2000,
-        risk_pct=1.0,
-        drawdown_threshold_pct=5.0,
-        losing_streak=5,
-        min_trades=30,
-        seed=7,
-    )
-    winners = stats.bootstrap([1.0] * 40, **args)  # type: ignore[arg-type]
-    assert winners is not None
-    assert (winners.prob_profit, winners.prob_drawdown, winners.prob_losing_streak) == (
-        1.0,
-        0.0,
-        0.0,
-    )
-    assert winners.return_p50_pct == pytest.approx((1.01**20 - 1) * 100)
-
-    losers = stats.bootstrap([-1.0] * 40, **args)  # type: ignore[arg-type]
-    assert losers is not None
-    assert (losers.prob_profit, losers.prob_drawdown, losers.prob_losing_streak) == (0.0, 1.0, 1.0)
-
-    mixed = [1.5] * 20 + [-1.0] * 20
-    first, second = stats.bootstrap(mixed, **args), stats.bootstrap(mixed, **args)  # type: ignore[arg-type]
-    assert first == second  # same seed, same answer
-    assert first is not None and 0.0 < first.prob_profit < 1.0
-    assert first.return_p05_pct < first.return_p50_pct < first.return_p95_pct
-
-
-def test_stress_restates_each_trade() -> None:
-    trades = [trade(2.0), trade(-1.0, "stop"), trade(-1.5, "stop (gap)")]
-    # 10 bps extra per side on a 2% planned risk = 2 x 0.10% / 2% = 0.1 R per trade
-    assert stats.stressed_r(trades, 10.0, 0.5) == pytest.approx([1.9, -1.6, -2.1])
-    assert stats.stressed_r(trades, 0.0, 0.0) == pytest.approx([2.0, -1.0, -1.5])
-
-
 def test_position_cap_takes_trades_in_date_order() -> None:
     def spanning(symbol: str, start: int, end: int | None) -> Trade:
         exit_day = None if end is None else f"2024-01-{end:02d}"

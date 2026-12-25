@@ -1,11 +1,13 @@
 import { Fragment, useContext, useState } from "react";
-import { api, asFutures, screens, SNAPSHOT, type IngestResponse } from "../api";
+import { api, asFutures, screens, SNAPSHOT, type IngestResponse, type Quote } from "../api";
 import { Section } from "../components/bits";
 import { FreshnessBadge } from "../components/FreshnessBadge";
-import { quoteTimeLabel } from "../components/LatestPrice";
-import { formatDate, formatInstant, formatNumber, formatPercent, localClock } from "../format";
+import { formatDate, formatInstant, formatLocal, formatNumber, formatPercent, localClock } from "../format";
 import { QuotesContext } from "../quotes";
 import { useLoad } from "../useLoad";
+
+const quoteTime = (quote: Quote, zone: string) =>
+  `${quote.kind === "during_session" ? "Delayed price" : "Closing price"}, ${formatLocal(quote.market_time_local, zone)}`;
 
 const FILES: [string, string][] = [
   ["fut", "Futures prices"],
@@ -152,8 +154,8 @@ export function DataStatus() {
           <dd>{provider.label}</dd>
           <dt>Data type</dt>
           <dd>
-            {provider.data_kind}: completed daily candles for indicators and suggestions, plus a
-            latest delayed price per stock and benchmark
+            {provider.data_kind}: completed daily candles, plus a latest delayed price for
+            each stock
           </dd>
           {SNAPSHOT && snapshot && (
             <>
@@ -185,7 +187,8 @@ export function DataStatus() {
         )}
       </Section>
 
-      <Section title="Latest delayed prices">
+      <details className="panel fold">
+        <summary>Latest delayed prices</summary>
         {quotes ? (
           <div className="table-scroll">
             <table>
@@ -211,7 +214,7 @@ export function DataStatus() {
                       </td>
                       <td className="num">{formatPercent(q.change_pct)}</td>
                       <td>
-                        {q.price === null ? q.unavailable_reason : quoteTimeLabel(q, m.timezone)}
+                        {q.price === null ? q.unavailable_reason : quoteTime(q, m.timezone)}
                       </td>
                       <td className="error-text">
                         {[...(q.warnings ?? []), ...(q.last_error ? [q.last_error] : [])].join("; ")}
@@ -226,9 +229,10 @@ export function DataStatus() {
           <p className="notice">Latest prices are not available.</p>
         )}
         {quotes && <p className="footnote">{quotes.note}</p>}
-      </Section>
+      </details>
 
-      <Section title="Stored data by symbol">
+      <details className="panel fold">
+        <summary>Stored data by symbol</summary>
         <div className="table-scroll">
           <table>
             <thead>
@@ -264,7 +268,7 @@ export function DataStatus() {
             </tbody>
           </table>
         </div>
-      </Section>
+      </details>
     </>
   );
 }

@@ -6,8 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from app.core import advice, regime, scoring, strategies
-from app.core import indicators as ind
+from app.core import regime, scoring, strategies
 
 PARAMS = scoring.ScoreParams(
     weights={
@@ -157,62 +156,6 @@ def test_regime_labels_and_no_look_ahead() -> None:
     assert regime.regime_frame(shaken, **args)["regime"].iloc[-1] == regime.UNCERTAIN  # type: ignore[arg-type]
 
 
-def test_volatility_buckets() -> None:
-    ranks = pd.Series([5.0, 50.0, 95.0, math.nan])
-    assert regime.volatility_bucket(ranks).tolist() == [
-        "Low volatility",
-        "Normal volatility",
-        "High volatility",
-        "Unknown",
-    ]
-
-
-def test_entry_suggestions() -> None:
-    def go(**over):  # type: ignore[no-untyped-def]
-        args = (
-            dict(
-                score=75.0,
-                rejections=[],
-                regime="Bullish",
-                freshness="fresh",
-                buy_threshold=70,
-                watch_threshold=55,
-            )
-            | over
-        )
-        return advice.suggest_entry(**args).action
-
-    assert go() == advice.BUY_CANDIDATE
-    assert go(regime="Bearish") == advice.WATCH  # risk-off holds back new entries
-    assert go(score=60.0) == advice.WATCH and go(score=40.0) == advice.NO_TRADE
-    assert go(rejections=["too volatile"]) == advice.REJECTED
-    assert go(score=None) == advice.UNAVAILABLE and go(freshness="stale") == advice.UNAVAILABLE
-
-
-def test_holder_advice() -> None:
-    def go(**over):  # type: ignore[no-untyped-def]
-        args = (
-            dict(
-                close=100.0,
-                sma_50=95.0,
-                trailing_stop=92.0,
-                score=60.0,
-                regime="Bullish",
-                freshness="fresh",
-                exit_below=45,
-            )
-            | over
-        )
-        return advice.advise_holder(**args)
-
-    assert go().action == advice.HOLD
-    assert go(close=91.0).action == advice.EXIT and len(go(close=91.0).reasons) == 2
-    assert go(score=30.0).action == advice.EXIT
-    assert go(regime="Bearish").action == advice.HEDGE_OR_REDUCE
-    assert go(freshness="stale").action == advice.UNAVAILABLE
-    assert go(sma_50=None, trailing_stop=None, score=None).action == advice.HOLD
-
-
 def test_sma_trend_signals_by_hand() -> None:
     close = pd.Series([10.0, 10, 10, 9, 12, 13, 8])
     entries, exits = strategies.sma_trend(close, 3)
@@ -238,12 +181,3 @@ def test_score_model_signals() -> None:
     assert len(strategies.catalogue(70, 45)) == 6
     assert len({s.key for s in strategies.catalogue(70, 45)}) == 6
     assert sum(s.baseline for s in strategies.catalogue(70, 45)) == 1
-
-
-def test_beta() -> None:
-    rng = np.random.default_rng(3)
-    bench = pd.Series(100 * np.cumprod(1 + rng.normal(0, 0.01, 200)))
-    doubled = pd.Series(100 * np.cumprod(1 + 2 * bench.pct_change().fillna(0)))
-    value = ind.beta(doubled, bench, 120)
-    assert value is not None and value[0] == pytest.approx(2.0) and value[1] == pytest.approx(1.0)
-    assert ind.beta(doubled.iloc[:50], bench.iloc[:50], 120) is None

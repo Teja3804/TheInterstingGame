@@ -1,19 +1,17 @@
 # Short-Term Investment Intelligence
 
-A paper-only trading system for Indian stock futures, with a decision-support dashboard for shares
-(US support is built but switched off: `enabled_markets` in `config/settings.yaml`). Screens:
+A paper-only trading system for Indian stock futures (US support is built but switched off:
+`enabled_markets` in `config/settings.yaml`). Pages:
 
 1. **Paper trading** (opens first): a simulated ₹50 lakh account that buys and shorts stock futures by
    itself, with at most ₹15 lakh of margin. Goal 4% a month; past tests averaged about half of that.
-2. **Stocks**: 20 large Indian stocks with price history, a rule-based score and a trade plan for the
-   share. This score is separate from the ranking the paper account trades on.
+2. **WRT other**: a second ₹50 lakh paper account whose ranking also reads US, Asian and European markets,
+   commodities, currencies and bonds, with the links that proved real.
 3. **Risk desk**: alerts, limits, the loss if every stop is hit, and the BACKTEST of the account's rules.
 4. **Exit analysis**: what closed trades did afterwards, compared with what replaced them.
 5. **Strategies**: tonight's ranking of about 150 stock futures, each stock's own rules, the live rules
    against a frozen Version 1, and the daily AI search.
-6. **WRT other**: a second ₹50 lakh paper account whose ranking also reads US, Asian and European markets,
-   commodities, currencies and bonds, with the links that proved real.
-7. **Data**: freshness, sources and warnings.
+6. **Data**: freshness, sources and warnings.
 
 Every evening `ranking.yml` reads NSE's public files (futures, options, delivery, investor types), ranks the
 stocks and tests the account's rules on 15 years of real futures prices. How it works, results and
@@ -21,8 +19,7 @@ limits: [`docs/FUTURES_PLAN.md`](docs/FUTURES_PLAN.md).
 
 - **No live trading.** There are no broker connections and no order placement.
 - Share prices come from Yahoo Finance through `yfinance`: unofficial, free, **delayed** (no API key).
-  Indicators and suggestions use completed daily candles; the screens also show the latest
-  delayed price with its own time.
+  Open trades follow Yahoo's live price in the browser, for display only.
 - **Runs in the browser.** A scheduled GitHub workflow fetches prices about every 15 minutes
   while the Indian market is open and republishes the site on GitHub Pages. The site
   shows its last update time and warns when updates are late. Nothing runs on your computer.
@@ -39,7 +36,7 @@ Current progress and known limitations: [`docs/STATUS.md`](docs/STATUS.md).
    `.github/scripts/restore-db.sh` reads it).
 2. Fetches new completed daily candles and the latest delayed price for every watchlist
    stock and benchmark (`python -m app.cli`).
-3. Exports every screen as JSON (`python -m app.export ... --scheduled`), builds the static
+3. Exports every page as JSON (`python -m app.export ... --scheduled`), builds the static
    dashboard (`VITE_STATIC=1`) and deploys it to GitHub Pages.
 4. Saves the database back to `market-data` (public price data only: no positions, no
    secrets), with `fetch-report.txt` and `quotes.json` from that run.
@@ -59,8 +56,6 @@ One-time setup on github.com:
 2. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
 3. Merge the branch with these changes into `main`. The first run deploys the site to
    `https://<owner>.github.io/<repository>/`.
-
-On the site, positions you record are kept in that browser only.
 
 ## Requirements (optional local run)
 
@@ -122,7 +117,7 @@ CI (`.github/workflows/ci.yml`) runs all of the above except the integration tes
 ## Paper trading (the older share account)
 
 The futures account is live (`config/futures.yaml`, `docs/FUTURES_PLAN.md`). The share account below is used
-only when `enabled: false` is set there.
+only when `enabled: false` is set there, and it has no page any more: its figures are in `GET /api/paper`.
 
 A **PAPER** account (simulated money; nothing is ever sent to a broker), rules in
 `config/paper.yaml`, engine in `backend/app/core/paper.py`, service in
@@ -135,7 +130,7 @@ A **PAPER** account (simulated money; nothing is ever sent to a broker), rules i
   about 0.75%); a holding above 20% is trimmed; a holding below 10% is not topped up (that would
   be averaging down). Each close's decisions bring free cash to 25% or less: when the strategy
   has too few signals, the best-scoring unrejected stocks are bought as labelled "fill-ins".
-- The strategy is re-chosen each week from the six on the Strategies screen (highest average net
+- The strategy is re-chosen each week from the six built-in ones (highest average net
   R over the last year, using only trades closed by then). The risk level turns **Defensive**
   when the Nifty regime is Bearish or Uncertain, or the account is 6% below its highest close of
   the last 20 sessions: exposure is cut toward 75% and new positions use the 10% minimum.
@@ -153,8 +148,8 @@ Everything tunable is in `config/`:
 |---|---|
 | `watchlists.yaml` | Markets, time zones, currencies, calendars, symbols and benchmarks |
 | `settings.yaml` | Provider pacing and retries, cache times, close buffer, data-quality thresholds, quote checks, site update timing, indicator parameters |
-| `scoring.yaml` | Score weights, component scales, buy / watch / exit thresholds, rejection rules, regime rules |
-| `risk.yaml` | Risk limits, example portfolio sizes, stop / target / holding rules, cost estimates, analysis settings |
+| `scoring.yaml` | Score weights, component scales, buy / exit thresholds, rejection rules, regime rules |
+| `risk.yaml` | Older share account and share lab: risk per trade, stop / target / holding rules, cost estimates |
 | `futures.yaml` | The live futures account: limits, trading rules, charges, frozen Version 1, AI lab and exit debate |
 | `paper.yaml` | Older share account: capital, weekly target line, holdings and cash rules, risk triggers, strategy choice, AI review |
 | `council.yaml` | Review council: free models and backups, rounds, Codex settings, files never sent |
@@ -172,14 +167,12 @@ Optional environment variables are listed in `.env.example` (`STI_DATABASE_URL`,
 | `GET /api/watchlists` | Watchlist rows with indicators, per market |
 | `GET /api/symbols/{symbol}/prices` | Stored daily candles (`?sessions=N`) |
 | `GET /api/symbols/{symbol}/indicators` | Indicator snapshot and series, support/resistance, warnings, profile |
-| `GET /api/stocks` | Screen 1 list: score and suggestion for every watchlist stock |
-| `GET /api/symbols/{symbol}/insight` | Screen 1 detail: score breakdown, plan, holder advice, hedge estimate |
-| `GET /api/risk` | Screen 2: BACKTEST risk analysis of the current strategy |
-| `GET /api/riskdesk` | Risk desk: alerts, directives for the paper account, strategy edges, rules vs index |
-| `GET /api/strategies` | Screen 3: BACKTEST strategy comparison |
+| `GET /api/riskdesk` | Risk desk: alerts and the account against its limits and the index |
 | `GET /api/quotes` | Latest stored delayed price per watchlist stock and benchmark |
 | `POST /api/quotes/refresh` | Fetch latest prices now (`{"markets": ["US"]}`, optional) |
-| `GET /api/paper` | Paper account: value, holdings, history, strategy, rules check, BACKTEST preview |
+| `GET /api/paper` | Paper account: value, open trades, orders, history, ranking, rules, BACKTEST |
+| `GET /api/world` | The second account ("WRT other") and the proven links to other markets |
+| `GET /api/exits` | Exit analysis: closed trades, what replaced them, tests of exit rules |
 | `POST /api/paper/update` | Move the paper account through completed sessions not yet processed |
 | `POST /api/ingest` | Manual refresh (`{"symbols": [...], "force": false}`, both optional) |
 
@@ -195,7 +188,7 @@ Optional environment variables are listed in `.env.example` (`STI_DATABASE_URL`,
   `quotes.close_match_tolerance_pct`. A failed refresh keeps the previous quote and says so.
   Indicators, scores and suggestions never use it.
 - `close` is split-adjusted as Yahoo reports it; `adj_close` is also dividend-adjusted. Both are
-  stored, with splits and dividends in their own table. **Indicators and the chart use adjusted
+  stored, with splits and dividends in their own table. **Indicators use adjusted
   prices**; the "last close" figure is `close`.
 - When a new split or dividend appears, the symbol's whole history is downloaded again, because
   adjusted prices change retroactively.
@@ -206,10 +199,10 @@ Optional environment variables are listed in `.env.example` (`STI_DATABASE_URL`,
 
 ## One-off snapshot
 
-To build a read-only snapshot of the screens from a local database:
+To build a read-only snapshot of the pages from a local database:
 
 ```bash
-cd backend && python -m app.export ../snapshot-data          # JSON for every screen
+cd backend && python -m app.export ../snapshot-data          # JSON for every page
 cd ../frontend && VITE_STATIC=1 npx vite build --outDir ../site
 cp -r ../snapshot-data ../site/data                           # then host the `site` folder
 ```
@@ -247,9 +240,9 @@ Optional environment variable: `OPENROUTER_API_KEY` (free key, $0 limit), or put
 ## Layout
 
 ```
-backend/app/core/        pure logic: indicators, scoring, sizing, backtest, statistics, advice
+backend/app/core/        pure logic: indicators, scoring, futures engine, backtest, statistics
 backend/app/providers/   MarketDataProvider interface + YFinanceProvider
-backend/app/services/    ingestion, calendars, analysis, research (the three screens)
+backend/app/services/    ingestion, calendars, the paper accounts, risk desk, ranking
 backend/app/api/         FastAPI routes
 backend/app/council/     review council (other AI models debate, Claude judges)
 backend/app/lab/         daily strategy lab for the Indian watchlist
