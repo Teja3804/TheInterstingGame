@@ -302,7 +302,8 @@ class PaperConfig(BaseModel):
 
 class FuturesRiskConfig(BaseModel):
     month_loss_limit: float = Field(gt=0)
-    total_loss_limit: float = Field(gt=0)
+    total_loss_limit: float | None = Field(default=None, gt=0)  # None = never stops for good
+    fall_warning: float = Field(gt=0)
 
 
 class FuturesCostsConfig(BaseModel):

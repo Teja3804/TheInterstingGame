@@ -1197,7 +1197,7 @@ class FuturesService:
         return lab if isinstance(lab, dict) else None
 
     def rules(self) -> list[str]:
-        c = self.cfg
+        c, total = self.cfg, self.cfg.risk.total_loss_limit
         return [
             f"Goal: {c.target_per_month:,.0f} INR a month ({100 * c.target_per_month / c.capital:g}% "
             f"of {c.capital:,.0f}). Sizes never grow to chase it.",
@@ -1210,8 +1210,16 @@ class FuturesService:
             "The 50 most traded names are always allowed; others only when their swings are moderate "
             "or high.",
             f"Down {c.risk.month_loss_limit:,.0f} INR in a month: everything closes until next month. "
-            f"Down {c.risk.total_loss_limit:,.0f} INR in total: trading stops until you decide. Both are "
-            "checked at the close and act at the next open, so the final loss can be larger.",
+            "Checked at the close, acts at the next open, so the final loss can be larger.",
+            *(
+                [f"Down {total:,.0f} INR in total: trading stops until you decide."]
+                if total
+                else [
+                    "No stop on the total loss. A fall of "
+                    f"{c.risk.fall_warning:,.0f} INR from the highest value, deeper than any in the past "
+                    "tests, raises a critical alert; trading goes on."
+                ]
+            ),
             "Each trade uses the nearest futures contract with enough days left, because that one is "
             "the most traded. The estimated cost of trading each stock is part of the choice.",
             "Simulated, on NSE's own end-of-day futures prices. Orders fill at the opening price. "
@@ -1249,14 +1257,17 @@ class FuturesService:
                     f"The account is down {-account['total_pnl']:,} INR.",
                     "Review the results before switching the plan back on.",
                 )
-            elif account["total_pnl"] <= -0.6 * c.risk.total_loss_limit:
+            highest = max([c.capital, *(d["value"] for d in body.get("series", []))])
+            fall = highest - account["value"]
+            if fall >= c.risk.fall_warning and not account["stopped"]:
                 add(
-                    "fut_total",
-                    "HIGH",
+                    "fut_broken",
+                    "CRITICAL",
                     "PAPER",
-                    "More than half of the total loss limit is used",
-                    f"Down {-account['total_pnl']:,} of {c.risk.total_loss_limit:,.0f} INR.",
-                    "Expect trading to stop if losses continue.",
+                    "The fall is deeper than any in 15 years of tests",
+                    f"The account is {fall:,.0f} INR below its highest value.",
+                    "The ranking may have stopped working. Decide whether to go on; trading does "
+                    "not stop by itself.",
                 )
             if account["paused_this_month"] and not account["stopped"]:
                 add(
@@ -1312,16 +1323,16 @@ class FuturesService:
                 "Treat the goal as a goal. Do not add size to chase it.",
             )
         fresh = (body.get("backtest") or {}).get("fresh") or {}
-        if (fresh.get("stopped") or 0) >= 0.05:
+        if "lowest_pct" in fresh:
             add(
                 "fut_falls",
                 "MEDIUM",
                 "BACKTEST",
-                "The total loss limit can be reached",
-                f"Of {fresh['accounts']} accounts opened at the start of each month since 2012, "
-                f"{100 * fresh['stopped']:.0f}% lost {c.risk.total_loss_limit:,.0f} INR within a year "
-                "and were stopped.",
-                "Trading stops there until you decide, even if the strategy works in the long run.",
+                "The account can go deep into loss before it recovers",
+                f"Of {fresh['accounts']} accounts opened at the start of each month since 2012, the "
+                f"worst was down {-fresh['lowest_pct'] / 100 * c.capital:,.0f} INR within its first year, and "
+                f"{100 * fresh['lost']:.0f}% ended that year in loss.",
+                "Only the monthly loss limit pauses trading; nothing stops it for good.",
             )
         exits = body.get("exit_verdict") or {}
         if exits.get("state") == "too early":
