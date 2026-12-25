@@ -273,3 +273,13 @@ def test_the_second_account_keeps_the_money_rules_of_the_first() -> None:
     assert replace(two, month_loss_limit=one.month_loss_limit) == one
     assert [p.family for p in futures.world_account().plays] == ["ranking"]
     assert futures_service.WORLD_FEED != futures_service.FEED
+
+
+def test_the_models_debate_reaches_the_page(tmp_path: Path) -> None:
+    from app.lab.__main__ import main
+
+    state, out = tmp_path / "research", tmp_path / "data"
+    (state / "world").mkdir(parents=True)
+    (state / "world" / "debate.json").write_text('{"summary": "run it"}', encoding="utf-8")
+    assert main(["export", "--state", str(state), "--out", str(out)]) == 0
+    assert (out / world_page.DEBATE_FILE).read_text(encoding="utf-8") == '{"summary": "run it"}'
