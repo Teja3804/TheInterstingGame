@@ -131,7 +131,6 @@ class ApiConfig(BaseModel):
 
 class ScoreThresholds(BaseModel):
     buy_candidate: float
-    watch: float
     exit_below: float
 
 
@@ -157,22 +156,12 @@ class ScoringConfig(BaseModel):
 class RiskLimits(BaseModel):
     risk_per_trade_pct: float = Field(gt=0)
     max_open_risk_pct: float = Field(gt=0)
-    max_stock_pct: float = Field(gt=0)
-    max_sector_pct: float = Field(gt=0)
-
-
-class PortfolioConfig(BaseModel):
-    equity: float = Field(gt=0)
-    cash: float = Field(ge=0)
-    lot_size: int = Field(ge=1)
 
 
 class PlanConfig(BaseModel):
     stop_atr_multiple: float = Field(gt=0)
     target_r_multiple: float = Field(gt=0)
     max_holding_sessions: int = Field(gt=0)
-    trailing_lookback_sessions: int = Field(gt=0)
-    trailing_atr_multiple: float = Field(gt=0)
 
 
 class CostConfig(BaseModel):
@@ -180,33 +169,10 @@ class CostConfig(BaseModel):
     slippage_bps: float = Field(ge=0)
 
 
-class StressConfig(BaseModel):
-    extra_cost_bps_per_side: float
-    stop_slippage_atr: float
-    gap_r_multiple: float
-
-
-class AnalysisConfig(BaseModel):
-    min_trades_for_probability: int
-    bootstrap_paths: int
-    bootstrap_horizon_trades: int
-    bootstrap_seed: int
-    drawdown_alert_pct: float
-    losing_streak: int
-    stress: StressConfig
-
-
-class HedgeConfig(BaseModel):
-    beta_sessions: int
-
-
 class RiskConfig(BaseModel):
     limits: RiskLimits
-    portfolio: dict[str, PortfolioConfig]
     plan: PlanConfig
-    hedge: HedgeConfig
     costs: dict[str, CostConfig]
-    analysis: AnalysisConfig
 
 
 class PaperTargetConfig(BaseModel):

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
 
 from app.core import indicators as ind
@@ -45,13 +44,3 @@ def regime_frame(
             "volatility_percentile": vol_rank,
         }
     )
-
-
-def volatility_bucket(vol_rank: pd.Series) -> pd.Series:
-    """Low / Normal / High by thirds of the trailing percentile rank. NaN -> 'Unknown'."""
-    bucket = pd.Series("Unknown", index=vol_rank.index, dtype=object)
-    bucket[vol_rank <= 100 / 3] = "Low volatility"
-    bucket[(vol_rank > 100 / 3) & (vol_rank <= 200 / 3)] = "Normal volatility"
-    bucket[vol_rank > 200 / 3] = "High volatility"
-    bucket[np.asarray(vol_rank.isna())] = "Unknown"
-    return bucket

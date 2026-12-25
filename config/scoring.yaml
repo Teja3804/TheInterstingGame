@@ -1,6 +1,6 @@
 # Opportunity scoring (CONTEXT.md section 7). A score is a ranking from 0 to 100,
 # NOT a probability of profit. The weights are the spec's starting assumptions and are
-# untested until the backtest on the Risk and Strategies screens says otherwise.
+# the starting point for the share strategies the lab still tests.
 weights:
   trend: 25
   relative_strength: 20
@@ -34,7 +34,6 @@ components:
 
 thresholds:
   buy_candidate: 70             # score at or above this, with no rejection, is a buy candidate
-  watch: 55
   exit_below: 45                # a held stock scoring below this is an exit signal
 
 # Hard rejections run separately from the score.
