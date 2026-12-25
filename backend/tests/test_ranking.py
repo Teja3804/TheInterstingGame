@@ -190,3 +190,29 @@ def test_a_ranking_is_due_only_after_the_evening_files(tmp_path: Path) -> None:
     assert not job.due(feed, night)
     nse_model.write_feed(feed, {"version": "old", "day": "2026-12-21"})
     assert job.due(feed, night)  # a new model version ranks again
+
+
+def test_a_download_cut_off_half_way_is_tried_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    import http.client
+
+    from app.providers import nse as reader
+
+    class Reply:
+        def __init__(self, whole: bool) -> None:
+            self.whole = whole
+
+        def __enter__(self) -> Reply:
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            if not self.whole:
+                raise http.client.IncompleteRead(b"half", 4)
+            return b"whole"
+
+    replies = [Reply(False), Reply(True)]
+    monkeypatch.setattr(reader.time, "sleep", lambda _: None)
+    monkeypatch.setattr(reader.urllib.request, "urlopen", lambda *a, **k: replies.pop(0))
+    assert reader._get("some/file") == b"whole"

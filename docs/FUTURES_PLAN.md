@@ -89,6 +89,47 @@ What 15 years of exits say (BACKTEST, about 45 exit rules tried by hand before t
   protect that best profit (trailing exits, targets) made the account no better.
 - Waiting for confirmation, resting after a loss, wider or trailing stops: no better, or worse.
 
+## More margin, uneven sides, option hedges (tested 25 Dec 2026, nothing changed yet)
+
+All BACKTEST since 2012 on ₹50 lakh, charges and estimated slippage in, with the ₹2 lakh monthly stop.
+
+**Margin** (12 repeats for 15 and 20 lakh, 6 for the rest; first account / WRT other):
+
+| Margin, contracts, places | Average month | Worst fall |
+|---|---:|---:|
+| ₹10 lakh, ₹50 lakh, 8 | +1.26% / +1.42% | 14% / 15% |
+| **₹15 lakh, ₹75 lakh, 12 (live)** | +1.72% / +2.05% | 18% / 19% |
+| ₹20 lakh, ₹1 crore, 16 | +2.07% / +2.38% | 25% / 23% |
+| ₹20 lakh, ₹1 crore, 12 bigger trades | +2.05% / +2.25% | 30% / 24% |
+| ₹30 lakh, ₹1.5 crore, 12 bigger trades | +2.96% / +3.27% | 36% / 39%, one run 64% |
+
+₹20 lakh with 16 places beats 15 by +0.35 / +0.32 points (t 3.0 / 2.7), in all three five-year periods. Profit
+per rupee of fall is no better: it is more borrowing, not better trading. More places beat bigger trades.
+
+**Sides**: at most 6 and 6 is a ceiling, not a duty (usually 5 and 5). At most 9 on one side: +0.09 / −0.05 points
+and falls of 21% / 20% instead of 17% / 19%. No side limit: +0.11 / −0.09, falls 23% / 20%. The balance is the hedge: on
+the 13 days the Nifty fell more than 4%, the accounts made +1.6% / +1.3% on average. 6 and 6 stays.
+
+**Options**: 23,838 past trades with NSE's own prices, volumes and open interest of every strike near the price,
+same expiry as the future, only strikes with 50 or more contracts the evening before (about 60% of the trades,
+95% since 2024; the rest stay unhedged), prices held inside the range really traded that day. The cost of a fill comes from how far calls and puts of one strike stray from the
+future (4 to 25 hundredths of a percent of the share price, by volume). No free source has past bid/ask quotes.
+
+| On every trade (4 repeats, simplified monthly stop) | Average month | Worst fall | Margin of a trade |
+|---|---:|---:|---:|
+| Futures only | +1.75% / +1.98% | 21% / 20% | 23% |
+| Sell a call (put for shorts) 5% away | +1.48% / +1.63% | 18% / 18% | 26% |
+| the same, 8% away | +1.52% / +1.69% | 19% / 18% | 27% |
+| Buy a put (call for shorts) 5% away | +0.87% / +1.05% | 26% / 25% | 12% |
+| the same, sized up to use the same margin | +1.09% / +1.26% | 38% / 37% | |
+| Both (collar, 5%) | +0.82% / +1.01% | 23% / 19% | 12% |
+| At-the-money option instead of the future | +0.82% / +0.99% | 26% / 22% | 6% |
+
+- Selling an option raises the margin; only buying one lowers it (NSE's 16 price cases plus 3.5%).
+- Even with free fills, selling 8% away only equals futures alone, and protection still loses.
+- Only when options are cheap, dear, very liquid, close to expiry, or only for longs or shorts: nothing beats
+  futures alone by more than 0.05% a trade over all years, which is noise among about 100 such cuts.
+
 ## What it trades: a nightly ranking of every stock (on trial, NOT proven)
 
 `app/nse.py` (workflow `ranking.yml`) runs each evening after about 18:30 IST:
