@@ -404,7 +404,7 @@ def make_feed(panels: Panels, count: int, end: int | None = None) -> dict[str, A
             "book": book,
             "plays": {},
             "shaken": {"avg_month_pct": 1.2, "months_at_target": 0.2},
-            "fresh": {"accounts": 50, "stopped": 0.2},
+            "fresh": {"accounts": 50, "lost": 0.2, "lowest_pct": -9.0},
         },
     }
 
@@ -741,3 +741,29 @@ def test_trades_from_before_ranges_were_kept_get_them_from_the_feed() -> None:
     done = history["fills"][1]  # the day it closed at the open does not count
     assert (done["best_pct"], done["worst_pct"], done["made_pct"]) == (3, -8, 2)
     assert not fill(state, history, days, "2026-01-07")
+
+
+def test_no_total_stop_but_a_warning_for_a_fall_beyond_the_tests(
+    panels: Panels, account: tuple[FuturesService, Path, Any]
+) -> None:
+    real = load_settings(REPO_ROOT / "config").futures
+    assert real is not None and real.risk.total_loss_limit is None
+    limits = nse_model.account_params(real)
+    wide = Play("w", "Wide", stop_atr=45.0, target_r=None, max_hold=20)
+    state = fut.new_state(limits)
+    state.cash -= 3_000_000
+    fut.step(limits, state, day(0), {"A": q(100)}, [Signal("A", LONG, 1, wide)])
+    assert not state.stopped and not state.halted_month
+    service, path, db_engine = account
+    nse_model.write_feed(path, make_feed(panels, 5))
+    now = dt.datetime(2026, 12, 22, 5, tzinfo=dt.UTC)
+    with Session(db_engine) as db:
+        service.update(db, now)
+        body = service.payload(db, now)
+    warning = service.cfg.risk.fall_warning
+    for fall, expected in ((warning - 1, False), (warning, True)):
+        # From the highest value, so earlier profits count as well.
+        body["series"] = [{"date": "2026-12-01", "value": 6_000_000}]
+        body["account"] |= {"value": 6_000_000 - fall}
+        found = {a["key"]: a["severity"] for a in service.alerts(body)}
+        assert (found.get("fut_broken") == "CRITICAL") is expected

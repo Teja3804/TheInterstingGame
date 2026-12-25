@@ -1091,9 +1091,12 @@ export interface FuturesResponse {
 
 export interface FreshStarts {
   accounts: number;
-  stopped: number | null;
-  year_pct: number | null;
-  worst_year_pct: number | null;
+  /** Share of accounts that ended their first year in loss. */
+  lost?: number;
+  /** The deepest point below the starting money, percent. */
+  lowest_pct?: number;
+  year_pct?: number;
+  worst_year_pct?: number;
 }
 
 /** exits.json: the exit department (docs/FUTURES_PLAN.md). */

@@ -44,9 +44,10 @@ within a year of starting in 13% of cases, as before).
 - A new trade is chosen by its score less the estimated cost of trading that contract.
 - A trade closes when its rank fades (a long below the best 35%, a short above the worst 35%), at
   its stop (3 times the usual daily range) or after 20 sessions.
-- Down ₹2 lakh in a calendar month: close everything until next month. Down ₹5 lakh in total:
-  stop until the owner decides. Both are checked at the close and act at the next open, so the final
-  loss can be larger than the limit.
+- Down ₹2 lakh in a calendar month: close everything until next month. Checked at the
+  close, acts at the next open, so the final loss can be larger than the limit.
+- **No stop on the total loss** (the owner's decision, 24 Dec 2026; it was ₹5 lakh). A fall of ₹12.5 lakh
+  from the highest value raises a CRITICAL alert and trading goes on.
 - When a rule changes after the close, the evening's ranking is made again and the waiting orders are
   decided again before the open. Open trades are not touched.
 
@@ -120,8 +121,14 @@ survivors, which made them look better than they were.
 | Holding Nifty futures | | +0.63% |
 
 The repeats change every score a little; the site leads with their average, because one run can be lucky.
-Of 168 accounts opened at the start of each month since 2012, with every limit on, 7% lost ₹5 lakh
-within a year and were stopped (none of the 24 opened since 2024). The average first year made 16.8%.
+
+**When to stop trading** (BACKTEST, 24 Dec 2026). By month, 9 runs, average net since 2012 / worst month:
+₹1.5 lakh +₹150 lakh / −₹3.3 lakh; ₹2 lakh (live) +₹159 lakh / −₹3.7 lakh; ₹2.5 lakh +₹163 lakh / −₹4.1 lakh;
+₹3 lakh +₹165 lakh / −₹4.3 lakh; none +₹164 lakh / −₹5.5 lakh. Only ₹1.5 lakh is clearly different (worse).
+In total, 288 accounts followed for 3 years: no limit +₹27.4 lakh on average, a ₹5 lakh limit +₹24.5 lakh.
+13% reached −₹5 lakh and 95% of those were above their start again by the end of the 3 years. The lowest
+point was −₹10.7 lakh, the biggest fall from a high ₹11.4 lakh; hence the warning at ₹12.5 lakh. All this
+holds only while the ranking keeps working, and the past test cannot show the day it stops.
 
 **The 4% goal is not reached on average.** 2023 lost 8%. About 60 more settings were tried on this
 same history on 24 Dec, so expect less than the table.
@@ -222,8 +229,7 @@ Ideas are tested on share prices of the large companies in the database, with fi
 - About 100 set-ups were compared on this same history, so expect less than the table. Only new
   sessions test it.
 - Results were much better before 2019 than since. Judge it on the recent years.
-- Typical past falls are far bigger than the ₹5 lakh total loss limit, so expect that limit to be
-  reached in some years even if the strategy works.
+- Falls of ₹5 to ₹11 lakh from a high are normal for these rules, and nothing stops trading for good.
 - The exchange's position limits (F&O ban days) are not in the test or the account: the ban history is
   not in the stored data. Past margins and slippage are estimates. Profits are not reinvested.
 - The account's margin rates are as of 21 Dec 2026 and must be refreshed; a stock without one is never traded.

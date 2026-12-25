@@ -1,9 +1,15 @@
 # Status
 
 Last updated: 2026-12-24. Futures plan (PAPER) run by a nightly ranking of
-every liquid stock future, on real NSE futures prices. PRs #5 to #38 merged before it.
+every liquid stock future, on real NSE futures prices. PRs #5 to #40 merged before it.
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-24 late night: no stop on the total loss
+
+At the owner's request the ₹5 lakh total loss limit is off (`risk.total_loss_limit: null`). The monthly
+₹2 lakh pause stays. New CRITICAL alert when the account falls ₹12.5 lakh from its highest value, deeper
+than any past test; it warns, it does not stop. Numbers: `docs/FUTURES_PLAN.md`, "When to stop trading".
 
 ## 2026-12-24 night: a second outside review, 21 claims checked
 

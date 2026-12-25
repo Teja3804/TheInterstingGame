@@ -6,6 +6,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import logging
+import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
@@ -34,7 +35,7 @@ TABLES = ("fut", "opt", "dlv", "part")
 FEED = "futures-model.json"
 KEEP_DAYS = 15  # sessions of prices and ranks in the feed
 TOP = 12  # candidates a side: twice the places, so sector limits still leave enough
-TESTS = "2026-12-25"  # raise it when the engine or the tests change, so the feed is made again
+TESTS = "2026-12-25.2"  # raise it when the engine or the tests change, so the feed is made again
 SHAKEN = 8  # repeats with slightly changed scores: how much of a result is luck
 RANDOM_RUNS = 5
 
@@ -127,7 +128,7 @@ def account_params(cfg: FuturesConfig) -> Params:
         max_per_side=cfg.max_per_side,
         max_per_sector=cfg.max_per_sector,
         month_loss_limit=cfg.risk.month_loss_limit,
-        total_loss_limit=cfg.risk.total_loss_limit,
+        total_loss_limit=cfg.risk.total_loss_limit or math.inf,
         costs=Costs(**cfg.costs.model_dump()),
         margin_share=cfg.margin_share,
     )
@@ -313,28 +314,29 @@ def fresh_starts(
     days: Sequence[str],
     recent: str,
 ) -> dict[str, Any]:
-    """The long test does not end at the total loss limit, the account does. So: a new account at
-    the start of every month, every limit on, followed for a year."""
+    """How a new account does, whenever it starts: one opened at the start of every month and
+    followed for a year with the account's own limits. In the long test old profits hide this."""
     firsts: dict[str, str] = {}
     for day in days:
         firsts.setdefault(day[:7], day)
-    rows: list[tuple[str, bool, float]] = []
+    rows: list[tuple[str, float, float]] = []
     for first in firsts.values():
         end = dt.date.fromisoformat(first) + dt.timedelta(days=365)
         if end.isoformat() > days[-1]:
             break
         points, _ = replay(dt.date.fromisoformat(first), end)
         low = min(p.equity for p in points)
-        stopped = low <= cfg.capital - cfg.risk.total_loss_limit
-        rows.append((first, stopped, 100 * (points[-1].equity / cfg.capital - 1)))
+        year = points[-1].equity
+        rows.append((first, 100 * (low / cfg.capital - 1), 100 * (year / cfg.capital - 1)))
 
-    def of(some: Sequence[tuple[str, bool, float]]) -> dict[str, Any]:
+    def of(some: Sequence[tuple[str, float, float]]) -> dict[str, Any]:
         if not some:
-            return {"accounts": 0, "stopped": None, "year_pct": None, "worst_year_pct": None}
+            return {"accounts": 0}
         years = [r[2] for r in some]
         return {
             "accounts": len(some),
-            "stopped": round(float(np.mean([r[1] for r in some])), 3),
+            "lost": round(float(np.mean([y < 0 for y in years])), 3),
+            "lowest_pct": round(min(r[1] for r in some), 1),
             "year_pct": round(float(np.mean(years)), 1),
             "worst_year_pct": round(min(years), 1),
         }

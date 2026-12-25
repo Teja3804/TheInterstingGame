@@ -524,12 +524,13 @@ function TestTable({ data }: { data: FuturesResponse }) {
         We repeat the test {test.shaken.runs} times with slightly changed scores, because one run can be
         lucky. The rows below the first two are for one run. The recent years are the better guide.
       </p>
-      {test.fresh && test.fresh.accounts > 0 && (
+      {test.fresh && test.fresh.lowest_pct !== undefined && (
         <p>
-          The long test keeps going after big losses; the account does not. Of {test.fresh.accounts}{" "}
-          accounts opened at the start of each month since {test.from.slice(0, 4)} with every limit on,{" "}
-          {pct(test.fresh.stopped)} lost ₹5 lakh within a year and were stopped. The average first
-          year made {signed(test.fresh.year_pct, 1)}, the worst {signed(test.fresh.worst_year_pct, 1)}.
+          We also opened a new account at the start of each month since {test.from.slice(0, 4)},{" "}
+          {test.fresh.accounts} in all. On average the first year made{" "}
+          {signed(test.fresh.year_pct ?? null, 1)}; {pct(test.fresh.lost ?? null)} ended it in loss, the
+          worst at {signed(test.fresh.worst_year_pct ?? null, 1)}. The deepest any of them went below its
+          start was {inr((test.fresh.lowest_pct / 100) * data.capital, true)}.
         </p>
       )}
     </>
@@ -684,7 +685,7 @@ export function FuturesRisk({ data }: { data: FuturesResponse }) {
           <Warnings
             items={[
               "Every trade uses the real contract of its day: price, size and an estimated margin and trading cost. Profits are not reinvested.",
-              "The total loss limit is switched off in this test so the whole history is measured; the monthly one is on.",
+              "The monthly loss limit is on, as in the account. There is no limit on the total loss.",
               `Real NSE futures prices for the ${test.ever} stocks that were liquid at some time, including companies that later failed.`,
               "Each year is scored by models trained only on earlier years, but the set-up was chosen after seeing these results, so expect less in future.",
             ]}

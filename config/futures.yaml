@@ -18,7 +18,9 @@ margin_share: 1.5              # one trade may need 1.5 equal shares of the marg
 
 risk:
   month_loss_limit: 200000     # lose this in a calendar month: close all, wait for the next month
-  total_loss_limit: 500000     # lose this in total: stop trading until the owner decides
+  total_loss_limit: null       # no stop on the total loss (the owner's decision, 24 Dec 2026)
+  fall_warning: 1250000        # a fall from the highest value deeper than any in the tests (11.4 lakh in
+                               # 9 runs since 2012): warn that the ranking may have stopped working
 
 # Charges on stock futures at a discount broker (Zerodha charge list, read 21 Dec 2026).
 # STT 0.05% on the sell side applies since 1 Apr 2026. Slippage is an ESTIMATE.
