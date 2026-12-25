@@ -7,7 +7,7 @@ Everything is simulated: no broker, no real orders. Settings: `config/futures.ya
 
 **A change to the project's rules.** INSTRUCTIONS.md rule A1 says "no leverage". Futures margin is
 leverage on the ₹10 lakh, so the owner's request changes that rule for this paper account only.
-Since the limit was raised to ₹15 lakh (below), contracts can be worth up to 1.5 times the account. Rule A1's
+Since the limits were raised (below), contracts can be worth up to twice the account. Rule A1's
 bans on live trading, broker APIs, options, averaging down and automatic rotation are unchanged.
 
 **Limits widened by the owner, 21 Dec 2026:** any Nifty 100, Bank Nifty or well-known midcap stock,
@@ -23,6 +23,13 @@ have made the higher margin limit nearly useless (BACKTEST +0.1 points a month).
 each. More stocks did better than bigger trades (+2.66% a month against +2.03%). The loss limits did
 not move: ₹2 lakh a month (reached in 21% of past months, 18% before) and ₹5 lakh in total (reached
 within a year of starting in 13% of cases, as before).
+
+**Raised again by the owner, 25 Dec 2026, for both accounts: ₹20 lakh of margin, ₹1 crore of contracts (twice the
+account), up to 16 stocks (8 long, 8 short, 4 a sector) at the same size each.** Tests behind it: "More margin,
+uneven sides, option hedges" below. The owner accepts a fall of ₹12 lakh; the critical alert is set there. That is
+about the usual worst fall of the tests, not the worst possible: the worst of 24 repeats fell ₹15.5 lakh. The
+monthly ₹2 lakh stop stays; it is reached in about 19% of months instead of 12%. The same rules with the old limits
+keep running in the race on the Strategies page, to show on new days whether the raise pays.
 
 ## How it trades (`app/core/futures.py`, the same code for backtest and paper)
 
@@ -46,7 +53,7 @@ within a year of starting in 13% of cases, as before).
   its stop (3 times the usual daily range) or after 20 sessions.
 - Down ₹2 lakh in a calendar month: close everything until next month. Checked at the
   close, acts at the next open, so the final loss can be larger than the limit.
-- **No stop on the total loss** (the owner's decision, 24 Dec 2026; it was ₹5 lakh). A fall of ₹12.5 lakh
+- **No stop on the total loss** (the owner's decision, 24 Dec 2026; it was ₹5 lakh). A fall of ₹12 lakh
   from the highest value raises a CRITICAL alert and trading goes on.
 - When a rule changes after the close, the evening's ranking is made again and the waiting orders are
   decided again before the open. Open trades are not touched.
@@ -89,7 +96,7 @@ What 15 years of exits say (BACKTEST, about 45 exit rules tried by hand before t
   protect that best profit (trailing exits, targets) made the account no better.
 - Waiting for confirmation, resting after a loss, wider or trailing stops: no better, or worse.
 
-## More margin, uneven sides, option hedges (tested 25 Dec 2026, nothing changed yet)
+## More margin, uneven sides, option hedges (tested 25 Dec 2026; ₹20 lakh and 16 places chosen)
 
 All BACKTEST since 2012 on ₹50 lakh, charges and estimated slippage in, with the ₹2 lakh monthly stop.
 
@@ -98,8 +105,8 @@ All BACKTEST since 2012 on ₹50 lakh, charges and estimated slippage in, with t
 | Margin, contracts, places | Average month | Worst fall |
 |---|---:|---:|
 | ₹10 lakh, ₹50 lakh, 8 | +1.26% / +1.42% | 14% / 15% |
-| **₹15 lakh, ₹75 lakh, 12 (live)** | +1.72% / +2.05% | 18% / 19% |
-| ₹20 lakh, ₹1 crore, 16 | +2.07% / +2.38% | 25% / 23% |
+| ₹15 lakh, ₹75 lakh, 12 (until 25 Dec) | +1.72% / +2.05% | 18% / 19% |
+| **₹20 lakh, ₹1 crore, 16 (live)** | +2.07% / +2.38% | 25% / 23% |
 | ₹20 lakh, ₹1 crore, 12 bigger trades | +2.05% / +2.25% | 30% / 24% |
 | ₹30 lakh, ₹1.5 crore, 12 bigger trades | +2.96% / +3.27% | 36% / 39%, one run 64% |
 
@@ -107,8 +114,9 @@ All BACKTEST since 2012 on ₹50 lakh, charges and estimated slippage in, with t
 per rupee of fall is no better: it is more borrowing, not better trading. More places beat bigger trades.
 
 **Sides**: at most 6 and 6 is a ceiling, not a duty (usually 5 and 5). At most 9 on one side: +0.09 / −0.05 points
-and falls of 21% / 20% instead of 17% / 19%. No side limit: +0.11 / −0.09, falls 23% / 20%. The balance is the hedge: on
-the 13 days the Nifty fell more than 4%, the accounts made +1.6% / +1.3% on average. 6 and 6 stays.
+and falls of 21% / 20% instead of 17% / 19%. No side limit: +0.11 / −0.09, falls 23% / 20%. With 20 lakh too, 8 and 8
+beat 10 or 13 on one side for the first account and matched them for the second. The balance is the hedge: on
+the 13 days the Nifty fell more than 4%, the accounts made +1.6% / +1.3% on average. Even sides stay.
 
 **Options**: 23,838 past trades with NSE's own prices, volumes and open interest of every strike near the price,
 same expiry as the future, only strikes with 50 or more contracts the evening before (about 60% of the trades,
@@ -168,7 +176,7 @@ The repeats change every score a little; the site leads with their average, beca
 ₹3 lakh +₹165 lakh / −₹4.3 lakh; none +₹164 lakh / −₹5.5 lakh. Only ₹1.5 lakh is clearly different (worse).
 In total, 288 accounts followed for 3 years: no limit +₹27.4 lakh on average, a ₹5 lakh limit +₹24.5 lakh.
 13% reached −₹5 lakh and 95% of those were above their start again by the end of the 3 years. The lowest
-point was −₹10.7 lakh, the biggest fall from a high ₹11.4 lakh; hence the warning at ₹12.5 lakh. All this
+point was −₹10.7 lakh, the biggest fall from a high ₹11.4 lakh, all with ₹15 lakh of margin. All this
 holds only while the ranking keeps working, and the past test cannot show the day it stops.
 
 **The 4% goal is not reached on average.** 2023 lost 8%. About 60 more settings were tried on this

@@ -4,7 +4,7 @@ A paper-only trading system for Indian stock futures (US support is built but sw
 `enabled_markets` in `config/settings.yaml`). Pages:
 
 1. **Paper trading** (opens first): a simulated ₹50 lakh account that buys and shorts stock futures by
-   itself, with at most ₹15 lakh of margin. Goal 4% a month; past tests averaged about half of that.
+   itself, with at most ₹20 lakh of margin. Goal 4% a month; past tests averaged about half of that.
 2. **WRT other**: a second ₹50 lakh paper account whose ranking also reads US, Asian and European markets,
    commodities, currencies and bonds, with the links that proved real.
 3. **Risk desk**: alerts, limits, the loss if every stop is hit, and the BACKTEST of the account's rules.

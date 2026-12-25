@@ -580,9 +580,11 @@ class FuturesService:
         history: dict[str, Any],
         extra: Sequence[tuple[Play, pd.DataFrame]],
         day: dt.date,
+        night: bool = False,
     ) -> None:
-        """The rules changed after `day` was processed and before the next open: its orders are
-        replaced by what the new rules say at the same close. Open positions are not touched."""
+        """The rules changed after `day` was processed and before the next open (or the `night`
+        abroad is over): its orders are replaced by what the rules say now at the same close. Open
+        positions are not touched."""
         old = {(o.action, o.side, o.symbol) for o in state.pending}
         state.pending = []
         quotes, signals, leave = self._evening(db, feed, state, day, extra, history)
@@ -599,8 +601,8 @@ class FuturesService:
             {
                 "date": day.isoformat(),
                 "title": "The night abroad is over: orders decided again before the open"
-                if self.world
-                else "Trading rules improved: orders decided again before the open",
+                if night
+                else "Trading rules or limits changed: orders decided again before the open",
                 "detail": f"Cancelled: {words(old - new)}. New: {words(new - old)}.",
             }
         )
@@ -641,7 +643,10 @@ class FuturesService:
         if account is not None and changed:
             self._change_strategies(db, feed, state, history, extra, account.last_session)
         if account is not None and again:
-            self._decide_again(db, feed, state, history, extra, account.last_session)
+            before = json.loads(history.get("rules") or "[]")
+            # The second account's rules end with the day and whether the night abroad is over.
+            night = self.world and before[:-2] == json.loads(rules)[:-2]
+            self._decide_again(db, feed, state, history, extra, account.last_session, night)
         if ours and (days or again):
             history["rules"] = rules
         ranged = account is not None and self._earlier_ranges(
@@ -1265,8 +1270,8 @@ class FuturesService:
                 if total
                 else [
                     "No stop on the total loss. A fall of "
-                    f"{c.risk.fall_warning:,.0f} INR from the highest value, deeper than any in the past "
-                    "tests, raises a critical alert; trading goes on."
+                    f"{c.risk.fall_warning:,.0f} INR from the highest value, the deepest you said you "
+                    "accept, raises a critical alert; trading goes on."
                 ]
             ),
             "Each trade uses the nearest futures contract with enough days left, because that one is "
@@ -1313,10 +1318,11 @@ class FuturesService:
                     "fut_broken",
                     "CRITICAL",
                     "PAPER",
-                    "The fall is deeper than any in 15 years of tests",
-                    f"The account is {fall:,.0f} INR below its highest value.",
-                    "The ranking may have stopped working. Decide whether to go on; trading does "
-                    "not stop by itself.",
+                    "The fall has reached the most you said you accept",
+                    f"The account is {fall:,.0f} INR below its highest value; your limit is "
+                    f"{c.risk.fall_warning:,.0f}.",
+                    "Decide whether to go on: trading does not stop by itself, and the ranking may "
+                    "have stopped working.",
                 )
             if account["paused_this_month"] and not account["stopped"]:
                 add(

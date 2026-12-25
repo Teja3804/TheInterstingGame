@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 TABLES = ("fut", "opt", "dlv", "part")
 FEED = "futures-model.json"
 KEEP_DAYS = 15  # sessions of prices and ranks in the feed
-TOP = 12  # candidates a side: twice the places, so sector limits still leave enough
+TOP = 12  # candidates a side, for at most 8 places. 16 made no difference (BACKTEST)
 TESTS = "2026-12-25.2"  # raise it when the engine or the tests change, so the feed is made again
 SHAKEN = 8  # repeats with slightly changed scores: how much of a result is luck
 RANDOM_RUNS = 5
@@ -155,11 +155,12 @@ def pick(
 
 
 def picked_by(cfg: FuturesConfig) -> str:
-    """The rules that turn scores into the evening's candidates. A feed made by other rules is
-    out of date, even when its day is the latest."""
+    """The rules behind the evening's candidates and tests, limits included. A feed made by other
+    rules is out of date, even when its day is the latest."""
     own = next(p for p in cfg.plays if p.family == "ranking").params
     parts = [ranker.VERSION, TESTS, ROOM_DAYS, TOP, own["swing_tilt"], own["cost_weight"]]
-    return json.dumps(parts)
+    limits = [cfg.margin_cap, cfg.notional_cap, cfg.max_positions, cfg.max_per_side]
+    return json.dumps([*parts, *limits, cfg.margin_share, cfg.max_per_sector])
 
 
 def _dated(frame: pd.DataFrame) -> pd.DataFrame:
@@ -410,7 +411,14 @@ def race(
             v.name,
             pick(cfg, data, late, contracts, None, v.swing_tilt, v.cost_weight),
             late,
-            params=replace(params, margin_share=v.margin_share),
+            params=replace(
+                params,
+                margin_cap=v.margin_cap,
+                notional_cap=v.notional_cap,
+                max_positions=v.max_positions,
+                max_per_side=v.max_per_side,
+                margin_share=v.margin_share,
+            ),
             play=Play(entry.key, v.name, float(v.stop_atr), None, v.max_hold, entry.priority),
             rule=ExitRule(keep_rank=v.keep_rank, swap_lead=v.swap_lead),
             contracts=replace(contracts, room_days=v.room_days),

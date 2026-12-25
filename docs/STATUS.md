@@ -1,15 +1,26 @@
 # Status
 
 Last updated: 2026-12-24. Futures plan (PAPER) run by a nightly ranking of
-every liquid stock future, on real NSE futures prices. PRs #5 to #43 merged before it.
+every liquid stock future, on real NSE futures prices. PRs #5 to #45 merged before it.
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-25 evening: ₹20 lakh of margin and 16 stocks for both accounts
+
+At the owner's request, after the tests below: `margin_cap` ₹20 lakh, `notional_cap` ₹1 crore, 16 stocks, 8 a side.
+Critical alert at a fall of ₹12 lakh, the most the owner accepts (it warns, it does not stop). The limits are now part
+of what makes a ranking out of date, so the tests on the site are made again and Monday's waiting orders are
+decided again. New runner in the race: the same rules with the old limits.
+GitHub: a waiting "Publish site" job now ends as a success when a newer run has started; before, the newer run
+cancelled it, which looked like a failure.
+
+Verified by running it: tests, linters, type checks; the nightly job (13 minutes) and both accounts on a copy of
+the live data: every waiting order kept, 3 new ones in each account.
 
 ## 2026-12-25 afternoon: margin, sides and option hedges tested
 
 Asked for: is ₹10, 15 or 20 lakh of margin best, must it be 6 buys and 6 sells, would option hedges help at prices
-a real trader gets. Results: `docs/FUTURES_PLAN.md`, "More margin, uneven sides, option hedges". No trading rule was
-changed. Fixed on the way: a download NSE cuts off half way is now tried again instead of stopping the job.
+a real trader gets. Results: `docs/FUTURES_PLAN.md`, "More margin, uneven sides, option hedges". Fixed on the way: a download NSE cuts off half way is now tried again instead of stopping the job.
 
 ## 2026-12-25: menu reordered, Stocks page removed, clean-up
 

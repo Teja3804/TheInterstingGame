@@ -2,7 +2,7 @@
 #
 # Every run: restore the SQLite file from the `market-data` branch, fetch new completed
 # daily candles and the latest delayed price for every watchlist stock and benchmark (Yahoo
-# Finance via yfinance), export every screen as JSON, build the static dashboard, and save the
+# Finance via yfinance), export every page as JSON, build the static dashboard, and save the
 # database back to `market-data` (public price data and the simulated PAPER account; no real
 # positions, no secrets). The paper account's state lives in that database, so deleting the
 # branch starts a new paper account.
@@ -13,7 +13,7 @@
 # (`python -m app.next_run`: every `site.update_every_minutes` while a market is open or just
 # closed, otherwise at the next open or after `site.idle_max_minutes`), waits, and starts it
 # with workflow_dispatch. The cron lines below are only a backup that restarts the chain if it
-# ever stops. A newer `next` job cancels an older waiting one, so only one chain runs.
+# ever stops. A waiting `next` job ends as soon as a newer run has started, so one chain runs.
 # The site shows its last update time and warns when it is late.
 name: Publish site
 
@@ -224,8 +224,14 @@ jobs:
         working-directory: backend
         run: python -m app.next_run --started "${{ needs.build.outputs.started }}" | tee -a "$GITHUB_OUTPUT"
       - name: Wait until the next run is due
-        run: sleep ${{ steps.plan.outputs.seconds }}
+        id: wait
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          bash .github/scripts/wait-for-next.sh "${{ steps.plan.outputs.seconds }}"
+          "${{ github.run_id }}" "${{ github.repository }}" "${{ github.event.repository.default_branch }}"
       - name: Start the next run
+        if: steps.wait.outputs.newer != 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

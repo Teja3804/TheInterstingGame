@@ -221,9 +221,13 @@ def test_backtest_months_add_up(panels: Panels) -> None:
 
 
 def test_plan_matches_the_owners_numbers(plan: Any) -> None:
-    assert plan.capital == 5_000_000 and plan.margin_cap == 1_500_000
+    assert plan.capital == 5_000_000 and plan.margin_cap == 2_000_000
     assert plan.target_per_month / plan.capital == 0.04
-    assert plan.max_positions == 12 and plan.notional_cap == 1.5 * plan.capital
+    assert plan.max_positions == 16 and plan.max_per_side == 8
+    assert plan.notional_cap == 2 * plan.capital and plan.risk.fall_warning == 1_200_000
+    # The race keeps the limits of before, so the raise has to prove itself.
+    old = {v.key: v for v in plan.race.frozen}["limits15"]
+    assert (old.margin_cap, old.max_positions) == (1_500_000, 12)
     settings = load_settings(REPO_ROOT / "config")
     assert set(settings.markets["IN"].symbols) <= set(plan.contracts.margin_pct)
     assert "HAVELLS.NS" in plan.contracts.margin_pct
