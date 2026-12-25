@@ -54,6 +54,7 @@ from app.lab.ledger import Ledger, LedgerError
 from app.lab.specs import BASELINE
 from app.services.calendars import utc_now
 from app.services.futures import panels_from
+from app.services.world_page import DEBATE_FILE
 
 README = """# Strategy lab results (research branch)
 
@@ -127,6 +128,10 @@ def futures_command(cfg: FuturesConfig, args: argparse.Namespace, root: Path) ->
     if command == "export":
         count = futures_lab.export(state, args.out, args.repo)
         exit_lab.export(root / exit_lab.FOLDER, args.out, args.repo)
+        talk = root / "world" / "debate.json"  # the models on other markets, for "WRT other"
+        if talk.is_file():
+            text = talk.read_text(encoding="utf-8")
+            (args.out / DEBATE_FILE).write_text(text, encoding="utf-8")
         print(f"Exported {count} approved futures strategies.")
         return 0
     if command == "status":
@@ -357,9 +362,6 @@ def cmd_export(state: Path, out: Path, repo: str) -> int:
         else None,
     }
     (out / "lab-desk.json").write_text(json.dumps(desk, indent=1), encoding="utf-8")
-    talk = state / "world" / "debate.json"  # the models on other markets, for "WRT other"
-    if talk.is_file():
-        (out / "world-debate.json").write_text(talk.read_text(encoding="utf-8"), encoding="utf-8")
     print(
         f"Exported {len(ideas)} paper idea(s), rule change: {'yes' if ledger.rules.get('applied') else 'none'}."
     )
