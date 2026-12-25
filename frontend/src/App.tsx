@@ -5,30 +5,23 @@ import { AlertBanner, RiskDeskPanel } from "./components/RiskDesk";
 import { DataStatus } from "./pages/DataStatus";
 import { ExitAnalysis } from "./pages/Exits";
 import { FuturesAccount, FuturesRisk, FuturesStrategies } from "./pages/Futures";
-import { Paper } from "./pages/Paper";
-import { Risk } from "./pages/Risk";
-import { Stocks } from "./pages/Stocks";
-import { Strategies } from "./pages/Strategies";
 import { WrtOther } from "./pages/WrtOther";
 import { updateIsLate } from "./siteStatus";
 import { useLoad } from "./useLoad";
 
 const VIEWS = [
   ["paper", "Paper trading"],
-  ["stocks", "Stocks"],
+  ["wrt", "WRT other"],
   ["risk", "Risk desk"],
   ["exits", "Exit analysis"],
   ["strategies", "Strategies"],
-  ["wrt", "WRT other"],
   ["data", "Data"],
 ] as const;
 type View = (typeof VIEWS)[number][0];
+/** Pages drawn from the current paper account's file. */
+const FROM_ACCOUNT: View[] = ["paper", "risk", "strategies"];
 
-const MARKETS = [
-  ["US", "United States"],
-  ["IN", "India"],
-] as const;
-export type MarketCode = (typeof MARKETS)[number][0];
+const ZONE = "Asia/Kolkata";
 
 function viewFromHash(): View {
   const name = window.location.hash.replace("#", "");
@@ -64,20 +57,10 @@ function SiteNote({ status, zone }: { status: StatusResponse | null; zone: strin
 
 export function App() {
   const [view, setView] = useState<View>(viewFromHash);
-  const [chosen, setChosen] = useState<MarketCode>("IN");
   const status = useLoad(screens.status, "status");
   const desk = useLoad(screens.riskdesk, "riskdesk");
   const account = useLoad(screens.account, "account");
   const futures = asFutures(account.data);
-  // Only markets the backend serves (config/settings.yaml enabled_markets) can be chosen.
-  const served = MARKETS.filter(([code]) =>
-    status.data ? status.data.markets.some((m) => m.code === code) : code === "IN",
-  );
-  const market: MarketCode = served.some(([code]) => code === chosen)
-    ? chosen
-    : (served[0]?.[0] ?? "IN");
-  const setMarket = setChosen;
-
   useEffect(() => {
     const onHash = () => setView(viewFromHash());
     window.addEventListener("hashchange", onHash);
@@ -88,10 +71,9 @@ export function App() {
     window.location.hash = next;
     setView(next);
   };
-  const zone = market === "US" ? "America/New_York" : "Asia/Kolkata";
 
   return (
-    <div className={`app market-${market}`}>
+    <div className="app market-IN">
       <header className="masthead">
         <div className="masthead-row">
           <span className="wordmark">Short-Term Investment Intelligence</span>
@@ -108,55 +90,36 @@ export function App() {
               </button>
             ))}
           </nav>
-          {served.length > 1 && (
-            <div className="market-switch" role="group" aria-label="Market">
-              {served.map(([code, label]) => (
-                <button
-                  key={code}
-                  type="button"
-                  className={
-                    code === market ? `switch switch-${code} active` : `switch switch-${code}`
-                  }
-                  aria-pressed={code === market}
-                  onClick={() => setMarket(code)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
         </div>
         <p className="standing-note">
-          <SiteNote status={status.data} zone={zone} />
-          Prices are delayed data from Yahoo Finance (unofficial); open and recently closed paper trades follow its live
-          price stream. Indicators and suggestions use completed daily candles only. Decision support only, not financial advice.
-          This tool never places orders.
+          <SiteNote status={status.data} zone={ZONE} />
+          Simulated trades only: this tool never places orders, and nothing here is financial advice. Open
+          and recently closed trades follow Yahoo Finance&apos;s live prices (unofficial).
         </p>
       </header>
       {view !== "risk" && <AlertBanner desk={desk.data} onOpen={() => go("risk")} />}
       <main key={view} className="view">
-        {view === "paper" &&
+        {FROM_ACCOUNT.includes(view) &&
           (futures ? (
-            <FuturesAccount data={futures} />
-          ) : account.data || account.error ? (
-            <Paper />
+            <>
+              {view === "paper" && <FuturesAccount data={futures} />}
+              {view === "risk" && (
+                <>
+                  {desk.data && <RiskDeskPanel desk={desk.data} zone={ZONE} />}
+                  <FuturesRisk data={futures} />
+                </>
+              )}
+              {view === "strategies" && <FuturesStrategies data={futures} />}
+            </>
+          ) : account.error || account.data ? (
+            <p className="notice notice-error">
+              The paper account is not available{account.error ? `: ${account.error}` : "."}
+            </p>
           ) : (
             <p className="notice">Loading the paper account…</p>
           ))}
-        {view === "stocks" && <Stocks market={market} />}
-        {view === "risk" &&
-          (futures ? (
-            <>
-              {desk.data && <RiskDeskPanel desk={desk.data} zone={zone} />}
-              <FuturesRisk data={futures} />
-            </>
-          ) : (
-            <Risk market={market} />
-          ))}
+        {view === "wrt" && <WrtOther zone={ZONE} />}
         {view === "exits" && <ExitAnalysis />}
-        {view === "strategies" &&
-          (futures ? <FuturesStrategies data={futures} /> : <Strategies market={market} />)}
-        {view === "wrt" && <WrtOther zone={zone} />}
         {view === "data" && <DataStatus />}
       </main>
     </div>
