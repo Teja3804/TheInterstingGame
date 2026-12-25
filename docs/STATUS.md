@@ -5,6 +5,12 @@ every liquid stock future, on real NSE futures prices. PRs #5 to #43 merged befo
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
 
+## 2026-12-25 afternoon: margin, sides and option hedges tested
+
+Asked for: is ₹10, 15 or 20 lakh of margin best, must it be 6 buys and 6 sells, would option hedges help at prices
+a real trader gets. Results: `docs/FUTURES_PLAN.md`, "More margin, uneven sides, option hedges". No trading rule was
+changed. Fixed on the way: a download NSE cuts off half way is now tried again instead of stopping the job.
+
 ## 2026-12-25: menu reordered, Stocks page removed, clean-up
 
 - **WRT other** now sits beside **Paper trading** in the menu.

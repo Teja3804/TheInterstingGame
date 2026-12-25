@@ -7,6 +7,7 @@ holiday or not published yet, and is left out; nothing is filled in."""
 from __future__ import annotations
 
 import datetime as dt
+import http.client
 import io
 import logging
 import time
@@ -51,7 +52,7 @@ def _get(path: str) -> bytes | None:
             if exc.code == 404:
                 return None
             problem = f"HTTP {exc.code}"
-        except OSError as exc:
+        except (OSError, http.client.HTTPException) as exc:  # the latter: cut off half way
             problem = type(exc).__name__
     raise NseError(f"{path}: {problem}")
 
