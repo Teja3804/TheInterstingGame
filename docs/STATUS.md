@@ -1,9 +1,24 @@
 # Status
 
 Last updated: 2026-12-24. Futures plan (PAPER) run by a nightly ranking of
-every liquid stock future, on real NSE futures prices. PRs #5 to #41 merged before it.
+every liquid stock future, on real NSE futures prices. PRs #5 to #43 merged before it.
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-25: menu reordered, Stocks page removed, clean-up
+
+- **WRT other** now sits beside **Paper trading** in the menu.
+- The **Stocks** page is gone. It scored 20 shares with the first version's rules; neither paper account ever
+  used that score. Old `#stocks` links open Paper trading.
+- Removed with it: the old share Paper, Risk and Strategies pages (never shown since the futures plan), the
+  chart library, their API routes and exported files, position sizing, hold/exit advice and hedge estimates for
+  shares, unused settings in `risk.yaml` and `scoring.yaml`, and unused styles.
+- On the Data page the two long tables (latest prices, stored data by symbol) open when clicked.
+- Trading rules, ranking, both accounts, orders and stored data are unchanged.
+- Kept: the old share account's engine (`services/paper.py`), because the AI lab uses parts of it and it is the
+  fallback when `enabled: false` is set in `futures.yaml`. It has no page any more.
+
+Sections further down describe the pages as they were at the time.
 
 ## 2026-12-25: second paper account, "WRT other"
 
