@@ -39,16 +39,8 @@ export function AlertCard({ alert, zone }: { alert: RiskAlert; zone: string }) {
 }
 
 /** One line at the top of every page when HIGH or CRITICAL alerts are active. */
-export function AlertBanner({
-  desk,
-  onOpen,
-}: {
-  desk: RiskDeskResponse | null;
-  onOpen: () => void;
-}) {
-  const alerts = (desk?.alerts ?? []).filter(
-    (a) => a.severity === "CRITICAL" || a.severity === "HIGH",
-  );
+export function AlertBanner({ desk, onOpen }: { desk: RiskDeskResponse | null; onOpen: () => void }) {
+  const alerts = (desk?.alerts ?? []).filter((a) => a.severity === "CRITICAL" || a.severity === "HIGH");
   if (alerts.length === 0) return null;
   const critical = alerts.some((a) => a.severity === "CRITICAL");
   return (
@@ -79,8 +71,7 @@ function Account({ desk }: { desk: RiskDeskResponse }) {
   return (
     <p className="desk-account">
       Since it opened: account <strong className={signClass(a.return_pct)}>{signed(a.return_pct)}</strong>,{" "}
-      {bench}{" "}
-      <strong className={signClass(a.benchmark_return_pct)}>{signed(a.benchmark_return_pct)}</strong>
+      {bench} <strong className={signClass(a.benchmark_return_pct)}>{signed(a.benchmark_return_pct)}</strong>
       {a.vs_benchmark_pts !== null && (
         <>
           {" "}
@@ -88,8 +79,7 @@ function Account({ desk }: { desk: RiskDeskResponse }) {
           {formatNumber(Math.abs(a.vs_benchmark_pts), 1)} points)
         </>
       )}
-      . Fall from peak {formatNumber(a.drawdown_pct, 1)}%.{" "}
-      <span className="tag tag-paper">PAPER</span>
+      . Fall from peak {formatNumber(a.drawdown_pct, 1)}%. <span className="tag tag-paper">PAPER</span>
     </p>
   );
 }
@@ -106,50 +96,52 @@ export function RiskDeskPanel({ desk, zone }: { desk: RiskDeskResponse; zone: st
       : `${counts?.CRITICAL ?? 0} critical, ${counts?.HIGH ?? 0} high, ${counts?.MEDIUM ?? 0} medium.`;
   return (
     <>
-      <Section
-        title={`Alerts · ${desk.market_name ?? desk.market} · as of ${formatDate(desk.as_of)}`}
-      >
-        <p className="strong">{summary}</p>
-        <div className="alert-list">
-          {alerts.map((a) => (
-            <AlertCard key={a.key} alert={a} zone={zone} />
-          ))}
-        </div>
-        <p className="footnote">
-          Alerts at {desk.push_min_severity} or above are also pushed to your phone once a day
-          after the close, when the daily risk-desk task runs.
-        </p>
-      </Section>
-
-      <Section title="Against simply holding the Nifty 50">
-        <Account desk={desk} />
-      </Section>
-
-      {(desk.resolved?.length ?? 0) > 0 && (
-        <Section title="Recently cleared alerts">
-          <ul className="findings">
-            {desk.resolved?.map((a) => (
-              <li key={`${a.key}-${a.resolved_at_utc}`}>
-                <span className="muted">{SEVERITY_WORD[a.severity]}:</span> {a.title}{" "}
-                <span className="muted">
-                  (raised {formatInstant(a.first_seen_utc, zone)}, cleared{" "}
-                  {formatInstant(a.resolved_at_utc, zone)})
-                </span>
-              </li>
+      <div className="pair">
+        <Section title={`Alerts for ${desk.market_name ?? desk.market}, as of ${formatDate(desk.as_of)}`}>
+          <p className="strong">{summary}</p>
+          <div className="alert-list">
+            {alerts.map((a) => (
+              <AlertCard key={a.key} alert={a} zone={zone} />
             ))}
-          </ul>
+          </div>
+          <p className="footnote">
+            Alerts at {desk.push_min_severity} or above are also pushed to your phone once a day after the
+            close, when the daily risk-desk task runs.
+          </p>
         </Section>
-      )}
+
+        <div>
+          <Section title="Against simply holding the Nifty 50">
+            <Account desk={desk} />
+          </Section>
+
+          {(desk.resolved?.length ?? 0) > 0 && (
+            <Section title="Recently cleared alerts">
+              <ul className="findings">
+                {desk.resolved?.map((a) => (
+                  <li key={`${a.key}-${a.resolved_at_utc}`}>
+                    <span className="muted">{SEVERITY_WORD[a.severity]}:</span> {a.title}{" "}
+                    <span className="muted">
+                      (raised {formatInstant(a.first_seen_utc, zone)}, cleared{" "}
+                      {formatInstant(a.resolved_at_utc, zone)})
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Section>
+          )}
+        </div>
+      </div>
 
       {desk.notes.length > 0 && (
-      <details className="warnings">
-        <summary>How the risk desk works ({desk.notes.length} notes)</summary>
-        <ul>
-          {desk.notes.map((n) => (
-            <li key={n}>{n}</li>
-          ))}
-        </ul>
-      </details>
+        <details className="warnings">
+          <summary>How the risk desk works ({desk.notes.length} notes)</summary>
+          <ul>
+            {desk.notes.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        </details>
       )}
     </>
   );

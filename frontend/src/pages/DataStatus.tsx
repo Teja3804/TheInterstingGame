@@ -72,11 +72,7 @@ export function DataStatus() {
   }
 
   if (status.error) {
-    return (
-      <p className="notice notice-error">
-        The data status could not be loaded ({status.error}).
-      </p>
-    );
+    return <p className="notice notice-error">The data status could not be loaded ({status.error}).</p>;
   }
   if (!status.data) return <p className="notice">Loading status…</p>;
   const { provider, scheduler, markets, symbols, snapshot } = status.data;
@@ -115,8 +111,7 @@ export function DataStatus() {
               <dd>{market.currency}</dd>
               <dt>Calendar</dt>
               <dd>
-                {market.clock.calendar}, data through{" "}
-                {formatDate(market.clock.calendar_valid_through)}
+                {market.clock.calendar}, data through {formatDate(market.clock.calendar_valid_through)}
               </dd>
             </dl>
             {market.clock.calendar_warning && (
@@ -135,9 +130,8 @@ export function DataStatus() {
             </ul>
           </section>
         ))}
+        <RankingInputs />
       </div>
-
-      <RankingInputs />
 
       <Section
         title="Data source"
@@ -153,10 +147,7 @@ export function DataStatus() {
           <dt>Source</dt>
           <dd>{provider.label}</dd>
           <dt>Data type</dt>
-          <dd>
-            {provider.data_kind}: completed daily candles, plus a latest delayed price for
-            each stock
-          </dd>
+          <dd>{provider.data_kind}: completed daily candles, plus a latest delayed price for each stock</dd>
           {SNAPSHOT && snapshot && (
             <>
               <dt>How it updates</dt>
@@ -166,9 +157,7 @@ export function DataStatus() {
           <dt>Last successful fetch</dt>
           <dd>
             {provider.last_success_utc
-              ? markets
-                  .map((m) => formatInstant(provider.last_success_utc, m.clock.timezone))
-                  .join(" / ")
+              ? markets.map((m) => formatInstant(provider.last_success_utc, m.clock.timezone)).join(" / ")
               : "Never. Nothing has been fetched yet."}
           </dd>
           <dt>Symbols failing</dt>
@@ -177,8 +166,7 @@ export function DataStatus() {
         {problem && <p className="notice notice-error">Refresh failed: {problem}</p>}
         {result && (
           <p className={result.failed ? "notice notice-error" : "notice"} role="status">
-            Refreshed: {result.fetched} fetched, {result.cached} already up to date, {result.failed}{" "}
-            failed.
+            Refreshed: {result.fetched} fetched, {result.cached} already up to date, {result.failed} failed.
             {result.results
               .filter((row) => row.error)
               .map((row) => ` ${row.symbol}: ${row.error}.`)
@@ -213,9 +201,7 @@ export function DataStatus() {
                         {q.price === null ? "–" : `${formatNumber(q.price)} ${q.currency}`}
                       </td>
                       <td className="num">{formatPercent(q.change_pct)}</td>
-                      <td>
-                        {q.price === null ? q.unavailable_reason : quoteTime(q, m.timezone)}
-                      </td>
+                      <td>{q.price === null ? q.unavailable_reason : quoteTime(q, m.timezone)}</td>
                       <td className="error-text">
                         {[...(q.warnings ?? []), ...(q.last_error ? [q.last_error] : [])].join("; ")}
                       </td>

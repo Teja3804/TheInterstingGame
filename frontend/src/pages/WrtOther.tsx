@@ -152,7 +152,7 @@ function Effects({ world }: { world: World }) {
               <tr key={e.symbol}>
                 <td className="strong">{name(e.symbol)}</td>
                 <td className={`num ${signClass(e.effect_pct)}`}>{signed(e.effect_pct, 2)}</td>
-                <td>
+                <td className="words">
                   {e.from.length === 0
                     ? "no proven link moved"
                     : e.from.map((f) => `${f.name} ${signed(f.moved_pct, 1)}`).join(", ")}
@@ -453,7 +453,7 @@ function Models({ debate }: { debate: WorldDebate | null }) {
                   <td className="strong">{l.stock}</td>
                   <td>{l.market}</td>
                   <td>{l.said === "+" ? "moves with it" : "moves against it"}</td>
-                  <td>{l.result}</td>
+                  <td className="words">{l.result}</td>
                 </tr>
               ))}
             </tbody>
@@ -473,9 +473,9 @@ function Models({ debate }: { debate: WorldDebate | null }) {
             <tbody>
               {debate.ideas.map((i) => (
                 <tr key={i.idea}>
-                  <td>{i.idea}</td>
+                  <td className="words">{i.idea}</td>
                   <td className={`num ${signClass(i.month_pct)}`}>{signed(i.month_pct, 2)}</td>
-                  <td>{i.result}</td>
+                  <td className="words">{i.result}</td>
                 </tr>
               ))}
             </tbody>

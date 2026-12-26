@@ -3,7 +3,7 @@
 // live profit of open trades, which ../live works out from the price stream.
 import { useEffect, useState } from "react";
 import type { FuturesOutlook, FuturesResponse, FuturesTest, OutlookRow, SeasonRow, WorldShock } from "../api";
-import { BacktestTag, pct, Section, signed, Stat, Warnings } from "../components/bits";
+import { along, BacktestTag, Gauge, pct, Section, signed, Stat, Swing, Warnings } from "../components/bits";
 import { formatDate, formatNumber, signClass } from "../format";
 import { useTicks, withLive } from "../live";
 
@@ -33,7 +33,7 @@ export function PaperTag() {
 export function SideChip({ side }: { side: "long" | "short" }) {
   return (
     <span
-      className={`chip ${side === "long" ? "chip-buy" : "chip-reject"}`}
+      className={`chip ${side === "long" ? "chip-long" : "chip-short"}`}
       title={side === "long" ? "Gains when the price rises" : "Gains when the price falls"}
     >
       {side === "long" ? "Long ↑" : "Short ↓"}
@@ -54,11 +54,11 @@ function Orders({ data }: { data: FuturesResponse }) {
       </p>
     );
   return (
-    <div className="table-scroll">
+    <div className="table-scroll stack">
       {opened && (
         <p className="notice">
-          The market has opened. These fill at today&apos;s opening price and move to the lists
-          around this one within about 15 to 30 minutes.
+          The market has opened. These fill at today&apos;s opening price and move to the lists around this
+          one within about 15 to 30 minutes.
         </p>
       )}
       <table>
@@ -83,8 +83,8 @@ function Orders({ data }: { data: FuturesResponse }) {
                 {o.lots} {o.lots === 1 ? "lot" : "lots"}
                 {o.shares > 0 && <div className="sub">{formatNumber(o.shares, 0)} shares</div>}
               </td>
-              <td>{formatDate(o.contract)}</td>
-              <td>
+              <td data-label="contract">{formatDate(o.contract)}</td>
+              <td className="words">
                 {o.strategy_name}
                 <div className="sub">{o.reason}</div>
                 {o.exit_check?.replaces && (
@@ -130,8 +130,7 @@ export function LiveNote({ last, open }: { last: number | null; open: boolean })
   if (last !== null && now - last < 3 * 60 * 1000)
     return (
       <p className="live-note" role="status">
-        <span className="live-dot" aria-hidden="true" /> Live. Last price{" "}
-        {priceTime.format(last)} India time.
+        <span className="live-dot" aria-hidden="true" /> Live. Last price {priceTime.format(last)} India time.
       </p>
     );
   return (
@@ -140,6 +139,16 @@ export function LiveNote({ last, open }: { last: number | null; open: boolean })
         ? "Connecting to live prices…"
         : "Not moving now: the market is closed or the live prices are not reachable."}
     </p>
+  );
+}
+
+/** The price between the stop (left end) and the entry (middle). Drawing only. */
+function StopTrack({ p }: { p: Position }) {
+  const at = along((p.price - p.entry_price) / (p.entry_price - p.stop || 1), 1);
+  return (
+    <span className="stop-track" aria-hidden="true">
+      <i className={at < 50 ? "down" : "up"} style={{ left: `${at}%` }} />
+    </span>
   );
 }
 
@@ -172,7 +181,10 @@ function Positions({ data }: { data: FuturesResponse }) {
                   {p.lots} {p.lots === 1 ? "lot" : "lots"}, {formatNumber(p.shares, 0)} shares
                 </div>
               </td>
-              <td className={`num strong ${signClass(p.pnl)}`}>{inr(p.pnl, true)}</td>
+              <td className={`num strong ${signClass(p.pnl)}`}>
+                {inr(p.pnl, true)}
+                <StopTrack p={p} />
+              </td>
               <td className="num">
                 {exact(p.price)}
                 <div className="sub">
@@ -189,9 +201,7 @@ function Positions({ data }: { data: FuturesResponse }) {
               <td className="num">
                 {exact(p.stop)}
                 <div className="sub">
-                  {pastStop(p)
-                    ? "reached: closing"
-                    : `${inr(p.loss_at_stop, true)} if hit`}
+                  {pastStop(p) ? "reached: closing" : `${inr(p.loss_at_stop, true)} if hit`}
                 </div>
               </td>
               <td>
@@ -207,6 +217,9 @@ function Positions({ data }: { data: FuturesResponse }) {
           ))}
         </tbody>
       </table>
+      <p className="footnote">
+        The line under each profit starts at the stop on the left; the mark in the middle is the entry.
+      </p>
     </div>
   );
 }
@@ -220,7 +233,8 @@ function OpenTotal({ rows }: { rows: Position[] }) {
   const up = rows.filter((p) => p.pnl > 0).length;
   const down = rows.filter((p) => p.pnl < 0).length;
   return (
-    <Section title="Net profit or loss on open trades" aside={<PaperTag />}>
+    <div className="totals">
+      <h3>Net profit or loss on open trades</h3>
       <div className="stat-row">
         <Stat label="Net" value={inr(net, true)} tone={tone(net)} hint="after charges" />
         <Stat
@@ -233,7 +247,7 @@ function OpenTotal({ rows }: { rows: Position[] }) {
         <Stat label="Shorts" value={inr(side("short"), true)} tone={tone(side("short"))} />
         <Stat label="In profit" value={`${up} of ${rows.length}`} hint={`${down} at a loss`} />
       </div>
-    </Section>
+    </div>
   );
 }
 
@@ -298,6 +312,7 @@ function MonthTable({
   target: number;
 }) {
   const newest = rows[rows.length - 1]?.month;
+  const most = Math.max(...rows.map((m) => Math.abs(m.profit)));
   return (
     <div className="table-scroll">
       <table>
@@ -313,7 +328,15 @@ function MonthTable({
           {[...rows].reverse().map((m) => (
             <tr key={m.month}>
               <td>{formatDate(`${m.month}-01`).slice(2)}</td>
-              <td className={`num ${signClass(m.profit)}`}>{inr(m.profit, true)}</td>
+              <td className={`num ${signClass(m.profit)}`}>
+                {rows.length > 2 ? (
+                  <Swing value={m.profit} most={most}>
+                    {inr(m.profit, true)}
+                  </Swing>
+                ) : (
+                  inr(m.profit, true)
+                )}
+              </td>
               <td className={`num ${signClass(m.pct)}`}>{signed(m.pct, 2)}</td>
               <td>{m.profit >= target ? "reached" : m.month === newest ? "in progress" : "missed"}</td>
             </tr>
@@ -324,42 +347,63 @@ function MonthTable({
   );
 }
 
+/** This month's profit on a line that ends at the goal. The figures stay in words beside it. */
+function MonthScale({ profit, goal, left }: { profit: number; goal: number; left: number }) {
+  const at = along(profit, goal);
+  return (
+    <div className="month">
+      <div className="month-figure" style={{ left: `${at}%`, transform: `translateX(-${at}%)` }}>
+        <span className="stat-label">This month</span>
+        <span className={`month-value ${tone(profit) ?? ""}`}>{inr(profit, true)}</span>
+      </div>
+      <div className="month-line" aria-hidden="true">
+        <i
+          className={profit < 0 ? "month-fill down" : "month-fill up"}
+          style={{ left: `${Math.min(at, 50)}%`, width: `${Math.abs(at - 50)}%` }}
+        />
+        <b style={{ left: `${at}%` }} />
+      </div>
+      <div className="month-ends">
+        <span aria-hidden="true">{inr(-goal)}</span>
+        <span aria-hidden="true">₹0</span>
+        <span>
+          goal {inr(goal)}, {inr(left)} to go
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function FuturesAccount({ data: published }: { data: FuturesResponse }) {
   const { ticks, last } = useTicks((published.positions ?? []).map((p) => p.symbol));
   const data = withLive(published, ticks);
   const a = data.account;
-  if (!a)
-    return <p className="notice notice-warn">{data.unavailable_reason ?? "No account yet."}</p>;
+  if (!a) return <p className="notice notice-warn">{data.unavailable_reason ?? "No account yet."}</p>;
   const by = data.by_strategy;
   return (
     <>
-      <section className="panel">
-        <div className="panel-head">
+      {a.stopped && (
+        <p className="notice notice-error">
+          Trading is stopped: the total loss limit was reached. It stays off until you decide.
+        </p>
+      )}
+      {a.paused_this_month && !a.stopped && (
+        <p className="notice notice-warn">
+          Paused until next month: this month&apos;s loss limit was reached.
+        </p>
+      )}
+      <section className="hero">
+        <div className="hero-head">
           <h2>Futures account, long and short</h2>
           <PaperTag />
+          <LiveNote last={last} open={(data.positions?.length ?? 0) > 0} />
         </div>
-        {a.stopped && (
-          <p className="notice notice-error">
-            Trading is stopped: the total loss limit was reached. It stays off until you decide.
-          </p>
-        )}
-        {a.paused_this_month && !a.stopped && (
-          <p className="notice notice-warn">
-            Paused until next month: this month&apos;s loss limit was reached.
-          </p>
-        )}
-        <LiveNote last={last} open={(data.positions?.length ?? 0) > 0} />
+        <MonthScale profit={a.month_pnl} goal={data.target_per_month} left={a.month_left_to_target} />
         <div className="stat-row">
           <Stat
             label="Account value"
             value={inr(a.value)}
             hint={a.live ? "with today's prices" : `at the ${formatDate(a.as_of)} close`}
-          />
-          <Stat
-            label="This month"
-            value={inr(a.month_pnl, true)}
-            tone={tone(a.month_pnl)}
-            hint={`goal ${inr(data.target_per_month)}, ${inr(a.month_left_to_target)} to go`}
           />
           <Stat
             label="Since it opened"
@@ -370,15 +414,20 @@ export function FuturesAccount({ data: published }: { data: FuturesResponse }) {
           <Stat
             label="Money at work"
             value={inr(a.margin_used)}
-            hint={`of ${inr(data.margin_cap)} margin; controls ${inr(a.contract_value)} of stock`}
+            hint={
+              <>
+                <Gauge part={a.margin_used} whole={data.margin_cap} />
+                of {inr(data.margin_cap)} margin; controls {inr(a.contract_value)} of stock
+              </>
+            }
           />
           <Stat label="Backup" value={inr(a.backup)} hint="covers losses; not used for new trades" />
         </div>
       </section>
       <Section title="Open trades" aside={<PaperTag />}>
         <Positions data={data} />
+        {(data.positions?.length ?? 0) > 0 && <OpenTotal rows={data.positions ?? []} />}
       </Section>
-      {(data.positions?.length ?? 0) > 0 && <OpenTotal rows={data.positions ?? []} />}
       <Section title="Orders for the next open" aside={<PaperTag />}>
         <Orders data={data} />
       </Section>
@@ -414,17 +463,28 @@ export function FuturesAccount({ data: published }: { data: FuturesResponse }) {
           </div>
         </Section>
       )}
-      {data.charges && <Charges data={data.charges} />}
-      {(data.months?.length ?? 0) > 0 && (
-        <Section title="Month by month" aside={<PaperTag />}>
-          <MonthTable rows={data.months ?? []} target={data.target_per_month} />
-        </Section>
-      )}
+      <div className="pair">
+        {data.charges && <Charges data={data.charges} />}
+        <div>
+          {(data.months?.length ?? 0) > 0 && (
+            <Section title="Month by month" aside={<PaperTag />}>
+              <MonthTable rows={data.months ?? []} target={data.target_per_month} />
+            </Section>
+          )}
+          <Section title="Rules in force">
+            <ul className="findings">
+              {data.rules.map((rule) => (
+                <li key={rule}>{rule}</li>
+              ))}
+            </ul>
+          </Section>
+        </div>
+      </div>
       <Section title="Trade history" aside={<PaperTag />}>
         {(data.fills?.length ?? 0) === 0 ? (
           <p className="notice">No trades filled yet.</p>
         ) : (
-          <div className="table-scroll">
+          <div className="table-scroll stack">
             <table>
               <thead>
                 <tr>
@@ -442,28 +502,23 @@ export function FuturesAccount({ data: published }: { data: FuturesResponse }) {
                     <td>{formatDate(f.date)}</td>
                     <td>
                       {f.action === "open" ? "Opened" : "Closed"} <SideChip side={f.side} />{" "}
-                      {name(f.symbol)}
+                      <span className="strong">{name(f.symbol)}</span>
                     </td>
-                    <td className="num">{formatNumber(f.shares, 0)}</td>
-                    <td className="num">
+                    <td className="num" data-label="shares">
+                      {formatNumber(f.shares, 0)}
+                    </td>
+                    <td className="num" data-label="price">
                       {exact(f.price)}
                       {f.estimate && <div className="sub">estimate until tonight</div>}
                     </td>
                     <td className={`num ${signClass(f.pnl)}`}>{f.pnl === null ? "" : inr(f.pnl, true)}</td>
-                    <td>{f.reason}</td>
+                    <td className="words">{f.reason}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-      </Section>
-      <Section title="Rules in force">
-        <ul className="findings">
-          {data.rules.map((rule) => (
-            <li key={rule}>{rule}</li>
-          ))}
-        </ul>
       </Section>
     </>
   );
@@ -479,8 +534,7 @@ function TestTable({ data }: { data: FuturesResponse }) {
     [`Since ${test.from.slice(0, 4)}`, test.book],
   ];
   // One run can be lucky; the average of the repeats is the fairer figure.
-  const typical = (t: FuturesTest) =>
-    t === recent ? recent.shaken_avg_pct : test.shaken.avg_month_pct;
+  const typical = (t: FuturesTest) => (t === recent ? recent.shaken_avg_pct : test.shaken.avg_month_pct);
   const line = (label: string, cell: (t: FuturesTest) => string) => (
     <tr>
       <td>{label}</td>
@@ -492,7 +546,7 @@ function TestTable({ data }: { data: FuturesResponse }) {
     </tr>
   );
   return (
-    <>
+    <div className="pair">
       <div className="table-scroll">
         <table>
           <thead>
@@ -520,20 +574,22 @@ function TestTable({ data }: { data: FuturesResponse }) {
           </tbody>
         </table>
       </div>
-      <p className="footnote">
-        We repeat the test {test.shaken.runs} times with slightly changed scores, because one run can be
-        lucky. The rows below the first two are for one run. The recent years are the better guide.
-      </p>
-      {test.fresh && test.fresh.lowest_pct !== undefined && (
-        <p>
-          We also opened a new account at the start of each month since {test.from.slice(0, 4)},{" "}
-          {test.fresh.accounts} in all. On average the first year made{" "}
-          {signed(test.fresh.year_pct ?? null, 1)}; {pct(test.fresh.lost ?? null)} ended it in loss, the
-          worst at {signed(test.fresh.worst_year_pct ?? null, 1)}. The deepest any of them went below its
-          start was {inr((test.fresh.lowest_pct / 100) * data.capital, true)}.
+      <div>
+        <p className="footnote">
+          We repeat the test {test.shaken.runs} times with slightly changed scores, because one run can be
+          lucky. The rows below the first two are for one run. The recent years are the better guide.
         </p>
-      )}
-    </>
+        {test.fresh && test.fresh.lowest_pct !== undefined && (
+          <p>
+            We also opened a new account at the start of each month since {test.from.slice(0, 4)},{" "}
+            {test.fresh.accounts} in all. On average the first year made{" "}
+            {signed(test.fresh.year_pct ?? null, 1)}; {pct(test.fresh.lost ?? null)} ended it in loss, the
+            worst at {signed(test.fresh.worst_year_pct ?? null, 1)}. The deepest any of them went below its
+            start was {inr((test.fresh.lowest_pct / 100) * data.capital, true)}.
+          </p>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -573,9 +629,9 @@ function Race({ race }: { race: NonNullable<NonNullable<FuturesResponse["backtes
             </table>
           </div>
           <p className="footnote">
-            {race.sessions} {race.sessions === 1 ? "session" : "sessions"} since{" "}
-            {formatDate(race.start)}. All start with an empty ₹50 lakh account and get the same prices
-            and costs, so the figures differ from the account above.
+            {race.sessions} {race.sessions === 1 ? "session" : "sessions"} since {formatDate(race.start)}. All
+            start with an empty ₹50 lakh account and get the same prices and costs, so the figures differ from
+            the account above.
           </p>
         </>
       )}
@@ -593,9 +649,21 @@ function TestStats({ test, capital }: { test: FuturesTest; capital: number }) {
         tone={tone(average)}
         hint={inr((average / 100) * capital, true)}
       />
-      <Stat label="Months at the goal" value={pct(test.months_at_target)} hint={`${pct(test.months_positive)} made money`} />
-      <Stat label="Best / worst month" value={`${signed(test.best_month_pct)} / ${signed(test.worst_month_pct)}`} />
-      <Stat label="Worst fall" value={`−${formatNumber(test.worst_fall_pct, 0)}%`} tone="down" hint="from a high to the next low" />
+      <Stat
+        label="Months at the goal"
+        value={pct(test.months_at_target)}
+        hint={`${pct(test.months_positive)} made money`}
+      />
+      <Stat
+        label="Best / worst month"
+        value={`${signed(test.best_month_pct)} / ${signed(test.worst_month_pct)}`}
+      />
+      <Stat
+        label="Worst fall"
+        value={`−${formatNumber(test.worst_fall_pct, 0)}%`}
+        tone="down"
+        hint="from a high to the next low"
+      />
       <Stat
         label="Trades"
         value={formatNumber(test.trades, 0)}
@@ -615,11 +683,12 @@ export const worldMove = (value: number | null | undefined, rate: boolean, digit
       : signed(value, digits);
 
 function Shocks({ rows }: { rows: WorldShock[] }) {
+  const worst = Math.max(...rows.map((s) => Math.abs(s.effect ?? 0)));
   return (
     <Section title="If the world moves against us" aside={<PaperTag />}>
       <p>
-        What one bad week in each market would do to the trades open now, going by how each stock
-        moved with it over the last three years.
+        What one bad week in each market would do to the trades open now, going by how each stock moved with
+        it over the last three years.
       </p>
       <div className="table-scroll">
         <table>
@@ -636,22 +705,25 @@ function Shocks({ rows }: { rows: WorldShock[] }) {
               <tr key={s.key}>
                 <td>{s.name}</td>
                 <td className="num">{worldMove(s.move_pct, s.rate)}</td>
-                <td className={`num ${signClass(s.effect)}`}>{inr(s.effect, true)}</td>
+                <td className={`num ${signClass(s.effect)}`}>
+                  <Swing value={s.effect} most={worst}>
+                    {inr(s.effect, true)}
+                  </Swing>
+                </td>
                 <td>{s.most ? name(s.most) : "–"}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="footnote">
-        Each market alone. They often move together, so do not add the rows up.
-      </p>
+      <p className="footnote">Each market alone. They often move together, so do not add the rows up.</p>
     </Section>
   );
 }
 
 export function FuturesRisk({ data }: { data: FuturesResponse }) {
   const test = data.backtest;
+  const bestYear = Math.max(...(test?.years ?? []).map((y) => Math.abs(y.profit)));
   return (
     <>
       {data.account && data.positions && data.positions.length > 0 && (
@@ -677,14 +749,16 @@ export function FuturesRisk({ data }: { data: FuturesResponse }) {
           </div>
         </Section>
       )}
-      {(data.shocks?.length ?? 0) > 0 && <Shocks rows={data.shocks ?? []} />}
-      <Section title="Limits the account obeys">
-        <ul className="findings">
-          {data.rules.map((rule) => (
-            <li key={rule}>{rule}</li>
-          ))}
-        </ul>
-      </Section>
+      <div className="pair">
+        {(data.shocks?.length ?? 0) > 0 && <Shocks rows={data.shocks ?? []} />}
+        <Section title="Limits the account obeys">
+          <ul className="findings">
+            {data.rules.map((rule) => (
+              <li key={rule}>{rule}</li>
+            ))}
+          </ul>
+        </Section>
+      </div>
       {test && (
         <Section
           title={`These exact rules on past prices, ${formatDate(test.from)} to ${formatDate(test.to)}`}
@@ -704,28 +778,38 @@ export function FuturesRisk({ data }: { data: FuturesResponse }) {
             . With the scores slightly shaken, {test.shaken.runs} repeats averaged{" "}
             {signed(test.shaken.low, 2)} to {signed(test.shaken.high, 2)}: that spread is luck.
           </p>
-          <h3>Last 24 months</h3>
-          <MonthTable rows={test.months} target={data.target_per_month} />
-          <h3>Every year</h3>
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Year</th>
-                  <th className="num">Profit / loss</th>
-                  <th className="num">Of the account</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...test.years].reverse().map((y) => (
-                  <tr key={y.year}>
-                    <td>{y.year}</td>
-                    <td className={`num ${signClass(y.profit)}`}>{inr(y.profit, true)}</td>
-                    <td className={`num ${signClass(y.pct)}`}>{signed(y.pct)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="pair">
+            <div>
+              <h3>Last 24 months</h3>
+              <MonthTable rows={test.months} target={data.target_per_month} />
+            </div>
+            <div>
+              <h3>Every year</h3>
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Year</th>
+                      <th className="num">Profit / loss</th>
+                      <th className="num">Of the account</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...test.years].reverse().map((y) => (
+                      <tr key={y.year}>
+                        <td>{y.year}</td>
+                        <td className={`num ${signClass(y.profit)}`}>
+                          <Swing value={y.profit} most={bestYear}>
+                            {inr(y.profit, true)}
+                          </Swing>
+                        </td>
+                        <td className={`num ${signClass(y.pct)}`}>{signed(y.pct)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
           <Warnings
             items={[
@@ -742,15 +826,25 @@ export function FuturesRisk({ data }: { data: FuturesResponse }) {
 }
 
 const MONTHS = [
-  "January", "February", "March", "April", "May", "June", "July", "August", "September",
-  "October", "November", "December",
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
 
 function Ranking({ title, rows, of }: { title: string; rows: OutlookRow[]; of: number }) {
   return (
     <>
       <h3>{title}</h3>
-      <div className="table-scroll">
+      <div className="table-scroll stack">
         <table>
           <thead>
             <tr>
@@ -763,10 +857,14 @@ function Ranking({ title, rows, of }: { title: string; rows: OutlookRow[]; of: n
           <tbody>
             {rows.map((r) => (
               <tr key={r.symbol}>
-                <td className="num">{r.place}</td>
+                <td className="num" data-label="rank">
+                  {r.place}
+                </td>
                 <td className="strong">{name(r.symbol)}</td>
-                <td>{r.stands_out || "nothing single; a mix of small things"}</td>
-                <td>{r.own ?? "too little history"}</td>
+                <td className="words">{r.stands_out || "nothing single; a mix of small things"}</td>
+                <td className="words" data-label="Its own best strategy:">
+                  {r.own ?? "too little history"}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -778,7 +876,7 @@ function Ranking({ title, rows, of }: { title: string; rows: OutlookRow[]; of: n
 
 function Season({ title, rows }: { title: string; rows: SeasonRow[] }) {
   return (
-    <>
+    <div>
       <h3>{title}</h3>
       <div className="table-scroll">
         <table>
@@ -802,7 +900,7 @@ function Season({ title, rows }: { title: string; rows: SeasonRow[] }) {
           </tbody>
         </table>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -812,20 +910,22 @@ function Outlook({ view }: { view: FuturesOutlook }) {
     <>
       <Section title={`Today's ranking, ${formatDate(view.day)} close`}>
         <p>
-          The market is {view.market.swings === "normal" ? "neither calm nor jumpy" : view.market.swings}{" "}
-          and {view.market.rising ? "above" : "below"} its 100-day average. The account buys from the
-          top and shorts from the bottom. A rank is not a chance of profit.
+          The market is {view.market.swings === "normal" ? "neither calm nor jumpy" : view.market.swings} and{" "}
+          {view.market.rising ? "above" : "below"} its 100-day average. The account buys from the top and
+          shorts from the bottom. A rank is not a chance of profit.
         </p>
         <Ranking title="Candidates to buy" rows={view.best} of={view.stocks} />
         <Ranking title="Candidates to short" rows={view.worst} of={view.stocks} />
       </Section>
       <Section title={`${month} in past years`}>
         <p className="footnote">
-          Each stock against the average stock. With {view.stocks} stocks some look seasonal by luck,
-          so this is one input to the ranking and never a reason to trade by itself.
+          Each stock against the average stock. With {view.stocks} stocks some look seasonal by luck, so this
+          is one input to the ranking and never a reason to trade by itself.
         </p>
-        <Season title={`Usually strong in ${month}`} rows={view.season.best} />
-        <Season title={`Usually weak in ${month}`} rows={view.season.worst} />
+        <div className="pair">
+          <Season title={`Usually strong in ${month}`} rows={view.season.best} />
+          <Season title={`Usually weak in ${month}`} rows={view.season.worst} />
+        </div>
       </Section>
     </>
   );
@@ -837,13 +937,12 @@ function OwnStrategies({ rows }: { rows: NonNullable<FuturesResponse["own_strate
   return (
     <Section title="Each stock's own strategies">
       <p className="footnote">
-        For every stock about 40,000 rules were tried on its own past, and this year&apos;s are the
-        ones that worked best before this year. Alone they are weak; the ranking uses 200 per stock
-        together with everything else.
+        For every stock about 40,000 rules were tried on its own past, and this year&apos;s are the ones that
+        worked best before this year. Alone they are weak; the ranking uses 200 per stock together with
+        everything else.
       </p>
-      <label className="footnote">
-        Find a stock{" "}
-        <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="HAVELLS" />
+      <label className="find">
+        Find a stock <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="HAVELLS" />
       </label>
       <div className="table-scroll">
         <table>
@@ -859,7 +958,7 @@ function OwnStrategies({ rows }: { rows: NonNullable<FuturesResponse["own_strate
               r.rules.map((rule, i) => (
                 <tr key={`${r.symbol}-${rule.words}`}>
                   <td className="strong">{i === 0 ? name(r.symbol) : ""}</td>
-                  <td>{rule.words}</td>
+                  <td className="words">{rule.words}</td>
                   <td className="num">{rule.cases}</td>
                 </tr>
               )),
@@ -885,8 +984,9 @@ export function FuturesStrategies({ data }: { data: FuturesResponse }) {
             <span className="tag">{play.status === "trial" ? "on trial, not proven" : "approved"}</span>
           </p>
           <p className="footnote">
-            Stop {play.stop_atr} times the usual daily range; {play.target_r ? `target ${play.target_r} times the risk` : "no fixed target"};
-            closes after {play.max_hold} trading days.
+            Stop {play.stop_atr} times the usual daily range;{" "}
+            {play.target_r ? `target ${play.target_r} times the risk` : "no fixed target"}; closes after{" "}
+            {play.max_hold} trading days.
           </p>
           {play.backtest ? (
             <TestStats test={play.backtest} capital={data.capital} />
