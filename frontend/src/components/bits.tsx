@@ -17,6 +17,40 @@ export function Spark({ values }: { values: (number | null)[] | undefined }) {
   );
 }
 
+/** Where a value sits on a line from -most to +most, in percent. For drawing only. */
+export const along = (value: number, most: number) =>
+  50 + 50 * Math.max(-1, Math.min(1, most ? value / most : 0));
+
+/** A figure with a small bar left or right of zero before it. */
+export function Swing({
+  value,
+  most,
+  children,
+}: {
+  value: number | null;
+  most: number;
+  children: ReactNode;
+}) {
+  const at = along(value ?? 0, most);
+  return (
+    <>
+      <span className="swing" aria-hidden="true">
+        <i style={{ left: `${Math.min(at, 50)}%`, width: `${Math.abs(at - 50)}%` }} />
+      </span>
+      <span className="swing-figure">{children}</span>
+    </>
+  );
+}
+
+/** How much of a limit is in use. */
+export function Gauge({ part, whole }: { part: number; whole: number }) {
+  return (
+    <span className="gauge" aria-hidden="true">
+      <i style={{ width: `${Math.min(100, whole ? (100 * part) / whole : 0)}%` }} />
+    </span>
+  );
+}
+
 export function Stat({
   label,
   value,

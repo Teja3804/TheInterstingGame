@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { asFutures, screens, SNAPSHOT, type StatusResponse } from "./api";
 import { formatInstant } from "./format";
 import { AlertBanner, RiskDeskPanel } from "./components/RiskDesk";
@@ -44,12 +44,10 @@ function SiteNote({ status, zone }: { status: StatusResponse | null; zone: strin
   }
   return (
     <>
-      Updated by a scheduled GitHub job about every {snap.update_every_minutes} minutes while a
-      market is open. Last update: {when}.{" "}
+      Updated by a scheduled GitHub job about every {snap.update_every_minutes} minutes while a market is
+      open. Last update: {when}.{" "}
       {updateIsLate(status, now) && (
-        <span className="stale">
-          That is later than the schedule allows: updates may have stopped.{" "}
-        </span>
+        <span className="stale">That is later than the schedule allows: updates may have stopped. </span>
       )}
     </>
   );
@@ -67,6 +65,14 @@ export function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
 
+  // On a phone the menu scrolls sideways: keep the page you are on in sight.
+  const menu = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const row = menu.current;
+    const item = row?.querySelector<HTMLElement>(".active");
+    if (row && item) row.scrollLeft = item.offsetLeft - (row.clientWidth - item.clientWidth) / 2;
+  }, [view]);
+
   const go = (next: View) => {
     window.location.hash = next;
     setView(next);
@@ -75,28 +81,25 @@ export function App() {
   return (
     <div className="app market-IN">
       <header className="masthead">
-        <div className="masthead-row">
-          <span className="wordmark">Short-Term Investment Intelligence</span>
-          <nav aria-label="Screens">
-            {VIEWS.map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                className={key === view ? "nav-item active" : "nav-item"}
-                aria-current={key === view ? "page" : undefined}
-                onClick={() => go(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
-        </div>
-        <p className="standing-note">
-          <SiteNote status={status.data} zone={ZONE} />
-          Simulated trades only: this tool never places orders, and nothing here is financial advice. Open
-          and recently closed trades follow Yahoo Finance&apos;s live prices (unofficial).
-        </p>
+        <span className="wordmark">Short-Term Investment Intelligence</span>
+        <nav aria-label="Screens" ref={menu}>
+          {VIEWS.map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              className={key === view ? "nav-item active" : "nav-item"}
+              aria-current={key === view ? "page" : undefined}
+              onClick={() => go(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
       </header>
+      <p className="standing-note">
+        <SiteNote status={status.data} zone={ZONE} />
+        Simulated trades only.
+      </p>
       {view !== "risk" && <AlertBanner desk={desk.data} onOpen={() => go("risk")} />}
       <main key={view} className="view">
         {FROM_ACCOUNT.includes(view) &&
@@ -122,6 +125,10 @@ export function App() {
         {view === "exits" && <ExitAnalysis />}
         {view === "data" && <DataStatus />}
       </main>
+      <footer className="site-foot">
+        Simulated trades only: this tool never places orders, and nothing here is financial advice. Open and
+        recently closed trades follow Yahoo Finance&apos;s live prices (unofficial).
+      </footer>
     </div>
   );
 }

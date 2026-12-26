@@ -1,9 +1,20 @@
 # Status
 
-Last updated: 2026-12-24. Futures plan (PAPER) run by a nightly ranking of
+Last updated: 2026-12-25. Futures plan (PAPER) run by a nightly ranking of
 every liquid stock future, on real NSE futures prices. PRs #5 to #45 merged before it.
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-25 late night: the site looks different, nothing else changed
+
+Website only (`frontend/`): no rule, figure or data file changed. New type (Anek Latin, stored in `src/fonts`), indigo and
+marigold; green and red now mean profit and loss only, so Long is a solid chip and Short a hollow one. This month sits on a
+line that ends at the goal, each open trade shows where its price is between the stop and the entry, and small bars stand
+beside monthly and yearly results. Short sections stand side by side; reasons are no longer cut off; on a phone the menu
+stays at the top and long lists become blocks. PAPER and BACKTEST labels are where they were.
+
+Verified by running it: tests, linter, type check; every word and number of the six old pages is still there (compared by
+script on the same data); all pages and tabs at 1280 and 390 pixels without sideways scrolling; text contrast 5 to 1 or more.
 
 ## 2026-12-25 night: entry and exit times tested, nothing changed
 

@@ -65,8 +65,8 @@ function Verdict({ data }: { data: ExitsResponse }) {
         <Stat label="Made no difference" value={v.no_difference} />
       </div>
       <p className="footnote">
-        Each exit is judged {sessions(data.judge_after)} later. A move counts only when it is more
-        than a quarter of what that stock usually moves in that time, and at least{" "}
+        Each exit is judged {sessions(data.judge_after)} later. A move counts only when it is more than a
+        quarter of what that stock usually moves in that time, and at least{" "}
         {formatNumber(data.no_difference_pct, 0)}%.
       </p>
     </Section>
@@ -132,8 +132,8 @@ function Exited({ data }: { data: ExitsResponse }) {
                     {e.replaced_by ? name(e.replaced_by) : "nothing yet"}
                     {e.replacement_ahead != null && (
                       <div className="sub">
-                        {inr(Math.abs(e.replacement_ahead))}{" "}
-                        {e.replacement_ahead >= 0 ? "better" : "worse"} than keeping it
+                        {inr(Math.abs(e.replacement_ahead))} {e.replacement_ahead >= 0 ? "better" : "worse"}{" "}
+                        than keeping it
                       </div>
                     )}
                   </td>
@@ -187,8 +187,8 @@ function Comparison({ c }: { c: ExitComparison }) {
           <td className="exit-old">
             {name(r.symbol)} <SideChip side={r.side} />
             <div className="sub">
-              {r.direct ? "the trade it replaced" : "an earlier one that had done better"}, if we had
-              kept it over the same days
+              {r.direct ? "the trade it replaced" : "an earlier one that had done better"}, if we had kept it
+              over the same days
             </div>
           </td>
           <td className={`num ${signClass(r.gain)}`}>{inr(r.gain, true)}</td>
@@ -228,8 +228,8 @@ function Comparisons({ data }: { data: ExitsResponse }) {
         </button>
       )}
       <p className="footnote">
-        Say we sold Reliance for SBI, then SBI for Tata Motors. Tata Motors is always compared with
-        SBI. It is compared with Reliance too only if Reliance did better than SBI.
+        Say we sold Reliance for SBI, then SBI for Tata Motors. Tata Motors is always compared with SBI. It is
+        compared with Reliance too only if Reliance did better than SBI.
       </p>
     </Section>
   );
@@ -356,84 +356,92 @@ function Study({ study }: { study: ExitStudy }) {
       aside={<BacktestTag />}
     >
       <p>Average after each swap, by the same rules the account uses.</p>
-      <SwapChart study={study} />
-      <h3>How far the replacement was ahead of the stock we sold</h3>
-      <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Why we sold</th>
-              <th className="num">After 5 days</th>
-              <th className="num">10 days</th>
-              <th className="num">20 days</th>
-              <th className="num">Swaps</th>
-            </tr>
-          </thead>
-          <tbody>
-            {study.swaps?.map((g) => (
-              <tr key={g.group}>
-                <td>{g.group}</td>
-                <Cells moves={g.moves} show={at(study.swap_horizons)} />
-                <td className="num">{formatNumber(g.swaps, 0)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <h3>What we would have gained by staying</h3>
-      <div className="table-scroll">
-        <table>
-          <thead>
-            <tr>
-              <th>Why we sold</th>
-              <th className="num">After 5 days</th>
-              <th className="num">10 days</th>
-              <th className="num">20 days</th>
-              <th className="num">Exits</th>
-            </tr>
-          </thead>
-          <tbody>
-            {study.after?.map((g) => (
-              <tr key={g.group}>
-                <td>{g.group}</td>
-                <Cells moves={g.moves} show={at(study.horizons)} />
-                <td className="num">{formatNumber(g.exits, 0)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {study.after?.some((g) => g.best != null) && (
-        <>
-          <h3>How far trades went while we held them</h3>
+      <div className="pair">
+        <SwapChart study={study} />
+        <div>
+          <h3>How far the replacement was ahead of the stock we sold</h3>
           <div className="table-scroll">
             <table>
               <thead>
                 <tr>
                   <th>Why we sold</th>
-                  <th className="num">At best</th>
-                  <th className="num">At worst</th>
-                  <th className="num">At the exit</th>
+                  <th className="num">After 5 days</th>
+                  <th className="num">10 days</th>
+                  <th className="num">20 days</th>
+                  <th className="num">Swaps</th>
                 </tr>
               </thead>
               <tbody>
-                {study.after.map((g) => (
+                {study.swaps?.map((g) => (
                   <tr key={g.group}>
                     <td>{g.group}</td>
-                    <td className="num">{signed(g.best ?? null, 1)}</td>
-                    <td className="num">{signed(g.worst ?? null, 1)}</td>
-                    <td className="num">{signed(g.made ?? null, 1)}</td>
+                    <Cells moves={g.moves} show={at(study.swap_horizons)} />
+                    <td className="num">{formatNumber(g.swaps, 0)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </>
-      )}
+        </div>
+      </div>
+      <div className="pair">
+        <div>
+          <h3>What we would have gained by staying</h3>
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Why we sold</th>
+                  <th className="num">After 5 days</th>
+                  <th className="num">10 days</th>
+                  <th className="num">20 days</th>
+                  <th className="num">Exits</th>
+                </tr>
+              </thead>
+              <tbody>
+                {study.after?.map((g) => (
+                  <tr key={g.group}>
+                    <td>{g.group}</td>
+                    <Cells moves={g.moves} show={at(study.horizons)} />
+                    <td className="num">{formatNumber(g.exits, 0)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {study.after?.some((g) => g.best != null) && (
+          <div>
+            <h3>How far trades went while we held them</h3>
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Why we sold</th>
+                    <th className="num">At best</th>
+                    <th className="num">At worst</th>
+                    <th className="num">At the exit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {study.after.map((g) => (
+                    <tr key={g.group}>
+                      <td>{g.group}</td>
+                      <td className="num">{signed(g.best ?? null, 1)}</td>
+                      <td className="num">{signed(g.worst ?? null, 1)}</td>
+                      <td className="num">{signed(g.made ?? null, 1)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
       <p className="footnote">
-        The averages use {study.runs ?? 1} repeats of the test; the counts are those of one run. Bold
-        numbers are clear of luck by themselves; grey ones are not. With this many rows a few
-        bold ones still appear by chance. Before charges.
+        The averages use {study.runs ?? 1} repeats of the test; the counts are those of one run. Bold numbers
+        are clear of luck by themselves; grey ones are not. With this many rows a few bold ones still appear
+        by chance. Before charges.
       </p>
     </Section>
   );
@@ -468,7 +476,11 @@ function Debate({ data }: { data: ExitsResponse }) {
               : "No new exit rule passed the checks, so the rule stays as it is."}
           </p>
           <div className="stat-row">
-            <Stat label="Latest debate" value={formatDate(d.day)} hint={`${d.rounds} ${d.rounds === 1 ? "round" : "rounds"}`} />
+            <Stat
+              label="Latest debate"
+              value={formatDate(d.day)}
+              hint={`${d.rounds} ${d.rounds === 1 ? "round" : "rounds"}`}
+            />
             <Stat
               label="Models that answered"
               value={`${d.models} of ${d.invited}`}
@@ -576,7 +588,7 @@ function Usage({ data }: { data: ExitsResponse }) {
                     {o.exit_check?.replaces ? name(o.exit_check.replaces) : "a free place"}
                     {o.exit_check?.why_sold && <div className="sub">{o.exit_check.why_sold}</div>}
                   </td>
-                  <td>
+                  <td className="words">
                     {o.exit_check?.past
                       ? `new stock ${signed(o.exit_check.past.better_by_pct, 2)} against the old one after ${o.exit_check.past.sessions} days (BACKTEST)`
                       : o.exit_check?.replaces
@@ -601,13 +613,7 @@ export function ExitAnalysis() {
 }
 
 /** `debated`: the models argue about this account's exits every day. */
-export function ExitView({
-  published,
-  debated = true,
-}: {
-  published: ExitsResponse;
-  debated?: boolean;
-}) {
+export function ExitView({ published, debated = true }: { published: ExitsResponse; debated?: boolean }) {
   const symbols = [
     ...published.exits.slice(0, 40).map((e) => e.symbol),
     ...published.comparisons.flatMap((c) => (c.position ? [c.symbol] : [])),
