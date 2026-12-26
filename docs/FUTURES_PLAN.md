@@ -138,6 +138,37 @@ future (4 to 25 hundredths of a percent of the share price, by volume). No free 
 - Only when options are cheap, dear, very liquid, close to expiry, or only for longs or shorts: nothing beats
   futures alone by more than 0.05% a trade over all years, which is noise among about 100 such cuts.
 
+## Other times of the day (tested 25 Dec 2026: nothing changed)
+
+Asked for by the owner: later entries, later exits, every mix of the two, checks at 10:00 and 14:00 with or
+without the overnight one. BACKTEST with the live limits, both accounts. Inside the day the futures price is the
+share's price times that day's futures/share ratio: minute prices of about 100 of the stocks 2017 to 2020 (public GitHub
+copy of a Kaggle set; the first year is not counted), hourly prices of 240 stocks 2024 to 2026 (Yahoo). At 9:15 the real futures price is used.
+There is no free set here for 2021 to 2023. Change in points a month against now (first account / WRT other):
+
+| What | 2018 to 2020 | 2024 to 2026 |
+|---|---:|---:|
+| Now: overnight ranking, exit and enter at 9:15 | +1.27% / +1.12% | +2.43% / +2.86% |
+| Exit and enter at 9:30 | −0.49 / −0.32 | no long history |
+| Exit and enter at 10:00 (10:15 in 2024 to 2026) | −0.42 / +0.03 | −0.48 / −0.87 |
+| Exit at 9:15, enter at 10:15 | −0.21 / −0.11 | −0.39 / −0.74 |
+| Exit at 10:15, enter at 9:15 | −0.56 / −0.35 | +0.02 / −0.60 |
+| Only one check, at 10:15, with the day's moves | −0.84 / −0.26 | −0.77 / −0.74 |
+| Only one check, at 14:15, with the day's moves | −1.61 / −1.10 | −1.39 / −1.15 |
+| Overnight plus re-ranking at 10:15 and 14:15 | −0.88 / −0.80 | −0.22 / −0.50 |
+
+- The first minutes are wild (a normal minute swings 0.72% at 9:15, 0.19% at 9:30, 0.11% at midday), but as
+  often for us as against us. An entry costs the same at 9:15 and 9:20; after that the stock runs our way without
+  us: 0.14% to 0.16% by 10:15 and 0.24% by 14:15 (2024 to 2026).
+- Exits do not care: on real futures since 2012, leaving at that day's close instead of its open costs 0.00% and
+  0.03%, entering at the close costs 0.20% and 0.24%.
+- If a 9:15 fill really cost 0.05% more than assumed, the accounts would make 0.6 to 0.7 points a month less.
+- Ideas from three free models: wait only when a stock gaps at the open, cut trades that lose one daily range in
+  the day, refill free places at the checks. First look +0.03 to +0.26; on 8 fresh repeats −0.01 to +0.16, t at most 1.8
+  among about 30 ideas. Noise.
+- Stocks that open against us tend to come back the same day (since 2012, every period), but later profits even
+  it out, and part of it is only the first futures price being off.
+
 ## What it trades: a nightly ranking of every stock (on trial, NOT proven)
 
 `app/nse.py` (workflow `ranking.yml`) runs each evening after about 18:30 IST:

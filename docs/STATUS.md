@@ -5,6 +5,12 @@ every liquid stock future, on real NSE futures prices. PRs #5 to #45 merged befo
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
 
+## 2026-12-25 night: entry and exit times tested, nothing changed
+
+Asked for: entries and exits at 9:30, 10:00, 14:00, every mix, and extra checks inside the session, with a new page for
+whatever is better. Nothing beat overnight ranking plus 9:15 on either account, so no new page was made.
+Results and limits: `docs/FUTURES_PLAN.md`, "Other times of the day".
+
 ## 2026-12-25 evening: ₹20 lakh of margin and 16 stocks for both accounts
 
 At the owner's request, after the tests below: `margin_cap` ₹20 lakh, `notional_cap` ₹1 crore, 16 stocks, 8 a side.
