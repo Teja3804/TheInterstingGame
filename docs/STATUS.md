@@ -10,6 +10,7 @@ three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
 Asked for: entries and exits at 9:30, 10:00, 14:00, every mix, and extra checks inside the session, with a new page for
 whatever is better. Nothing beat overnight ranking plus 9:15 on either account, so no new page was made.
 Results and limits: `docs/FUTURES_PLAN.md`, "Other times of the day".
+Later the same night 9:20 and 9:30 were tested up to 2026 with more minute prices: both lose to 9:15.
 
 ## 2026-12-25 evening: ₹20 lakh of margin and 16 stocks for both accounts
 
