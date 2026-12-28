@@ -184,6 +184,38 @@ BACKTEST, 8 repeats, change in points a month against 9:15 for both (first accou
 About 0.16 of each gap for later fills comes from estimating futures prices from share prices, not from the time. 9:30 would
 win only if a real 9:15 fill were about 0.02% to 0.04% worse than a real 9:30 fill, and 9:20 if about 0.01% to 0.03%.
 
+## Winners against losers, and a common account (tested 28 Dec 2026: nothing changed)
+
+BACKTEST, 2012 to 24 Dec 2026, live rules and limits, about 7,700 trades in each account. Asked for by the owner: why
+do trades win or lose, is the stop right, and can more of them win? 68 other rule sets were replayed on the whole
+account, each with 5 repeats, the wider stops with 13. Change in rupees a month, Paper trading / WRT other:
+
+| What | Trades won | Change a month |
+|---|---:|---:|
+| Now (stop 3 daily ranges, 9.8% on average) | 54% / 55% | |
+| Stop 3% / 5% / 6% | 43% / 50% / 52% | −21,600 / −23,900; −10,100 / −16,200; −9,000 / −9,300 |
+| Stop 7.5% / 10% | 53% / 54% | −6,000 / −8,200; −1,900 / −5,400 |
+| Stop 15% / 20% | 55% / 55% | +7,300 / −900; +3,800 / +5,200 (noise, worse worst months) |
+| Profit target 1% / 2% / 3% / 5% | 81% / 70% / 64% / 58% | −1,54,000 / −1,64,000; −78,600 / −94,800; −49,400 / −55,900; −18,900 / −23,400 |
+| Out when losing after 3 / 5 days | 43% / 48% | −22,300 / −32,500; −10,500 / −11,500 |
+| Only the top 1% / 2% ranks | 55% / 55% | −39,700 / −61,200; −7,700 / −30,900 |
+| Hold at least 5 days | 53% / 54% | −10,200 / −29,600 |
+
+- Winners keep 68% of their best move (half of them more than 70%). After the sale they go nowhere on average
+  (−0.02% in 5 sessions, +0.02% in 10), so the rest was not there to be had by a rule.
+- 188 readings of the evening before (each also seen from the trade's side): none separates winners from losers
+  beyond luck (no |t| above 3). A model trained only on earlier years scores 0.50 to 0.51, a coin toss.
+- Losers: the market went against 71% of them (35% of winners), 25% had a day of 4% or more against them (7% of
+  winners), and those hold 44% of the rupees lost. But days of 4% and more help more than they hurt (+₹583 lakh, −₹452 lakh).
+- A trade that loses up to 4% on its first day still makes about 0.5% afterwards, so cutting it early costs money.
+- Not chasing strong days, weekly moves or closes, delivery, market trend, calmer or jumpier stocks, picks seen 2 or
+  3 evenings, resting after a loss, trailing: nothing helped both accounts.
+- Entries need to win 49% to break even at the present sizes of wins and losses.
+
+**A third account that holds only what both hold on the same side** (no monthly stop): ₹165.7 lakh in 6,352 trades, 54%
+won, against ₹207.2 and ₹237.1 lakh for the two. Same profit for each rupee of margin as WRT other. The two share about
+72% of their holdings and were never on opposite sides. Not added.
+
 ## What it trades: a nightly ranking of every stock (on trial, NOT proven)
 
 `app/nse.py` (workflow `ranking.yml`) runs each evening after about 18:30 IST:
