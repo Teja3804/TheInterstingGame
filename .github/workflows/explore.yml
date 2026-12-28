@@ -3,17 +3,14 @@ on:
   push:
     branches: [explore-data]
 permissions:
-  contents: write
-  actions: read
+  contents: read
 jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: gh run download 52235774445 -n ev -D ev
-        env: {GH_TOKEN: "${{ github.token }}"}
-      - run: python3 t.py
-      - run: |
-          git config user.name github-actions; git config user.email actions@users.noreply.github.com
-          rm -rf ev; git add out; git commit -qm "NSE results dates"; git push
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q requests yfinance
+      - run: python t.py
