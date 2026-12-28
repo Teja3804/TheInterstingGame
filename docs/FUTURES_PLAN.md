@@ -216,6 +216,35 @@ account, each with 5 repeats, the wider stops with 13. Change in rupees a month,
 won, against ₹207.2 and ₹237.1 lakh for the two. Same profit for each rupee of margin as WRT other. The two share about
 72% of their holdings and were never on opposite sides. Not added.
 
+## Known dates and big deals (tested 28 Dec 2026: nothing changed)
+
+BACKTEST, 2012 to 24 Dec 2026, live rules, both accounts, 6 to 15 repeats. Change in rupees a month, Paper trading / WRT other (t).
+Sources: NSE's public website (board meetings and result filings since 2011, bulk and block deals since 2011, insider trades
+since Nov 2015), dividends from the stored Yahoo data (stocks still listed only), election counting days by hand.
+
+| Rule added | Change a month | t |
+|---|---:|---:|
+| Results: no entry in the 5 days before | −2,600 / −8,300 | −0.6 / −1.9 |
+| Results: no entry before, and out before the day | −2,700 / −8,000 | −0.5 / −1.4 |
+| Results: no entry in the 5 days after | +2,400 / −1,900 | 0.4 / −0.4 |
+| Results: no entry against a big reaction (20 days) | −5,500 / −3,300 | −1.2 / −0.8 |
+| Results: score follows the reaction, weight 0.2, 20 days | +6,000 / +600 | 1.6 / 0.2 |
+| Block deal with a fund selling: score 0.3 lower for 20 days | +1,000 / +2,800 | 0.7 / 1.5 |
+| Bulk or block deal: score 0.3 lower | +100 / +3,300 | 0.0 / 0.9 |
+| Insider trades in the score, weight 0.2 | −900 / −100 | −0.3 / 0.0 |
+| Results 0.2 and block 0.3 together | +5,400 / +4,800 | 1.4 / 1.2 |
+| Results, block and insider together | +4,900 / −200 | 1.1 / 0.0 |
+| Dividend: no entry in the 5 days before | +1,800 / −9,700 | 0.7 / −3.9 |
+| Election in the home state: out before counting | +1,100 / +700 | 0.6 / 0.4 |
+| Any state or central election: out before counting | −8,100 / −12,900 | −2.5 / −3.3 |
+
+- What the stocks do, against the market: after a reaction of more than one daily range to results they drift the same way,
+  +0.38% in 5 sessions and +0.78% in 20 (2,590 cases, t 4.4 and 4.7), but +0.05% and +0.54% since 2024 (t 0.4, 1.7). After a
+  fund sells in a block deal: −1.03% in 20 sessions (773 cases, t −4.2). After insiders other than promoters sell: −0.47% (t −1.8).
+- Trades won stay at 54% to 55% whatever is added.
+- The best mix (results and block deals) was picked out of about 25 rules, so its small gain may be luck. Only new days can tell.
+- Analyst estimates: no free history. Yahoo gives today's estimates and the last 12 quarters only.
+
 ## What it trades: a nightly ranking of every stock (on trial, NOT proven)
 
 `app/nse.py` (workflow `ranking.yml`) runs each evening after about 18:30 IST:
