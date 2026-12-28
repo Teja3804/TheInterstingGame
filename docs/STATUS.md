@@ -5,6 +5,12 @@ every liquid stock future, on real NSE futures prices. PRs #5 to #45 merged befo
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
 
+## 2026-12-28: winners against losers, and a common account: tested, nothing changed
+
+Asked for: a third account of the trades both accounts share, then why trades win or lose, the right stop, and more
+winning trades. Results: `docs/FUTURES_PLAN.md`, "Winners against losers". Nothing beat the present rules on both accounts.
+Not tested: company results dates (reading them from NSE or BSE was not allowed in this session).
+
 ## 2026-12-28 morning: stocks only WRT other trades had no price during the session
 
 At the open CGPOWER and INDIGO stayed "waiting" on WRT other while the other 12 orders showed as filled: prices during
