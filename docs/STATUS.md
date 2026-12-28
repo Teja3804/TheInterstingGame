@@ -1,9 +1,15 @@
 # Status
 
-Last updated: 2026-12-25. Futures plan (PAPER) run by a nightly ranking of
+Last updated: 2026-12-28. Futures plan (PAPER) run by a nightly ranking of
 every liquid stock future, on real NSE futures prices. PRs #5 to #45 merged before it.
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-28 morning: stocks only WRT other trades had no price during the session
+
+At the open CGPOWER and INDIGO stayed "waiting" on WRT other while the other 12 orders showed as filled: prices during
+the session were fetched only for the main account's stocks. Now both accounts' stocks are fetched. Only the page was
+affected: the evening file decides every fill and already covered all stocks. Test added.
 
 ## 2026-12-25 late night: the site looks different, nothing else changed
 

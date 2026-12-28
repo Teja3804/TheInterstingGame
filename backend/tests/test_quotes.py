@@ -6,15 +6,16 @@ Every price here is a synthetic number chosen for the test; none is market data.
 from __future__ import annotations
 
 import datetime as dt
+import json
 from pathlib import Path
 
 import pytest
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.config import Settings
+from app.config import REPO_ROOT, Settings, load_settings
 from app.core import quotes as checks
 from app.db import Base, make_engine
-from app.models import LatestQuote, PriceBar
+from app.models import FuturesAccount, LatestQuote, PriceBar
 from app.providers.base import ProviderError, RawQuote
 from app.services.quotes import QuoteService, quote_symbols
 from tests.helpers import FakeProvider, utc
@@ -219,3 +220,31 @@ def test_quote_after_close_is_checked_against_the_stored_candle(
     run = service(settings, factory, provider, US_AFTER_CLOSE).refresh(["US"])
     assert run.warnings["AAPL"][0].startswith(checks.CLOSE_MISMATCH)
     assert "+5.26%" in run.warnings["AAPL"][0]
+
+
+def test_stocks_of_both_futures_accounts_are_priced(factory: sessionmaker[Session]) -> None:
+    settings = load_settings(REPO_ROOT / "config")
+    plan = settings.futures
+    assert plan is not None and plan.world is not None
+    sold = [{"symbol": "SOLD.NS", "action": "close"}, {"symbol": "OLD.NS", "action": "open"}]
+    with factory() as db:
+        for key, held, waiting, fills in (
+            (plan.account_key, "HELD.NS", "WAIT.NS", []),
+            (plan.world.account_key, "HELD2.NS", "WAIT2.NS", sold),
+        ):
+            db.add(
+                FuturesAccount(
+                    key=key,
+                    opened_session=dt.date(2026, 12, 21),
+                    last_session=dt.date(2026, 12, 24),
+                    state_json=json.dumps(
+                        {"positions": {held: {}}, "pending": [{"symbol": waiting}]}
+                    ),
+                    history_json=json.dumps({"fills": fills}),
+                    updated_at=dt.datetime(2026, 12, 24),
+                )
+            )
+        db.commit()
+    quotes = QuoteService(settings, FakeProvider(), factory)
+    assert quotes._traded("IN") == ["HELD.NS", "WAIT.NS", "HELD2.NS", "WAIT2.NS", "SOLD.NS"]
+    assert quotes._traded("US") == []

@@ -76,24 +76,26 @@ class QuoteService:
         return run
 
     def _traded(self, code: str) -> list[str]:
-        """Stocks the futures PAPER account holds, is about to open, or sold recently."""
+        """Stocks either futures PAPER account holds, is about to open, or sold recently."""
         plan = self._settings.futures
         if plan is None or not plan.enabled or plan.market != code:
             return []
+        keys = [plan.account_key, *([plan.world.account_key] if plan.world else [])]
+        out: list[str] = []
         with self._session_factory() as db:
-            account = db.scalar(
-                select(FuturesAccount).where(FuturesAccount.key == plan.account_key)
-            )
-            if account is None:
-                return []
-            state = json.loads(account.state_json)
-            fills = json.loads(account.history_json).get("fills", [])
-        sold = list(dict.fromkeys(f["symbol"] for f in reversed(fills) if f["action"] == "close"))
-        return [
-            *state.get("positions", {}),
-            *(o["symbol"] for o in state.get("pending", [])),
-            *sold[: plan.exits.live_stocks],
-        ]
+            for key in keys:
+                account = db.scalar(select(FuturesAccount).where(FuturesAccount.key == key))
+                if account is None:
+                    continue
+                state = json.loads(account.state_json)
+                fills = json.loads(account.history_json).get("fills", [])
+                sold = dict.fromkeys(f["symbol"] for f in reversed(fills) if f["action"] == "close")
+                out += [
+                    *state.get("positions", {}),
+                    *(o["symbol"] for o in state.get("pending", [])),
+                    *list(sold)[: plan.exits.live_stocks],
+                ]
+        return out
 
     def _row(self, db: Session, code: str, symbol: str) -> LatestQuote:
         row = db.scalar(
