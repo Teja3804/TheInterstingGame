@@ -49,4 +49,4 @@ No change passed the gate.
 
 ## Judge's verdict
 
-_Awaiting the judge._
+We leave at about the right time (BACKTEST): a sold stock drifts up only +0.38% over 20 sessions, but its replacement beats it by +0.32%, and after rank-faded exits by +0.44% (t 3.5). The biggest losses are stops (-9.15% average at exit), yet stopped stocks then kept falling. 19 rules tested: wider or trailing stops, slower exits, targets, shorter holds. None beat the current rule, so nothing changes. Wrong: D's 'delay exits or trail' (all tested worse) and I's reading that replacements beating sold stocks means missed moves.

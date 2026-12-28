@@ -1500,6 +1500,7 @@
  "approved": null,
  "history": [],
  "lessons": [
-  "2026-12-23: Sold winners drift up 0.72% in 20 sessions, but every rule that keeps them longer (winner_slack 0.2 and 0.3, with or without winner_from 1, confirm 2) made less, because the replacement earns more. Try other settings."
+  "2026-12-23: Sold winners drift up 0.72% in 20 sessions, but every rule that keeps them longer (winner_slack 0.2 and 0.3, with or without winner_from 1, confirm 2) made less, because the replacement earns more. Try other settings.",
+  "2026-12-24: Replacement minus sold is positive after exits (+0.28 to +0.44%, t above 3), so slower exits (confirm, slack, cooldown, trail, wider stop, swap_lead 0.4) all tested flat or worse; stop proposing them."
  ]
 }

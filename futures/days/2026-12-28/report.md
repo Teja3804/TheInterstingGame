@@ -37,4 +37,12 @@ Free OpenRouter requests: the lab used 14 today; 47 of the day's allowance left 
 
 ## Judge's verdict
 
-_Awaiting the judge._
+Five ideas: two from B (a third was a repeat) and three from D; A and C gave nothing (HTTP 429). Results reproduce on re-run. The gate screened out all five at 338 counted tests (z 3.62): nothing was approved, waiting or a copy, so the PAPER account still trades only the nightly ranking. The gate looks right; the best lower bound was T0037's -0.445% a month (BACKTEST).
+
+B voted for T0038. Its validation was +2.179% a month on 40 trades over 7 months, t 1.91 (BACKTEST), but development lost -0.401% a month, its shorts lost 5,733,178 INR and its worst fall was 114.4% of capital (BACKTEST); it also failed 'most years positive'. Among 338 tests, one such slice is expected by luck. T0037 was the only idea profitable on both sides in development (+0.399% a month, BACKTEST) but had no positive month in validation (-1.791% a month, BACKTEST). Shorts lost in development in four of five ideas; three had development worst falls above 100% of capital (BACKTEST).
+
+D read the numbers correctly, rejected its own ideas and showed T0034's 'profitable shorts' claim was false. B quoted figures correctly but called T0038's validation an exceptional edge, ignoring the bar.
+
+Promoted to PAPER: none · Retired: none
+
+Members (revealed): A = openrouter/z-ai/glm-5.3:free, B = openrouter/nvidia/nemotron-3.5-lightning:free, C = openrouter/google/gemma-4-31b-it:free, D = openrouter/nvidia/nemotron-3.5-super-vl:free
