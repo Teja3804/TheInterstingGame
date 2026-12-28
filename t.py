@@ -1,16 +1,12 @@
-import time, urllib.request, sys
-from playwright.sync_api import sync_playwright
-U='https://teja3804.github.io/TheInterstingGame/'
-for _ in range(80):
-    if 'theme-color' in urllib.request.urlopen(U+f'?{time.time()}').read().decode(): break
-    time.sleep(15)
-else: sys.exit('LOOK still old')
-bad=0
-with sync_playwright() as p:
-    b=p.chromium.launch()
-    for w in (1280,390):
-        g=b.new_page(viewport={'width':w,'height':900}); g.on('pageerror',lambda e:print('LOOK ERR',e))
-        for v in ('paper','wrt','risk','exits','strategies','data'):
-            g.goto('about:blank'); g.goto(U+'#'+v); g.wait_for_timeout(5000)
-            print('LOOK',w,v,g.evaluate("[document.documentElement.scrollWidth,document.querySelectorAll('.panel').length,document.querySelectorAll('.notice-error').length,[...document.fonts].map(f=>f.status).join()]"),g.inner_text('main')[:90].replace('\n',' | '))
-        print('LOOK',g.inner_text('.standing-note'))
+"""Does NSE's or BSE's public website give past company results dates for free? Reads a few pages, saves nothing."""
+import requests,time
+s=requests.Session(); s.headers.update({'User-Agent':'Mozilla/5.0','Accept':'application/json,text/plain,*/*'})
+def t(n,u,**k):
+    try:
+        r=s.get(u,timeout=25,**k); print('LOOK',n,r.status_code,len(r.text),r.text[:330].replace('\n',' '))
+    except Exception as e: print('LOOK',n,'ERR',str(e)[:160])
+    time.sleep(2)
+t('nse page','https://www.nseindia.com/companies-listing/corporate-filings-board-meetings')
+for a,b in(('01-01-2013','31-01-2013'),('01-10-2026','31-10-2026')): t('nse board meetings '+a,f'https://www.nseindia.com/api/corporate-board-meetings?index=equities&from_date={a}&to_date={b}')
+t('bse page','https://www.bseindia.com/corporates/board_meeting.aspx')
+for a,b in(('20130101','20130131'),('20260101','20260131')): t('bse board meetings '+a,f'https://api.bseindia.com/BseIndiaAPI/api/BoardMeeting/w?ddlcategorys=&fromdate={a}&todate={b}&scripcode=&segment=0&strSearch=',headers={'Referer':'https://www.bseindia.com/'})
