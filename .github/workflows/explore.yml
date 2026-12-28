@@ -3,14 +3,17 @@ on:
   push:
     branches: [explore-data]
 permissions:
-  contents: read
+  contents: write
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install -q requests yfinance
+      - run: pip install -q requests
       - run: python t.py
+      - run: |
+          git config user.name github-actions; git config user.email actions@users.noreply.github.com
+          git add out; git commit -qm "NSE big deals and insider trades, daily totals per stock"; git push
