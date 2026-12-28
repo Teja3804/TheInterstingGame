@@ -1,0 +1,16 @@
+**T0034 (Member B)**  
+The gap-acceleration logic for falling large‑cap futures is economically legible, but the backtest tells a different story. In development the strategy loses on both sides (longs –4.2m, shorts –1.3m INR), win rate 0.406, and monthly edge –0.509%. Validation is uniformly worse: –0.582% monthly, 0% goal reach beyond the 14% that scrape by, win rate 0.423, and both longs and shorts lose (–67k vs –141k INR). The worst fall of 9.05% in validation is tolerable only if the edge were positive; here it compounds a negative expectancy. The “best 15.08% month” is a classic lucky outlier in a losing system. I do not believe this idea has genuine out‑of‑sample power; it is overfitted to in‑sample gap patterns.
+
+**T0035 (Member B)**  
+The seasonal winner‑versus‑loser thesis for a 15‑session holding in a rising macro environment sounds compelling, yet the validation results are a clean collapse: –0.464% monthly, 0% of months hitting the goal, worst fall 6.89%, and nearly identical losses on both longs (–81k) and shorts (–82k INR). Win rate barely 0.4. Development shows a modest long profit, but that is clearly overfitted to the sample period. I disagree with granting robustness to this seasonal construct; the data shows no validated edge, and the short side is particularly destructive.
+
+**T0036 (Member D)**  
+The mean‑reversion premise—short‑term losers rebound, winners fade within a week—is a staple, but the validation record is uniformly negative: –2.996% monthly, 0% goal reach, worst fall 22.32%, win rate 0.338. Both sides lose money (longs –531k, shorts –451k INR). The sheer volume of trades (3176) does not create edge; it highlights noise. I plainly disagree that this structure has any out‑of‑sample validity; the validation phase disproves the core premise.
+
+**T0037 (Member D)**  
+This is the only idea that shows a positive development monthly edge (+0.399%) and, notably, makes money on *both* sides in development (longs +3.8m, shorts +0.5m INR) with a win rate near 0.5. The “low‑vol mean reversion” economic reason is sensible. However, validation flips decisively: –1.791% monthly, 0% goal reach, worst fall 12.54%, and both sides lose (longs –311k, shorts –300k INR); win rate collapses to 0.261. I acknowledge the intra‑sample balance but firmly state that the validation failure means the edge is not robust; it is likely fitted to a specific low‑vol regime window.
+
+**T0038 (Member D)**  
+The MACD‑histogram‑shift rationale is concrete and testable, and the validation profile is the strongest of the batch. Validation shows a positive +2.179% monthly edge, 29% of months reaching the goal, the smallest worst fall of all ideas at 3.51%, a win rate of 0.525, and *positive* profits from both longs (+276k) and shorts (+634k INR). Development is rough (–0.401% monthly, terrible shorts), but the validation survival is exceptional. The idea has both an economic mechanism and out‑of‑sample statistical backing that the others lack. I believe this is the only idea with a credible, validated edge.
+
+**PROMOTE: T0038**

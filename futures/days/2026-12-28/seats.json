@@ -1,0 +1,6 @@
+{
+ "notes": [
+  "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free failed (HTTP 404: Provider returned error ({\"status\":404,\"title\":\"Not Found\",\"detail\":\"Function '8c5526a6-7ce6-4d65-b5d6-62c72144cf15': Not found for account 'sxpm0VR-knE2_K2__i14ZbzmXEludXpJbFGRvrvc08w'\"})); seat tried openrouter/google/gemma-4-26b-a4b-it:free",
+  "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free failed (HTTP 404: Provider returned error ({\"status\":404,\"title\":\"Not Found\",\"detail\":\"Function '8c5526a6-7ce6-4d65-b5d6-62c72144cf15': Not found for account 'sxpm0VR-knE2_K2__i14ZbzmXEludXpJbFGRvrvc08w'\"})); seat tried openrouter/nvidia/nemotron-3.5-lightning:free"
+ ]
+}

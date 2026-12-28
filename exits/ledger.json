@@ -480,10 +480,1022 @@
     "lower_bound_pct": -0.644,
     "tests": 54
    }
+  },
+  {
+   "id": "X010",
+   "key": "real contracts:confirm=1,cooldown=0,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=4,swap_lead=0.2,target_r=0,trail=0,unranked=1,winner_from=0,winner_slack=0",
+   "change": {
+    "stop_atr": 4.0
+   },
+   "why": "A wider stop distance lets trades survive normal price swings and reduces premature closures that generate large losses.",
+   "label": "D",
+   "round": 1,
+   "day": "2026-12-24",
+   "result": {
+    "avg_month_pct": 2.09,
+    "gain_pct": -0.024,
+    "error_pct": 0.1141,
+    "periods": {
+     "2012-2015": [
+      2.79,
+      2.73
+     ],
+     "2016-2019": [
+      2.39,
+      2.48
+     ],
+     "2020-2023": [
+      0.8,
+      0.99
+     ],
+     "since 2024": [
+      2.54,
+      2.32
+     ],
+     "unseen": [
+      1.73,
+      2.22
+     ]
+    },
+    "worst_fall_pct": 24.9,
+    "worst_fall_now_pct": 26.8,
+    "trades": 7449,
+    "win_rate": 0.54
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 80 tries",
+     "better in at least three of the four periods",
+     "not worse in the unseen months"
+    ],
+    "z": 3.23,
+    "lower_bound_pct": -0.392,
+    "tests": 80
+   }
+  },
+  {
+   "id": "X011",
+   "key": "real contracts:confirm=1,cooldown=0,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=3,swap_lead=0.2,target_r=0,trail=0,unranked=1,winner_from=0,winner_slack=0.2",
+   "change": {
+    "winner_slack": 0.2
+   },
+   "why": "Allowing a profitable trade to rank slightly worse before closing lets it stay open longer and capture additional upside before a reversal.",
+   "label": "D",
+   "round": 1,
+   "day": "2026-12-24",
+   "result": {
+    "avg_month_pct": 1.75,
+    "gain_pct": -0.362,
+    "error_pct": 0.1814,
+    "periods": {
+     "2012-2015": [
+      1.98,
+      2.73
+     ],
+     "2016-2019": [
+      2.42,
+      2.48
+     ],
+     "2020-2023": [
+      0.86,
+      0.99
+     ],
+     "since 2024": [
+      1.71,
+      2.32
+     ],
+     "unseen": [
+      2.42,
+      2.22
+     ]
+    },
+    "worst_fall_pct": 28.2,
+    "worst_fall_now_pct": 26.8,
+    "trades": 6274,
+    "win_rate": 0.492
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 80 tries",
+     "better in at least three of the four periods",
+     "not worse since 2024"
+    ],
+    "z": 3.23,
+    "lower_bound_pct": -0.947,
+    "tests": 80
+   }
+  },
+  {
+   "id": "X012",
+   "key": "real contracts:confirm=1,cooldown=0,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=4.5,swap_lead=0.2,target_r=0,trail=0,unranked=1,winner_from=0,winner_slack=0",
+   "change": {
+    "stop_atr": 4.5
+   },
+   "why": "Widening the stop from 3 to 4.5 ATR reduces loss-limit exits that are followed by strong rebounds, since stopped stocks gain next session and replacements underperform after stop exits.",
+   "label": "H",
+   "round": 1,
+   "day": "2026-12-24",
+   "result": {
+    "avg_month_pct": 2.07,
+    "gain_pct": -0.043,
+    "error_pct": 0.112,
+    "periods": {
+     "2012-2015": [
+      2.75,
+      2.73
+     ],
+     "2016-2019": [
+      2.2,
+      2.48
+     ],
+     "2020-2023": [
+      0.9,
+      0.99
+     ],
+     "since 2024": [
+      2.65,
+      2.32
+     ],
+     "unseen": [
+      1.84,
+      2.22
+     ]
+    },
+    "worst_fall_pct": 25.1,
+    "worst_fall_now_pct": 26.8,
+    "trades": 7451,
+    "win_rate": 0.541
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 80 tries",
+     "better in at least three of the four periods",
+     "not worse in the unseen months"
+    ],
+    "z": 3.23,
+    "lower_bound_pct": -0.404,
+    "tests": 80
+   }
+  },
+  {
+   "id": "X013",
+   "key": "real contracts:confirm=2,cooldown=0,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=3,swap_lead=0.2,target_r=0,trail=0,unranked=1,winner_from=0,winner_slack=0",
+   "change": {
+    "confirm": 2.0
+   },
+   "why": "Requiring two consecutive evenings out of favour filters one-day rank noise, which is costly since 2024 because exited stocks keep drifting up while the replacement edge is only modest.",
+   "label": "H",
+   "round": 1,
+   "day": "2026-12-24",
+   "result": {
+    "avg_month_pct": 1.63,
+    "gain_pct": -0.481,
+    "error_pct": 0.2185,
+    "periods": {
+     "2012-2015": [
+      2.12,
+      2.73
+     ],
+     "2016-2019": [
+      2.26,
+      2.48
+     ],
+     "2020-2023": [
+      0.36,
+      0.99
+     ],
+     "since 2024": [
+      1.87,
+      2.32
+     ],
+     "unseen": [
+      2.0,
+      2.22
+     ]
+    },
+    "worst_fall_pct": 23.9,
+    "worst_fall_now_pct": 26.8,
+    "trades": 5379,
+    "win_rate": 0.532
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 80 tries",
+     "better in at least three of the four periods",
+     "not worse since 2024",
+     "not worse in the unseen months"
+    ],
+    "z": 3.23,
+    "lower_bound_pct": -1.186,
+    "tests": 80
+   }
+  },
+  {
+   "id": "X014",
+   "key": "real contracts:confirm=1,cooldown=0,keep_rank=0.65,loser_slack=0.2,max_hold=20,stop_atr=3,swap_lead=0.2,target_r=0,trail=0,unranked=1,winner_from=0,winner_slack=0",
+   "change": {
+    "loser_slack": 0.2
+   },
+   "why": "Sold at a loss exits have positive drift after exit, so allow losing trades to stay longer via loser slack.",
+   "label": "J",
+   "round": 1,
+   "day": "2026-12-24",
+   "result": {
+    "avg_month_pct": 1.76,
+    "gain_pct": -0.351,
+    "error_pct": 0.1358,
+    "periods": {
+     "2012-2015": [
+      2.58,
+      2.73
+     ],
+     "2016-2019": [
+      1.9,
+      2.48
+     ],
+     "2020-2023": [
+      0.8,
+      0.99
+     ],
+     "since 2024": [
+      1.75,
+      2.32
+     ],
+     "unseen": [
+      2.38,
+      2.22
+     ]
+    },
+    "worst_fall_pct": 23.8,
+    "worst_fall_now_pct": 26.8,
+    "trades": 6964,
+    "win_rate": 0.579
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 80 tries",
+     "better in at least three of the four periods",
+     "not worse since 2024"
+    ],
+    "z": 3.23,
+    "lower_bound_pct": -0.789,
+    "tests": 80
+   }
+  },
+  {
+   "id": "X015",
+   "key": "real contracts:confirm=1,cooldown=0,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=5,swap_lead=0.2,target_r=0,trail=0,unranked=1,winner_from=0,winner_slack=0",
+   "change": {
+    "stop_atr": 5.0
+   },
+   "why": "A wider stop distance (5\u202fATR) lets trades survive normal price swings, reducing premature stop\u2011ATR exits that cut winners short and force loss\u2011making positions to exit at a loss.",
+   "label": "D",
+   "round": 2,
+   "day": "2026-12-24",
+   "result": {
+    "avg_month_pct": 2.06,
+    "gain_pct": -0.051,
+    "error_pct": 0.1171,
+    "periods": {
+     "2012-2015": [
+      2.87,
+      2.73
+     ],
+     "2016-2019": [
+      2.13,
+      2.48
+     ],
+     "2020-2023": [
+      0.83,
+      0.99
+     ],
+     "since 2024": [
+      2.63,
+      2.32
+     ],
+     "unseen": [
+      1.9,
+      2.22
+     ]
+    },
+    "worst_fall_pct": 27.1,
+    "worst_fall_now_pct": 26.8,
+    "trades": 7440,
+    "win_rate": 0.541
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 80 tries",
+     "better in at least three of the four periods",
+     "not worse in the unseen months"
+    ],
+    "z": 3.23,
+    "lower_bound_pct": -0.429,
+    "tests": 80
+   }
+  },
+  {
+   "id": "X016",
+   "key": "real contracts:confirm=1,cooldown=0,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=3,swap_lead=0.2,target_r=0,trail=1.5,unranked=1,winner_from=0,winner_slack=0",
+   "change": {
+    "trail": 1.5
+   },
+   "why": "Requiring a trailing loss of 1.5 units of risk from the best close ensures the trade is only exited when the price has truly reversed, preventing early closures due to short\u2011term noise and allowing winning trades to run longer.",
+   "label": "D",
+   "round": 2,
+   "day": "2026-12-24",
+   "result": {
+    "avg_month_pct": 2.07,
+    "gain_pct": -0.041,
+    "error_pct": 0.0301,
+    "periods": {
+     "2012-2015": [
+      2.67,
+      2.73
+     ],
+     "2016-2019": [
+      2.48,
+      2.48
+     ],
+     "2020-2023": [
+      0.91,
+      0.99
+     ],
+     "since 2024": [
+      2.32,
+      2.32
+     ],
+     "unseen": [
+      2.05,
+      2.22
+     ]
+    },
+    "worst_fall_pct": 26.8,
+    "worst_fall_now_pct": 26.8,
+    "trades": 7815,
+    "win_rate": 0.538
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 80 tries",
+     "better in at least three of the four periods",
+     "not worse in the unseen months"
+    ],
+    "z": 3.23,
+    "lower_bound_pct": -0.138,
+    "tests": 80
+   }
+  },
+  {
+   "id": "X017",
+   "key": "real contracts:confirm=1,cooldown=0,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=3,swap_lead=0.2,target_r=0,trail=1,unranked=1,winner_from=0,winner_slack=0",
+   "change": {
+    "trail": 1.0
+   },
+   "why": "Sold-at-profit trades peak at +6.10% and exit at +4.16%, surrendering about a third of their best close. A trailing stop of 1 unit of risk from the best close lets a winner run until it actually reverses from its peak, instead of closing purely on rank fade. This protects open profit on the exit side without widening t",
+   "label": "H",
+   "round": 2,
+   "day": "2026-12-24",
+   "result": {
+    "avg_month_pct": 2.05,
+    "gain_pct": -0.063,
+    "error_pct": 0.0859,
+    "periods": {
+     "2012-2015": [
+      2.65,
+      2.73
+     ],
+     "2016-2019": [
+      2.47,
+      2.48
+     ],
+     "2020-2023": [
+      0.99,
+      0.99
+     ],
+     "since 2024": [
+      2.11,
+      2.32
+     ],
+     "unseen": [
+      2.26,
+      2.22
+     ]
+    },
+    "worst_fall_pct": 27.1,
+    "worst_fall_now_pct": 26.8,
+    "trades": 7824,
+    "win_rate": 0.536
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 80 tries",
+     "better in at least three of the four periods",
+     "not worse since 2024"
+    ],
+    "z": 3.23,
+    "lower_bound_pct": -0.34,
+    "tests": 80
+   }
+  },
+  {
+   "id": "X018",
+   "key": "real contracts:confirm=1,cooldown=0,keep_rank=0.65,loser_slack=0,max_hold=10,stop_atr=3,swap_lead=0.2,target_r=0,trail=0,unranked=1,winner_from=0,winner_slack=0",
+   "change": {
+    "max_hold": 10.0
+   },
+   "why": "Only 168 of 7,613 exits hit the current 20-session cap, yet time-limit exits show strong replacement edge (+0.77% at 10 days) and positive post-exit drift. Cutting max_hold to 10 sessions forces more deterministic rotation into fresh candidates at a fixed horizon, capturing the replacement edge more often and reducing ",
+   "label": "H",
+   "round": 2,
+   "day": "2026-12-24",
+   "result": {
+    "avg_month_pct": 1.86,
+    "gain_pct": -0.246,
+    "error_pct": 0.1365,
+    "periods": {
+     "2012-2015": [
+      2.5,
+      2.73
+     ],
+     "2016-2019": [
+      2.44,
+      2.48
+     ],
+     "2020-2023": [
+      0.66,
+      0.99
+     ],
+     "since 2024": [
+      1.87,
+      2.32
+     ],
+     "unseen": [
+      2.47,
+      2.22
+     ]
+    },
+    "worst_fall_pct": 25.8,
+    "worst_fall_now_pct": 26.8,
+    "trades": 8850,
+    "win_rate": 0.537
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 80 tries",
+     "better in at least three of the four periods",
+     "not worse since 2024"
+    ],
+    "z": 3.23,
+    "lower_bound_pct": -0.687,
+    "tests": 80
+   }
+  },
+  {
+   "id": "X019",
+   "key": "real contracts:confirm=1,cooldown=0,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=3,swap_lead=0.4,target_r=0,trail=0,unranked=1,winner_from=0,winner_slack=0",
+   "change": {
+    "swap_lead": 0.4
+   },
+   "why": "Rank-faded exits (5015 trades) show replacement outperforming the sold stock over 5-20 sessions (+0.35 at 5d, +0.44 at 20d). Currently swap_lead=0 forces an immediate exit when rank falls below keep_rank. Increasing swap_lead to 0.4 keeps the fading stock unless a free candidate ranks at least 0.4 better, allowing the ",
+   "label": "I",
+   "round": 2,
+   "day": "2026-12-24",
+   "result": {
+    "avg_month_pct": 1.82,
+    "gain_pct": -0.286,
+    "error_pct": 0.1361,
+    "periods": {
+     "2012-2015": [
+      2.06,
+      2.73
+     ],
+     "2016-2019": [
+      2.38,
+      2.48
+     ],
+     "2020-2023": [
+      0.96,
+      0.99
+     ],
+     "since 2024": [
+      1.95,
+      2.32
+     ],
+     "unseen": [
+      2.45,
+      2.22
+     ]
+    },
+    "worst_fall_pct": 24.6,
+    "worst_fall_now_pct": 26.8,
+    "trades": 6799,
+    "win_rate": 0.538
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 80 tries",
+     "better in at least three of the four periods",
+     "not worse since 2024"
+    ],
+    "z": 3.23,
+    "lower_bound_pct": -0.725,
+    "tests": 80
+   }
+  },
+  {
+   "id": "X020",
+   "key": "real contracts:confirm=1,cooldown=2,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=3,swap_lead=0.2,target_r=0,trail=0,unranked=1,winner_from=0,winner_slack=0",
+   "change": {
+    "cooldown": 2.0
+   },
+   "why": "Requiring at least 2 sessions before a stop\u2011ATR exit can be triggered reduces whipsaw exits caused by short\u2011term volatility, allowing trades to stay open through normal price swings and giving losing positions a chance to recover.",
+   "label": "D",
+   "round": 3,
+   "day": "2026-12-24",
+   "result": {
+    "avg_month_pct": 1.92,
+    "gain_pct": -0.187,
+    "error_pct": 0.0823,
+    "periods": {
+     "2012-2015": [
+      2.58,
+      2.73
+     ],
+     "2016-2019": [
+      2.25,
+      2.48
+     ],
+     "2020-2023": [
+      0.71,
+      0.99
+     ],
+     "since 2024": [
+      2.31,
+      2.32
+     ],
+     "unseen": [
+      2.09,
+      2.22
+     ]
+    },
+    "worst_fall_pct": 25.7,
+    "worst_fall_now_pct": 26.8,
+    "trades": 7765,
+    "win_rate": 0.537
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 80 tries",
+     "better in at least three of the four periods",
+     "not worse since 2024",
+     "not worse in the unseen months"
+    ],
+    "z": 3.23,
+    "lower_bound_pct": -0.453,
+    "tests": 80
+   }
+  },
+  {
+   "id": "X021",
+   "key": "real contracts:confirm=1,cooldown=0,keep_rank=0.7,loser_slack=0,max_hold=20,stop_atr=3,swap_lead=0.2,target_r=0,trail=0,unranked=1,winner_from=0,winner_slack=0",
+   "change": {
+    "keep_rank": 0.7
+   },
+   "why": "Only closing a position when its rank falls below 0.7 (for longs) or above 0.3 (for shorts) prevents premature exits due to temporary rank deterioration, keeping profitable trades open longer and reducing early loss\u2011making exits.",
+   "label": "D",
+   "round": 3,
+   "day": "2026-12-24",
+   "result": {
+    "avg_month_pct": 1.96,
+    "gain_pct": -0.15,
+    "error_pct": 0.1495,
+    "periods": {
+     "2012-2015": [
+      2.54,
+      2.73
+     ],
+     "2016-2019": [
+      2.32,
+      2.48
+     ],
+     "2020-2023": [
+      0.84,
+      0.99
+     ],
+     "since 2024": [
+      2.26,
+      2.32
+     ],
+     "unseen": [
+      2.59,
+      2.22
+     ]
+    },
+    "worst_fall_pct": 25.3,
+    "worst_fall_now_pct": 26.8,
+    "trades": 8685,
+    "win_rate": 0.538
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 80 tries",
+     "better in at least three of the four periods",
+     "not worse since 2024"
+    ],
+    "z": 3.23,
+    "lower_bound_pct": -0.632,
+    "tests": 80
+   }
+  },
+  {
+   "id": "X022",
+   "key": "real contracts:confirm=1,cooldown=5,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=3,swap_lead=0.2,target_r=0,trail=0,unranked=1,winner_from=0,winner_slack=0",
+   "change": {
+    "cooldown": 5.0
+   },
+   "why": "Sold\u2011at\u2011loss trades exhibit +0.18% drift at 20 sessions, indicating the stock recovers after exit. A 5\u2011session cooldown before re\u2011opening the same side prevents re\u2011entering too early, allowing the natural recovery to play out and avoiding the premature re\u2011loss pattern seen when cooldown=0.",
+   "label": "I",
+   "round": 3,
+   "day": "2026-12-24",
+   "result": {
+    "avg_month_pct": 1.79,
+    "gain_pct": -0.319,
+    "error_pct": 0.1042,
+    "periods": {
+     "2012-2015": [
+      2.52,
+      2.73
+     ],
+     "2016-2019": [
+      2.19,
+      2.48
+     ],
+     "2020-2023": [
+      0.52,
+      0.99
+     ],
+     "since 2024": [
+      2.03,
+      2.32
+     ],
+     "unseen": [
+      2.75,
+      2.22
+     ]
+    },
+    "worst_fall_pct": 28.2,
+    "worst_fall_now_pct": 26.8,
+    "trades": 7756,
+    "win_rate": 0.537
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 80 tries",
+     "better in at least three of the four periods",
+     "not worse since 2024"
+    ],
+    "z": 3.23,
+    "lower_bound_pct": -0.655,
+    "tests": 80
+   }
+  },
+  {
+   "id": "X023",
+   "key": "real contracts:confirm=1,cooldown=0,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=3,swap_lead=0.2,target_r=0,trail=0,unranked=1,winner_from=1,winner_slack=0",
+   "change": {
+    "winner_from": 1.0
+   },
+   "why": "Only apply winner_slack after the trade has earned at least one risk unit, allowing winning positions to run longer before rank deteriorates, addressing the early closure of profitable trades.",
+   "label": "D",
+   "round": 4,
+   "day": "2026-12-24",
+   "result": {
+    "avg_month_pct": 2.11,
+    "gain_pct": 0.0,
+    "error_pct": 0.0,
+    "periods": {
+     "2012-2015": [
+      2.73,
+      2.73
+     ],
+     "2016-2019": [
+      2.48,
+      2.48
+     ],
+     "2020-2023": [
+      0.99,
+      0.99
+     ],
+     "since 2024": [
+      2.32,
+      2.32
+     ],
+     "unseen": [
+      2.22,
+      2.22
+     ]
+    },
+    "worst_fall_pct": 26.8,
+    "worst_fall_now_pct": 26.8,
+    "trades": 7806,
+    "win_rate": 0.538
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 80 tries",
+     "better in at least three of the four periods"
+    ],
+    "z": 3.23,
+    "lower_bound_pct": 0.0,
+    "tests": 80
+   }
+  },
+  {
+   "id": "X024",
+   "key": "real contracts:confirm=1,cooldown=0,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=3,swap_lead=0.2,target_r=1,trail=0,unranked=1,winner_from=0,winner_slack=0",
+   "change": {
+    "target_r": 1.0
+   },
+   "why": "Most exit buckets have positive post-exit drift, so forcing a profit target before closing would prevent exits that cut off winners.",
+   "label": "J",
+   "round": 4,
+   "day": "2026-12-24",
+   "result": {
+    "avg_month_pct": 2.04,
+    "gain_pct": -0.066,
+    "error_pct": 0.1622,
+    "periods": {
+     "2012-2015": [
+      2.83,
+      2.73
+     ],
+     "2016-2019": [
+      2.45,
+      2.48
+     ],
+     "2020-2023": [
+      0.81,
+      0.99
+     ],
+     "since 2024": [
+      2.1,
+      2.32
+     ],
+     "unseen": [
+      2.4,
+      2.22
+     ]
+    },
+    "worst_fall_pct": 25.7,
+    "worst_fall_now_pct": 26.8,
+    "trades": 8236,
+    "win_rate": 0.544
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 80 tries",
+     "better in at least three of the four periods",
+     "not worse since 2024"
+    ],
+    "z": 3.23,
+    "lower_bound_pct": -0.589,
+    "tests": 80
+   }
+  },
+  {
+   "id": "X025",
+   "key": "real contracts:confirm=1,cooldown=0,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=3,swap_lead=0.2,target_r=0,trail=0,unranked=2,winner_from=0,winner_slack=0",
+   "change": {
+    "unranked": 2.0
+   },
+   "why": "Left-ranking and rank-faded exits show positive drift; requiring two consecutive unranked evenings before closing would avoid exits while rank information is absent.",
+   "label": "J",
+   "round": 4,
+   "day": "2026-12-24",
+   "result": {
+    "avg_month_pct": 2.09,
+    "gain_pct": -0.024,
+    "error_pct": 0.0881,
+    "periods": {
+     "2012-2015": [
+      2.78,
+      2.73
+     ],
+     "2016-2019": [
+      2.26,
+      2.48
+     ],
+     "2020-2023": [
+      1.36,
+      0.99
+     ],
+     "since 2024": [
+      1.86,
+      2.32
+     ],
+     "unseen": [
+      1.97,
+      2.22
+     ]
+    },
+    "worst_fall_pct": 24.3,
+    "worst_fall_now_pct": 26.8,
+    "trades": 7762,
+    "win_rate": 0.538
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 80 tries",
+     "better in at least three of the four periods",
+     "not worse since 2024",
+     "not worse in the unseen months"
+    ],
+    "z": 3.23,
+    "lower_bound_pct": -0.308,
+    "tests": 80
+   }
+  },
+  {
+   "id": "X026",
+   "key": "real contracts:confirm=3,cooldown=0,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=3,swap_lead=0.2,target_r=0,trail=0,unranked=1,winner_from=0,winner_slack=0",
+   "change": {
+    "confirm": 3.0
+   },
+   "why": "Requiring three consecutive unfavourable evenings before a trade closes delays premature exits caused by rank fading or short\u2011term noise, letting more winning positions run longer.",
+   "label": "D",
+   "round": 6,
+   "day": "2026-12-24",
+   "result": {
+    "avg_month_pct": 1.48,
+    "gain_pct": -0.635,
+    "error_pct": 0.2225,
+    "periods": {
+     "2012-2015": [
+      1.71,
+      2.73
+     ],
+     "2016-2019": [
+      2.09,
+      2.48
+     ],
+     "2020-2023": [
+      0.6,
+      0.99
+     ],
+     "since 2024": [
+      1.53,
+      2.32
+     ],
+     "unseen": [
+      1.69,
+      2.22
+     ]
+    },
+    "worst_fall_pct": 29.3,
+    "worst_fall_now_pct": 26.8,
+    "trades": 4661,
+    "win_rate": 0.525
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 80 tries",
+     "better in at least three of the four periods",
+     "not worse since 2024",
+     "not worse in the unseen months"
+    ],
+    "z": 3.23,
+    "lower_bound_pct": -1.353,
+    "tests": 80
+   }
+  },
+  {
+   "id": "X027",
+   "key": "real contracts:confirm=1,cooldown=0,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=3,swap_lead=0.1,target_r=0,trail=0,unranked=1,winner_from=0,winner_slack=0",
+   "change": {
+    "swap_lead": 0.1
+   },
+   "why": "Rank-faded swaps are beneficial on a replacement basis (+0.35/+0.43/+0.44 at 5/10/20d), while raising swap_lead to 0.4 hurt (-0.29%/month, t -2.1). Lowering the required lead tests whether the current 0.2 is delaying good swaps.",
+   "label": "E",
+   "round": 6,
+   "day": "2026-12-24",
+   "result": {
+    "avg_month_pct": 2.11,
+    "gain_pct": 0.0,
+    "error_pct": 0.0,
+    "periods": {
+     "2012-2015": [
+      2.73,
+      2.73
+     ],
+     "2016-2019": [
+      2.48,
+      2.48
+     ],
+     "2020-2023": [
+      0.99,
+      0.99
+     ],
+     "since 2024": [
+      2.32,
+      2.32
+     ],
+     "unseen": [
+      2.22,
+      2.22
+     ]
+    },
+    "worst_fall_pct": 26.8,
+    "worst_fall_now_pct": 26.8,
+    "trades": 7806,
+    "win_rate": 0.538
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 80 tries",
+     "better in at least three of the four periods"
+    ],
+    "z": 3.23,
+    "lower_bound_pct": 0.0,
+    "tests": 80
+   }
+  },
+  {
+   "id": "X028",
+   "key": "real contracts:confirm=1,cooldown=0,keep_rank=0.65,loser_slack=0,max_hold=20,stop_atr=3,swap_lead=0.2,target_r=0.5,trail=0,unranked=1,winner_from=0,winner_slack=0",
+   "change": {
+    "target_r": 0.5
+   },
+   "why": "Setting a modest profit target (0.5\u202f\u00d7\u202frisk) before allowing rank\u2011fade exits ensures we only exit when the trade has already captured meaningful upside, aligning the exit rule with the observed positive post\u2011exit drift and the replacement\u2019s superior performance.",
+   "label": "D",
+   "round": 8,
+   "day": "2026-12-24",
+   "result": {
+    "avg_month_pct": 1.66,
+    "gain_pct": -0.449,
+    "error_pct": 0.1961,
+    "periods": {
+     "2012-2015": [
+      2.25,
+      2.73
+     ],
+     "2016-2019": [
+      2.24,
+      2.48
+     ],
+     "2020-2023": [
+      0.56,
+      0.99
+     ],
+     "since 2024": [
+      1.55,
+      2.32
+     ],
+     "unseen": [
+      1.87,
+      2.22
+     ]
+    },
+    "worst_fall_pct": 31.7,
+    "worst_fall_now_pct": 26.8,
+    "trades": 9771,
+    "win_rate": 0.58
+   },
+   "gate": {
+    "result": "rejected",
+    "failed": [
+     "better by more than luck after 80 tries",
+     "better in at least three of the four periods",
+     "not worse since 2024",
+     "not worse in the unseen months",
+     "worst fall not clearly bigger"
+    ],
+    "z": 3.23,
+    "lower_bound_pct": -1.082,
+    "tests": 80
+   }
   }
  ],
  "days": [
-  "2026-12-23"
+  "2026-12-23",
+  "2026-12-24"
  ],
  "approved": null,
  "history": [],
