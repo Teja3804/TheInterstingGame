@@ -1,9 +1,29 @@
 # Status
 
-Last updated: 2026-12-28. Futures plan (PAPER) run by a nightly ranking of
+Last updated: 2026-12-29. Futures plan (PAPER) run by a nightly ranking of
 every liquid stock future, on real NSE futures prices. PRs #5 to #45 merged before it.
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-29: two more paper accounts, with company results and block deals
+
+Asked for by the owner after the tests below. New page **Results & deals** (`events.json`, `/api/events`): one account
+beside Paper trading, one beside WRT other; same ₹50 lakh, limits, exits and prices, so only the new data differs.
+
+- `providers/events.py` reads board meetings, result filings (old and new list) and block deals from www.nseindia.com, one
+  month at a time; daily totals per stock, no names. Stored on `nse-data` as `events-*.parquet`.
+- `core/events.py`: score + 0.2 x the reaction to results for 20 sessions (fading to half) − 0.3 for 20 sessions after funds
+  sold more than ₹10 crore in block deals, in units of the day's spread of scores.
+- `services/events_model.py` makes the two rankings after the ones they stand on, in the evening and again in the
+  morning for WRT other. If NSE's website does not answer they wait; the first two accounts are never held back.
+- A new account opens only before an open, never with orders for an open that is already known.
+- With the production code the past gain is smaller than in the first test: +2.12% a month against +2.07%, and +2.39%
+  against +2.37% (BACKTEST, average of 8 repeats since 2012); since 2024 +2.65% against +2.39% and +2.85% against +2.56%.
+  Filing times are read more exactly now. Not proven: only new days count.
+- Their alerts are on their own page, not in the phone message or the site's banner.
+
+Verified by running it: tests, linters, type checks; both rankings on NSE's stored tables; both accounts opened on a copy of
+the live database; the page at 1280 and 390 pixels.
 
 ## 2026-12-28 night: results dates, dividends, elections, big deals and insider trades tested, nothing changed
 

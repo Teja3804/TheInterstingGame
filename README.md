@@ -7,11 +7,13 @@ A paper-only trading system for Indian stock futures (US support is built but sw
    itself, with at most ₹20 lakh of margin. Goal 4% a month; past tests averaged about half of that.
 2. **WRT other**: a second ₹50 lakh paper account whose ranking also reads US, Asian and European markets,
    commodities, currencies and bonds, with the links that proved real.
-3. **Risk desk**: alerts, limits, the loss if every stop is hit, and the BACKTEST of the account's rules.
-4. **Exit analysis**: what closed trades did afterwards, compared with what replaced them.
-5. **Strategies**: tonight's ranking of about 150 stock futures, each stock's own rules, the live rules
+3. **Results & deals**: two more ₹50 lakh paper accounts, one beside each of the first two, whose rankings
+   also read company results and block deals from NSE's public website; with a side-by-side comparison.
+4. **Risk desk**: alerts, limits, the loss if every stop is hit, and the BACKTEST of the account's rules.
+5. **Exit analysis**: what closed trades did afterwards, compared with what replaced them.
+6. **Strategies**: tonight's ranking of about 150 stock futures, each stock's own rules, the live rules
    against a frozen Version 1, and the daily AI search.
-6. **Data**: freshness, sources and warnings.
+7. **Data**: freshness, sources and warnings.
 
 Every evening `ranking.yml` reads NSE's public files (futures, options, delivery, investor types), ranks the
 stocks and tests the account's rules on 15 years of real futures prices. How it works, results and
@@ -172,6 +174,7 @@ Optional environment variables are listed in `.env.example` (`STI_DATABASE_URL`,
 | `POST /api/quotes/refresh` | Fetch latest prices now (`{"markets": ["US"]}`, optional) |
 | `GET /api/paper` | Paper account: value, open trades, orders, history, ranking, rules, BACKTEST |
 | `GET /api/world` | The second account ("WRT other") and the proven links to other markets |
+| `GET /api/events` | The two accounts that also read company results and block deals |
 | `GET /api/exits` | Exit analysis: closed trades, what replaced them, tests of exit rules |
 | `POST /api/paper/update` | Move the paper account through completed sessions not yet processed |
 | `POST /api/ingest` | Manual refresh (`{"symbols": [...], "force": false}`, both optional) |

@@ -243,6 +243,8 @@ since Nov 2015), dividends from the stored Yahoo data (stocks still listed only)
   fund sells in a block deal: −1.03% in 20 sessions (773 cases, t −4.2). After insiders other than promoters sell: −0.47% (t −1.8).
 - Trades won stay at 54% to 55% whatever is added.
 - The best mix (results and block deals) was picked out of about 25 rules, so its small gain may be luck. Only new days can tell.
+- Since 29 Dec 2026 this mix runs on paper in two accounts of its own (page "Results & deals"). In the production code, with
+  more exact filing times, its past gain is +0.05 and +0.02 points a month, smaller than in the table.
 - Analyst estimates: no free history. Yahoo gives today's estimates and the last 12 quarters only.
 
 ## What it trades: a nightly ranking of every stock (on trial, NOT proven)

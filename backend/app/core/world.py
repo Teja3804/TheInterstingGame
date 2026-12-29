@@ -368,8 +368,8 @@ def connections(
     ]
     whole.sort(key=lambda r: -abs(r["corr"] or 0))
     return {
-        "from": days[rows[0]].date().isoformat(),
-        "to": days[rows[-1]].date().isoformat(),
+        "from": days[int(rows[0])].date().isoformat(),
+        "to": days[int(rows[-1])].date().isoformat(),
         "weeks": len(rows),
         "stocks": len(names),
         "pairs": int(np.isfinite(z).sum()),

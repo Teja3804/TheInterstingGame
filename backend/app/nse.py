@@ -11,6 +11,9 @@ when the files are not published yet.
 `--world` is the ranking of the second PAPER account, which also reads other markets
 (app.services.world_model). It is due with every new ranking, and once more in the morning when
 America has closed and India has not opened: then only this file is made again.
+
+`--events` also makes the rankings of the two accounts that read company results and block deals
+(app.services.events_model), next to the feed, whenever the ranking they stand on is new.
 """
 
 from __future__ import annotations
@@ -24,9 +27,10 @@ from typing import Any
 import pandas as pd
 
 from app.config import get_settings
+from app.providers.events import EventSource
 from app.providers.nse import fetch_day
 from app.providers.world import fetch_world
-from app.services import nse_model, world_model
+from app.services import events_model, nse_model, world_model
 from app.services.calendars import MarketCalendar, utc_now
 
 READY_AFTER = dt.timedelta(hours=3)  # after the close; the last file comes around 18:30 IST
@@ -90,12 +94,52 @@ def world_due(world_path: Path, plain: dict[str, Any], now: dt.datetime) -> bool
     return not feed["world"]["final"] and now >= night_ready(day, futures.world.ready_utc)
 
 
-def due(feed_path: Path, now: dt.datetime, world_path: Path | None = None) -> bool:
+def event_paths(feed_path: Path) -> dict[bool, Path]:
+    """Where the rankings with company events are kept, by "stands on the world-aware one"."""
+    return {
+        False: feed_path.with_name(events_model.EVENTS_FEED),
+        True: feed_path.with_name(events_model.WORLD_EVENTS_FEED),
+    }
+
+
+def events_due(
+    feed_path: Path, plain: dict[str, Any], world_path: Path | None, now: dt.datetime
+) -> list[bool]:
+    """Which rankings with company events are missing or stand on an older ranking."""
+    futures = get_settings().futures
+    if futures is None or futures.events is None or not futures.events.enabled:
+        return []
+    if now >= next_open(dt.date.fromisoformat(plain["day"]))[1] - LAST_CALL:
+        return []
+    out = []
+    for world, path in event_paths(feed_path).items():
+        under = plain
+        if world:
+            other = nse_model.read_feed(world_path) if world_path is not None else None
+            if other is None or other["day"] != plain["day"]:
+                continue  # the ranking it stands on comes first
+            under = other
+        feed = nse_model.read_feed(path)
+        if (
+            feed is None
+            or feed["day"] != under["day"]
+            or feed.get("picked_by") != events_model.made_by(futures, world)
+            or (world and feed["world"]["final"] != under["world"]["final"])
+        ):
+            out.append(world)
+    return out
+
+
+def due(
+    feed_path: Path, now: dt.datetime, world_path: Path | None = None, events: bool = False
+) -> bool:
     last = last_published(now)
     if last is None:
         return False
     feed = nse_model.read_feed(feed_path)
     if feed is not None and world_path is not None and world_due(world_path, feed, now):
+        return True
+    if feed is not None and events and events_due(feed_path, feed, world_path, now):
         return True
     return feed is None or not _made_by_our_rules(feed) or dt.date.fromisoformat(feed["day"]) < last
 
@@ -109,7 +153,13 @@ def _vix() -> object:
     return close
 
 
-def update(state: Path, feed_path: Path, now: dt.datetime, world_path: Path | None = None) -> bool:
+def update(
+    state: Path,
+    feed_path: Path,
+    now: dt.datetime,
+    world_path: Path | None = None,
+    events: bool = False,
+) -> bool:
     settings = get_settings()
     assert settings.futures is not None
     last = last_published(now)
@@ -131,7 +181,12 @@ def update(state: Path, feed_path: Path, now: dt.datetime, world_path: Path | No
     also_world = world_path is not None and (
         not done or (feed is not None and world_due(world_path, feed, now))
     )
-    if done and not also_world:
+    also_events = events and (
+        not done
+        or also_world
+        or (feed is not None and bool(events_due(feed_path, feed, world_path, now)))
+    )
+    if done and not also_world and not also_events:
         print("nothing new")
         return False
     if not done:
@@ -143,9 +198,11 @@ def update(state: Path, feed_path: Path, now: dt.datetime, world_path: Path | No
     scores, rules, own = nse_model.update_scores(state, data)
     fut = nse_model.futures_table(state)
     contracts = nse_model.load_contracts(data, fut)
-    if also_world and done:
-        assert world_path is not None
-        _world(state, world_path, now, data, (scores, rules, own), fut, contracts)
+    if done:
+        if also_world and world_path is not None:
+            _world(state, world_path, now, data, (scores, rules, own), fut, contracts)
+        if also_events:
+            _events(state, feed_path, world_path, now, data, scores, rules, fut, contracts)
         return True
     tests = nse_model.run_tests(settings.futures, data, scores, contracts)
     tables = {name: nse_model.read_table(state, name) for name in ("opt", "dlv", "part")}
@@ -160,7 +217,53 @@ def update(state: Path, feed_path: Path, now: dt.datetime, world_path: Path | No
     if also_world:
         assert world_path is not None
         _world(state, world_path, now, data, (scores, rules, own), fut, contracts)
+    if also_events:
+        _events(state, feed_path, world_path, now, data, scores, rules, fut, contracts)
     return True
+
+
+def _events(
+    state: Path,
+    feed_path: Path,
+    world_path: Path | None,
+    now: dt.datetime,
+    data: Any,
+    scores: pd.DataFrame,
+    rules: dict[str, Any],
+    fut: pd.DataFrame,
+    contracts: Any,
+) -> None:
+    """The rankings with company results and block deals. A failure never holds back the others."""
+    futures = get_settings().futures
+    plain = nse_model.read_feed(feed_path)
+    if futures is None or futures.events is None or plain is None:
+        return
+    missing = events_due(feed_path, plain, world_path, now)
+    if not missing:
+        return
+    try:
+        names = {str(c) for c in data.close.columns}
+        events_model.refresh(state, EventSource(), futures.events, names, now.date())
+        for world in missing:
+            under, base = plain, scores
+            if world:
+                assert world_path is not None and futures.world is not None
+                other = nse_model.read_feed(world_path)
+                assert other is not None
+                under = other
+                base = world_model.stored(state, scores, futures.world.weight)
+            path = event_paths(feed_path)[world]
+            feed = events_model.make(
+                futures, state, data, base, rules, fut, contracts, path, under, world, now
+            )
+            world_model.write(path, feed)
+            print(
+                f"ranking with company events ({'WRT other' if world else 'plain'}) for "
+                f"{feed['day']}: {len(feed['events']['stocks'])} stocks marked, "
+                f"{feed['tests']['shaken']}"
+            )
+    except Exception:  # noqa: BLE001
+        logging.getLogger(__name__).exception("no ranking with company events this time")
 
 
 def _world(
@@ -206,11 +309,12 @@ def main() -> int:
     parser.add_argument("--state", type=Path, default=Path("../nse-state"))
     parser.add_argument("--feed", type=Path, required=True)
     parser.add_argument("--world", type=Path)
+    parser.add_argument("--events", action="store_true")
     args = parser.parse_args()
     if args.command == "due":
-        print("yes" if due(args.feed, utc_now(), args.world) else "no")
+        print("yes" if due(args.feed, utc_now(), args.world, args.events) else "no")
     else:
-        update(args.state, args.feed, utc_now(), args.world)
+        update(args.state, args.feed, utc_now(), args.world, args.events)
     return 0
 
 

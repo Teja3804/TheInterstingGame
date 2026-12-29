@@ -3,6 +3,7 @@ import { asFutures, screens, SNAPSHOT, type StatusResponse } from "./api";
 import { formatInstant } from "./format";
 import { AlertBanner, RiskDeskPanel } from "./components/RiskDesk";
 import { DataStatus } from "./pages/DataStatus";
+import { CompanyEvents } from "./pages/CompanyEvents";
 import { ExitAnalysis } from "./pages/Exits";
 import { FuturesAccount, FuturesRisk, FuturesStrategies } from "./pages/Futures";
 import { WrtOther } from "./pages/WrtOther";
@@ -12,6 +13,7 @@ import { useLoad } from "./useLoad";
 const VIEWS = [
   ["paper", "Paper trading"],
   ["wrt", "WRT other"],
+  ["events", "Results & deals"],
   ["risk", "Risk desk"],
   ["exits", "Exit analysis"],
   ["strategies", "Strategies"],
@@ -122,6 +124,7 @@ export function App() {
             <p className="notice">Loading the paper account…</p>
           ))}
         {view === "wrt" && <WrtOther zone={ZONE} />}
+        {view === "events" && <CompanyEvents zone={ZONE} />}
         {view === "exits" && <ExitAnalysis />}
         {view === "data" && <DataStatus />}
       </main>

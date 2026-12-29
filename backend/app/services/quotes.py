@@ -76,11 +76,15 @@ class QuoteService:
         return run
 
     def _traded(self, code: str) -> list[str]:
-        """Stocks either futures PAPER account holds, is about to open, or sold recently."""
+        """Stocks any futures PAPER account holds, is about to open, or sold recently."""
         plan = self._settings.futures
         if plan is None or not plan.enabled or plan.market != code:
             return []
-        keys = [plan.account_key, *([plan.world.account_key] if plan.world else [])]
+        keys = [plan.account_key]
+        if plan.world:
+            keys.append(plan.world.account_key)
+        if plan.events:
+            keys += [plan.events.account_key, plan.events.world_account_key]
         out: list[str] = []
         with self._session_factory() as db:
             for key in keys:

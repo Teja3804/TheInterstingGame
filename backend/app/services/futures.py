@@ -35,9 +35,10 @@ from app.models import (
     RiskAlert,
     SessionRange,
 )
-from app.services import world_model
+from app.services import events_model, world_model
 from app.services.analysis import iso_utc
 from app.services.calendars import MarketCalendar
+from app.services.events_model import EVENTS_FEED, WORLD_EVENTS_FEED
 from app.services.exit_review import ExitPlan, Followed, exit_plan, follow, read_exits, verdict
 from app.services.nse_model import FEED, account_params, picked_by, read_feed
 from app.services.research import MarketResearch, ResearchService, SymbolResearch
@@ -83,14 +84,34 @@ def _r(value: float | None, digits: int = 2) -> float | None:
 
 
 class FuturesService:
-    def __init__(self, settings: Settings, research: ResearchService, world: bool = False) -> None:
-        """`world`: the second account, whose ranking also reads other markets."""
+    def __init__(
+        self,
+        settings: Settings,
+        research: ResearchService,
+        world: bool = False,
+        events: bool = False,
+    ) -> None:
+        """`world`: the second account, whose ranking also reads other markets. `events`: the
+        account beside it (or beside the first) that also reads company results and block deals."""
         assert settings.futures is not None
         self._settings = settings
         self._research = research
         self.world = world
-        self.cfg = settings.futures.world_account() if world else settings.futures
-        self._made_by = world_model.made_by(settings.futures) if world else picked_by(self.cfg)
+        self.events = events
+        plan = settings.futures
+        if events:
+            self.cfg = plan.events_account(world)
+            self._made_by = events_model.made_by(plan, world)
+        else:
+            self.cfg = plan.world_account() if world else plan
+            self._made_by = world_model.made_by(plan) if world else picked_by(plan)
+        # Its ranking's file, and its row in the database.
+        self._feed_file, self._feed_row = {
+            (False, False): (FEED, 1),
+            (True, False): (WORLD_FEED, 2),
+            (False, True): (EVENTS_FEED, 3),
+            (True, True): (WORLD_EVENTS_FEED, 4),
+        }[world, events]
         self.params = params_from(self.cfg)
 
     # -- data --------------------------------------------------------------------------------
@@ -109,7 +130,7 @@ class FuturesService:
             approved = json.loads(path.read_text(encoding="utf-8")).get("plays", [])
         except (OSError, ValueError):
             approved = []
-        if self.world:
+        if self.world or self.events:
             approved = []  # those ideas read NSE prices only: they belong to the first account
         for raw in approved:
             if raw.get("family") not in FAMILIES:  # never the learned one
@@ -134,14 +155,13 @@ class FuturesService:
     def feed(self) -> dict[str, Any] | None:
         """The nightly ranking: real futures prices, ranks and signals of the last sessions."""
         plain = read_feed(REPO_ROOT / "data" / FEED)
-        if self.world:
-            return world_model.read(REPO_ROOT / "data" / WORLD_FEED, plain)
+        if self.world or self.events:
+            return world_model.read(REPO_ROOT / "data" / self._feed_file, plain)
         return plain
 
     def keep_feed(self, db: Session) -> None:
         """Copy the ranking into the database, or bring it back when only the database is here."""
-        path = REPO_ROOT / "data" / (WORLD_FEED if self.world else FEED)
-        number = 2 if self.world else 1
+        path, number = REPO_ROOT / "data" / self._feed_file, self._feed_row
         row = db.get(FuturesFeed, number)
         if not path.exists():
             if row is not None:
@@ -615,6 +635,9 @@ class FuturesService:
             return {"processed": [], "note": "no nightly ranking yet"}
         account = self._account(db)
         if account is None:
+            if self.events and not self._before_next_open(dt.date.fromisoformat(feed["day"]), now):
+                # Its first orders would be filled at an open that is already known.
+                return {"processed": [], "note": "opens with the next evening's ranking"}
             state = engine.new_state(self.params)
             history: dict[str, Any] = {"fills": [], "days": [], "notes": []}
         else:
@@ -1107,7 +1130,9 @@ class FuturesService:
     def exits_payload(self, db: Session, now: dt.datetime) -> dict[str, Any]:
         """The Exit analysis page."""
         c, plan = self.cfg.exits, self.exit_plan()
-        saved = {} if self.world else read_exits()  # the debate is about the first account
+        saved = (
+            {} if self.world or self.events else read_exits()
+        )  # the debate is about the first account
         body = self.payload(db, now)
         out: dict[str, Any] = {
             "label": "PAPER",

@@ -84,7 +84,16 @@ function Account({ desk }: { desk: RiskDeskResponse }) {
   );
 }
 
-export function RiskDeskPanel({ desk, zone }: { desk: RiskDeskResponse; zone: string }) {
+/** `pushed`: this account's alerts are in the daily phone message. */
+export function RiskDeskPanel({
+  desk,
+  zone,
+  pushed = true,
+}: {
+  desk: RiskDeskResponse;
+  zone: string;
+  pushed?: boolean;
+}) {
   if (!desk.enabled || desk.unavailable_reason) {
     return <p className="notice notice-warn">Risk desk unavailable: {desk.unavailable_reason}</p>;
   }
@@ -105,8 +114,9 @@ export function RiskDeskPanel({ desk, zone }: { desk: RiskDeskResponse; zone: st
             ))}
           </div>
           <p className="footnote">
-            Alerts at {desk.push_min_severity} or above are also pushed to your phone once a day after the
-            close, when the daily risk-desk task runs.
+            {pushed
+              ? `Alerts at ${desk.push_min_severity} or above are also pushed to your phone once a day after the close, when the daily risk-desk task runs.`
+              : "Shown here only: this account's alerts are not in the phone message."}
           </p>
         </Section>
 
