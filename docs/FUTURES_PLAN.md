@@ -203,6 +203,26 @@ then. BACKTEST, 180 months, 8 repeats, first account / WRT other:
   +0.19%. Even with the full evening files at 14:45, which is impossible, the first account made +1.69%.
 - Last evening's ranking traded a day later at the close: +0.64% / +0.79%.
 
+## Buy today, sell today or tomorrow, on ₹10 lakh (tested 28 Dec 2026: not adopted)
+
+Asked for by the owner: 2 or 3 trades at a time, held 1 or 2 days, to catch 0.5% or 1%. BACKTEST on minute prices, entry at
+9:20, 2018 to 2020 (about 100 stocks) and Dec 2024 to Dec 2026 (all); contracts of about ₹10 lakh each; usual costs.
+
+- The move is there: 99% of stock-days touch 0.5% one way or the other the same day. But up and down are equally common (73%
+  and 74%), and half of the days touch both. Nothing tried told the side well enough.
+- Target 0.5% within 2 days, 2024 to 2026: random stocks reach it 75% of the time, WRT other's ranking 77%, a model made for it
+  84%. It needs 82% to 87% to pay, because a miss costs 2% to 3% (₹20,000 to ₹31,000) and a hit makes ₹4,500. All lose.
+- Target 1% within 2 days: 57% to 71% reached, 63% to 74% needed. Stops of 1% and 2% and targets up to 2% lose as well.
+  Target 3% with a 1.5% stop: +0.4% and +3.0% a month, one of about 60 versions, not beyond luck.
+- Models for 1 and 2 days, rankings made at 9:20, 9:30, 10:15, 11:15 and 13:45 from the first minutes, 12 simple patterns
+  (big movers, gaps, highs and lows, first 5 minutes) and results days: the best 3 a day made 0.05% to 0.14% in 2024 to 2026,
+  costs are 0.16%.
+- Two mirages found on the way. The futures' first print at 9:15 is often 0.5% off the share price: "knowing the gap" made 17% to 40% a
+  month on it, and lost with prices one minute later. A gap measured with that day's closing ratio let the future in.
+- What pays is time: same stocks, same ₹10 lakh, 3 places, 9:15 fills since 2012 (first account / WRT other): sold after 1 session
+  −2.0% / −1.5% a month, after 2 sessions +1.9% / +1.8%, held while the ranking is good (8 or 9 trades a month) +3.2% / +4.2%. But
+  with 3 trades the worst fall is 70% of the capital, the worst month −29% / −33%.
+
 ## Winners against losers, and a common account (tested 28 Dec 2026: nothing changed)
 
 BACKTEST, 2012 to 24 Dec 2026, live rules and limits, about 7,700 trades in each account. Asked for by the owner: why
