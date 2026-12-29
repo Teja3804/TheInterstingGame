@@ -608,10 +608,39 @@
  ],
  "trials_total": 45,
  "tests_counted": 345,
- "status": "awaiting judge",
+ "status": "judged",
  "requests": {
   "lab_used": 15,
   "left_before": 50,
   "left_after": 46
+ },
+ "verdict": {
+  "verdict": "Seven ideas: three from A, three from B, one from D; C gave nothing and D's review failed (HTTP 429). Two of D's proposals were exact repeats and were refused. Results reproduce on re-run. The gate screened out all seven at 345 counted tests (z 3.62): nothing was approved, waiting or a copy, so the PAPER account still trades only the nightly ranking. The gate looks right; the best lower bound was T0045's -0.593% a month (BACKTEST).\n\nA voted for T0044 and T0039. T0044's validation was +2.256% a month on 49 trades over 7 months, t 1.76 (BACKTEST), but development lost -0.562% a month (t -2.2), both sides lost and its worst fall was 133.52% of capital (BACKTEST). T0039 made +0.283% a month in development, t 0.86, with shorts losing 1,589,188 INR (BACKTEST). Shorts lost in development in all seven ideas; five had worst falls above 95% of capital (BACKTEST).\n\nB quoted figures correctly, rejected its own three ideas and showed A's 'symmetry' claim for T0039 was false. A copied numbers correctly but called T0042's losing development 'confirmed' and T0044 'the most robust result'.",
+  "message": "PAPER: up 46,704 INR (+0.93%) in December, using estimated 29 Dec prices on top of NSE files settled to 28 Dec (+25,489 settled); 153,296 INR short of the 2 lakh goal with two sessions left. 14 trades open; 7 closed, 6 winners, realised +30,503 INR. Lab: 45 ideas tried, none passed the gate; today's best validation (T0044, +2.256% a month on 49 trades) lost in development (BACKTEST). Weak: shorts lost in development in all seven ideas (BACKTEST).",
+  "retire": [],
+  "ratings": {
+   "A": {
+    "score": 2,
+    "caught_errors": 0,
+    "fabrications": 0,
+    "note": "Figures copied correctly, but voted for T0044 (development -0.562% a month, t -2.2, both sides losing) and T0039 (t 0.86), called T0042's losing development 'confirmed' by a 48-trade validation, and compared a worst-fall percentage with the margin limit. Ignored the 345-test bar."
+   },
+   "B": {
+    "score": 4,
+    "caught_errors": 1,
+    "fabrications": 0,
+    "note": "Accurate numbers throughout; showed A's claim that T0039 profits symmetrically was false (shorts lost in both periods), dismissed T0044's 49-trade validation as expected luck among 345 tests, and rejected its own three ideas. Minor: called market_direction a market-cap trend idea."
+   },
+   "D": {
+    "score": 2,
+    "caught_errors": 0,
+    "fabrications": 0,
+    "note": "Proposal only, review failed (HTTP 429). Two of three proposals repeated setups already tested (T0013 and the same day's macd_turn); called T0013's validation (+1.106% a month, t 0.47, 41 trades) a success. No invented numbers."
+   }
+  },
+  "bench": [
+   "openrouter/nvidia/nemotron-3.5-lightning:free"
+  ],
+  "unbench": []
  }
 }

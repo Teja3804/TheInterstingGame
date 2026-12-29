@@ -1602,5 +1602,6 @@
    }
   ]
  },
- "status": "awaiting judge"
+ "status": "judged",
+ "judge": "We leave at about the right time (BACKTEST): 10 sessions after a swap the new stock was 0.36 points ahead of the one sold (t 4.3). Most common miss: winners sold at a profit rose 0.54% more in 20 sessions, but replacements did better. 18 rules tested; none passed, best +0.07 a month (t 1.2, BACKTEST), so nothing changes. Wrong: A says stops exit too late; stopped stocks fell a further 0.50% (t -0.8, noise). C thought keep_rank 0.75 delays exits; it closes sooner."
 }

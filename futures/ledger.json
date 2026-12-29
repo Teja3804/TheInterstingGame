@@ -2746,18 +2746,18 @@
  ],
  "scorecard": {
   "openrouter/nvidia/nemotron-3.5-lightning:free": {
-   "councils": 5.0,
-   "score_total": 10.0,
+   "councils": 6.0,
+   "score_total": 12.0,
    "fabrications": 1.0,
    "caught_errors": 0.0,
    "average_score": 2.0
   },
   "openrouter/nvidia/nemotron-3.5-super-vl:free": {
-   "councils": 5.0,
-   "score_total": 19.0,
+   "councils": 6.0,
+   "score_total": 23.0,
    "fabrications": 0.0,
-   "caught_errors": 7.0,
-   "average_score": 3.8
+   "caught_errors": 8.0,
+   "average_score": 3.83
   },
   "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
    "councils": 2.0,
@@ -2772,9 +2772,18 @@
    "fabrications": 0.0,
    "caught_errors": 0.0,
    "average_score": 3.0
+  },
+  "openrouter/google/gemma-4-26b-a4b-it:free": {
+   "councils": 1.0,
+   "score_total": 2.0,
+   "fabrications": 0.0,
+   "caught_errors": 0.0,
+   "average_score": 2.0
   }
  },
- "benched": [],
+ "benched": [
+  "openrouter/nvidia/nemotron-3.5-lightning:free"
+ ],
  "invalid_proposals": 0,
  "days": [
   "2026-12-21",
@@ -2786,8 +2795,8 @@
  ],
  "rules": {},
  "message": {
-  "day": "2026-12-28",
-  "text": "PAPER: up 17,257 INR (+0.35%) in December, using estimated 28 Dec prices on top of NSE files settled to 24 Dec; 182,743 INR short of the 2 lakh goal. 14 trades open; 4 closed, 3 winners, but realised -16,108 INR because of the YESBANK stop. Lab: 38 ideas tried, none passed the gate; T0038's +2.179% a month validation rests on 40 trades and it lost in development (BACKTEST). Weak: shorts lost in development in four of five ideas (BACKTEST).",
+  "day": "2026-12-29",
+  "text": "PAPER: up 46,704 INR (+0.93%) in December, using estimated 29 Dec prices on top of NSE files settled to 28 Dec (+25,489 settled); 153,296 INR short of the 2 lakh goal with two sessions left. 14 trades open; 7 closed, 6 winners, realised +30,503 INR. Lab: 45 ideas tried, none passed the gate; today's best validation (T0044, +2.256% a month on 49 trades) lost in development (BACKTEST). Weak: shorts lost in development in all seven ideas (BACKTEST).",
   "recommend": null,
   "applied": null
  },
