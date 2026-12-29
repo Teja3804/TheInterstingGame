@@ -5,6 +5,11 @@ every liquid stock future, on real NSE futures prices. PRs #5 to #45 merged befo
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
 
+## 2026-12-28 night: 1 to 2 day trades on ₹10 lakh tested, nothing changed
+
+Catching 0.5% or 1% in 1 or 2 days loses after costs in every version. Results: `docs/FUTURES_PLAN.md`, "Buy today, sell today or
+tomorrow".
+
 ## 2026-12-28 late night: ranking at 14:45 and trading at the close tested, nothing changed
 
 It makes about half as much as now on both accounts. Results: `docs/FUTURES_PLAN.md`, "Other times of the day".
