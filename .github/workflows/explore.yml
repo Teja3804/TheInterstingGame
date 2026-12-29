@@ -1,10 +1,15 @@
 name: Explore
 on:
-  workflow_dispatch:
+  push:
+    branches: [explore-data]
 permissions:
   contents: read
 jobs:
   look:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
-      - run: echo nothing to do
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python t.py
