@@ -17,13 +17,15 @@ beside Paper trading, one beside WRT other; same ₹50 lakh, limits, exits and p
 - `services/events_model.py` makes the two rankings after the ones they stand on, in the evening and again in the
   morning for WRT other. If NSE's website does not answer they wait; the first two accounts are never held back.
 - A new account opens only before an open, never with orders for an open that is already known.
-- With the production code the past gain is smaller than in the first test: +2.12% a month against +2.07%, and +2.39%
-  against +2.37% (BACKTEST, average of 8 repeats since 2012); since 2024 +2.65% against +2.39% and +2.85% against +2.56%.
-  Filing times are read more exactly now. Not proven: only new days count.
+- With the production code the past gain is smaller than in the first test: +2.09% a month against +2.07%, and +2.42%
+  against +2.37% (BACKTEST, average of 8 repeats since 2012), with slightly deeper worst falls (24.5% against 23.6%,
+  22.2% against 20.6%). The single main run is lower with the new data (2.16% against 2.19%, 2.40% against 2.62%). Since
+  2024 it is better: +2.64% against +2.39%, +2.89% against +2.56%. Not proven: only new days count.
 - Their alerts are on their own page, not in the phone message or the site's banner.
 
 Verified by running it: tests, linters, type checks; both rankings on NSE's stored tables; both accounts opened on a copy of
-the live database; the page at 1280 and 390 pixels.
+the live database; then live on 29 Dec: NSE history read on GitHub, both accounts opened with 15 orders each for the 29 Dec
+open, the first two accounts identical to before, the published page without errors at 1280 and 390 pixels (PR #53).
 
 ## 2026-12-28 night: results dates, dividends, elections, big deals and insider trades tested, nothing changed
 
