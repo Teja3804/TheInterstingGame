@@ -34,7 +34,7 @@ def _since(body: Mapping[str, Any], start: str) -> int | None:
     return round(float(account["value"]) - float(first))
 
 
-def _side(body: Mapping[str, Any], start: str | None) -> dict[str, Any]:
+def side(body: Mapping[str, Any], start: str | None) -> dict[str, Any]:
     test = body.get("backtest") or {}
     account = body.get("account") or {}
     return {
@@ -62,7 +62,7 @@ def page(
         "account": body,
         "exits": second.exits_payload(db, now) | {"debate": None},
         "risk": second.risk_payload(db, now),
-        "compare": {"from": start, "plain": _side(first, start), "world": _side(body, start)},
+        "compare": {"from": start, "plain": side(first, start), "world": side(body, start)},
         "debate": read_debate(),
         "world": None,
     }

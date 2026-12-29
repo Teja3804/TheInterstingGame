@@ -16,6 +16,7 @@ from typing import Any
 from app.api import routes
 from app.api.deps import (
     get_analysis,
+    get_events,
     get_futures,
     get_paper,
     get_quotes,
@@ -24,7 +25,7 @@ from app.api.deps import (
 )
 from app.config import get_settings
 from app.db import get_session_factory, init_db
-from app.services import world_page
+from app.services import events_page, world_page
 from app.services.analysis import iso_utc
 from app.services.calendars import utc_now
 
@@ -68,11 +69,18 @@ def export(output: Path, scheduled: bool = False) -> int:
                 _write(output / "world.json", body)
                 desk = world_page.joined_risk(desk, body["risk"])
             _write(output / "riskdesk.json", desk)
+            marked = get_events()
+            if marked:
+                for account in marked.values():
+                    account.keep_feed(db)
+                page = events_page.page(futures, second, marked, db, utc_now())
+                _write(output / "events.json", page)
         else:
             _write(output / "paper.json", get_paper().payload(db, utc_now()))
             _write(output / "riskdesk.json", get_riskdesk().payload(db, utc_now()))
-        # status, quotes, paper, riskdesk; with the futures plan also exits, and the second account.
-        count = 4 if futures is None else 5 + (get_world() is not None)
+        # status, quotes, paper, riskdesk; with the futures plan also exits, and one file for the
+        # second account and one for the two with company events.
+        count = 4 if futures is None else 5 + (get_world() is not None) + bool(get_events())
     return count
 
 

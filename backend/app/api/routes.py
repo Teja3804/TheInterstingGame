@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import (
     get_analysis,
+    get_events,
     get_futures,
     get_ingestion,
     get_paper,
@@ -22,7 +23,7 @@ from app.api.deps import (
 from app.config import Settings
 from app.core import freshness
 from app.db import get_db
-from app.services import world_page
+from app.services import events_page, world_page
 from app.services.analysis import AnalysisService, iso_utc, series_to_json
 from app.services.calendars import MarketClock, utc_now
 from app.services.futures import FuturesService
@@ -378,6 +379,7 @@ def paper_update(
     desk: RiskDeskService = Depends(get_riskdesk),
     futures: FuturesService | None = Depends(get_futures),
     world: FuturesService | None = Depends(get_world),
+    marked: dict[str, FuturesService] = Depends(get_events),
 ) -> dict[str, Any]:
     """Move the paper account forward through every completed session not yet processed,
     then record the risk desk's alerts."""
@@ -387,6 +389,9 @@ def paper_update(
         if world is not None:
             report["wrt_other"] = world.update(db, utc_now())
             report["wrt_other"]["risk_desk"] = world.risk_update(db, utc_now())
+        for beside, account in marked.items():
+            report[f"events_{beside}"] = account.update(db, utc_now())
+            report[f"events_{beside}"]["risk_desk"] = account.risk_update(db, utc_now())
         return report
     report = paper.update(db, utc_now())
     report["risk_desk"] = desk.update(db, utc_now())
@@ -414,6 +419,19 @@ def other_markets(
     if futures is None or world is None:
         raise HTTPException(status_code=404, detail="the second account is off")
     return world_page.page(futures, world, db, utc_now())
+
+
+@router.get("/events")
+def company_events(
+    db: Session = Depends(get_db),
+    futures: FuturesService | None = Depends(get_futures),
+    world: FuturesService | None = Depends(get_world),
+    marked: dict[str, FuturesService] = Depends(get_events),
+) -> dict[str, Any]:
+    """The two PAPER accounts that also read company results and block deals."""
+    if futures is None or not marked:
+        raise HTTPException(status_code=404, detail="the accounts with company events are off")
+    return events_page.page(futures, world, marked, db, utc_now())
 
 
 @router.get("/riskdesk")

@@ -10,6 +10,10 @@ if [ "$state" = present ]; then
   # The second account's ranking, which also reads other markets.
   git show FETCH_HEAD:futures-world.json > data/futures-world.json 2>/dev/null \
     || rm -f data/futures-world.json
+  # The two accounts that also read company results and block deals.
+  for name in futures-events futures-world-events; do
+    git show "FETCH_HEAD:$name.json" > "data/$name.json" 2>/dev/null || rm -f "data/$name.json"
+  done
   echo "restored the nightly ranking ($(du -h data/futures-model.json | cut -f1))"
 else
   echo "no nightly ranking yet"

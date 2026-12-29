@@ -131,6 +131,13 @@ def update_scores(
     return out
 
 
+def stored(state: Path, plain: pd.DataFrame, weight: float) -> pd.DataFrame:
+    """The combined scores as last made, without scoring anything again."""
+    own = pd.read_parquet(state / f"world-scores_{ranker.VERSION}_{VERSION}.parquet")
+    own.index = pd.DatetimeIndex(pd.to_datetime(own.index))
+    return combine(plain, own, weight)
+
+
 # -- what the page shows -------------------------------------------------------------------------
 
 

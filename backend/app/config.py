@@ -417,6 +417,20 @@ class FuturesWorldConfig(BaseModel):
     markets: list[WorldMarketConfig]
 
 
+class FuturesEventsConfig(BaseModel):
+    """Two more PAPER accounts: each ranking above, plus company results and block deals."""
+
+    enabled: bool = False
+    account_key: str  # beside the first account
+    world_account_key: str  # beside "WRT other"
+    history_from: dt.date
+    results_weight: float = Field(ge=0, le=1)
+    results_sessions: int = Field(ge=1, le=60)
+    block_weight: float = Field(ge=0, le=1)
+    block_sessions: int = Field(ge=1, le=60)
+    block_crore: float = Field(gt=0)
+
+
 class FuturesConfig(BaseModel):
     """The long/short futures plan (PAPER). See config/futures.yaml."""
 
@@ -440,6 +454,7 @@ class FuturesConfig(BaseModel):
     exits: FuturesExitsConfig
     race: FuturesRaceConfig
     world: FuturesWorldConfig | None = None
+    events: FuturesEventsConfig | None = None
     follow_exit_debate: bool = True  # use the exit rule the models' debate got approved
 
     def world_account(self) -> FuturesConfig:
@@ -467,6 +482,26 @@ class FuturesConfig(BaseModel):
                 "follow_exit_debate": False,  # its rules were tested on the other account
             }
         )
+
+    def events_account(self, world: bool) -> FuturesConfig:
+        """The first account, or "WRT other", with company events in its ranking."""
+        assert self.events is not None
+        base = self.world_account() if world else self
+        plays = [
+            p.model_copy(
+                update={
+                    "name": f"{p.name} plus results and block deals",
+                    "description": f"{p.description} After a company's results it leans the way "
+                    f"the stock reacted for {self.events.results_sessions} sessions, and it marks "
+                    f"a stock down for {self.events.block_sessions} sessions after a fund sold a "
+                    "big block.",
+                }
+            )
+            for p in base.plays
+            if p.family == "ranking"
+        ]
+        key = self.events.world_account_key if world else self.events.account_key
+        return base.model_copy(update={"account_key": key, "plays": plays})
 
 
 class Settings(BaseModel):

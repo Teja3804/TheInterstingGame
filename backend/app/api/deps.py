@@ -85,3 +85,18 @@ def get_world() -> FuturesService | None:
     if settings.futures.world is None or not settings.futures.world.enabled:
         return None
     return FuturesService(settings, get_research(), world=True)
+
+
+@lru_cache(maxsize=1)
+def get_events() -> dict[str, FuturesService]:
+    """The PAPER accounts that also read company results and block deals, by the one each stands
+    beside: "plain" and, when it is on, "world"."""
+    settings = get_settings()
+    if get_futures() is None or settings.futures is None:
+        return {}
+    if settings.futures.events is None or not settings.futures.events.enabled:
+        return {}
+    out = {"plain": FuturesService(settings, get_research(), events=True)}
+    if get_world() is not None:
+        out["world"] = FuturesService(settings, get_research(), world=True, events=True)
+    return out

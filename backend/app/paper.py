@@ -16,7 +16,7 @@ import json
 import logging
 import sys
 
-from app.api.deps import get_futures, get_paper, get_riskdesk, get_world
+from app.api.deps import get_events, get_futures, get_paper, get_riskdesk, get_world
 from app.db import get_session_factory, init_db
 from app.services.calendars import utc_now
 
@@ -40,6 +40,12 @@ def main(argv: list[str] | None = None) -> int:
                 second.keep_feed(db)
                 report["wrt_other"] = second.update(db, utc_now())
                 report["wrt_other"]["risk_desk"] = second.risk_update(db, utc_now())
+            for beside, account in get_events().items():  # with company results and block deals
+                account.keep_feed(db)
+                moved = account.update(db, utc_now())
+                report[f"events_{beside}"] = moved | {
+                    "risk_desk": account.risk_update(db, utc_now())
+                }
         print(json.dumps(report, indent=2))
         return 0
     if args[:1] == ["enter-at-close"]:

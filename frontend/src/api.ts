@@ -703,6 +703,37 @@ export interface ExitsResponse {
   comparisons: ExitComparison[];
 }
 
+/** events.json: the two paper accounts that also read company results and block deals. */
+export interface EventMark {
+  symbol: string;
+  held: boolean;
+  push: number;
+  rank: number;
+  rank_without: number;
+  results: { date: string; reacted: string; moved_pct: number; sessions_left: number } | null;
+  block: { date: string; sold_crore: number } | null;
+}
+export interface EventsPair {
+  key: "plain" | "world";
+  from: string | null;
+  account: FuturesResponse;
+  risk: RiskDeskResponse;
+  with_events: WorldSide;
+  without: WorldSide;
+  only_here: string[];
+  only_there: string[];
+  events: {
+    day: string;
+    made_at_utc: string;
+    rules: { results_sessions: number; block_sessions: number; block_crore: number };
+    stocks: EventMark[];
+    upcoming: { symbol: string; date: string; held: boolean }[];
+  } | null;
+}
+export interface EventsResponse {
+  pairs: EventsPair[];
+}
+
 /** paper.json holds the futures plan while it is on, otherwise the share account. */
 export const asFutures = (data: FuturesResponse | null): FuturesResponse | null =>
   data && "plan" in data && data.plan === "futures" ? data : null;
@@ -736,4 +767,5 @@ export const screens = {
     ),
   exits: () => request<ExitsResponse>(SNAPSHOT ? "./data/exits.json" : "/api/exits"),
   world: () => request<WorldResponse>(SNAPSHOT ? "./data/world.json" : "/api/world"),
+  events: () => request<EventsResponse>(SNAPSHOT ? "./data/events.json" : "/api/events"),
 };

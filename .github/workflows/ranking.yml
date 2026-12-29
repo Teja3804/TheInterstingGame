@@ -7,6 +7,9 @@
 #
 # The second PAPER account ("WRT other") also reads other markets. Its ranking is made with the evening
 # one, and once more in the morning when America has closed and India has not opened yet.
+#
+# Two more PAPER accounts add company results and block deals (NSE's public website) to those two rankings.
+# Theirs are made right after them. The first time, the whole history since 2011 is read (about 15 minutes).
 name: Nightly ranking
 
 on:
@@ -51,7 +54,7 @@ jobs:
         run: |
           before=$(sha256sum ../data/futures-*.json 2>/dev/null || true)
           python -m app.nse update --state ../nse-state --feed ../data/futures-model.json \
-            --world ../data/futures-world.json
+            --world ../data/futures-world.json --events
           after=$(sha256sum ../data/futures-*.json 2>/dev/null || true)
           if [ "$before" != "$after" ]; then echo "new=yes" >> "$GITHUB_OUTPUT"; fi
 
@@ -59,7 +62,9 @@ jobs:
         if: steps.rank.outputs.new == 'yes'
         run: |
           mkdir nse-model && cp data/futures-model.json nse-model/
-          if [ -f data/futures-world.json ]; then cp data/futures-world.json nse-model/; fi
+          for name in futures-world futures-events futures-world-events; do
+            if [ -f "data/$name.json" ]; then cp "data/$name.json" nse-model/; fi
+          done
           for branch in nse-data nse-model; do
             folder=$([ "$branch" = nse-data ] && echo nse-state || echo nse-model)
             (

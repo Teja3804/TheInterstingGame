@@ -433,6 +433,21 @@ world:
     - {key: yen, symbol: "JPY=X", name: "Yen per dollar", group: money}
     - {key: us10y, symbol: "^TNX", name: "US 10-year yield", group: money, rate: true}
 
+# Two more PAPER accounts (asked for by the owner on 28 Dec 2026): each ranking above, plus company results
+# and block deals from NSE's public website. Same money, limits and exits as the account beside it, so the
+# only difference is this data. The weights are shares of the day's usual spread of scores. The mix was picked
+# out of about 25 rules on past data (BACKTEST), so only new trading days can test it.
+events:
+  enabled: true
+  account_key: IN-futures-50L-events
+  world_account_key: IN-futures-50L-world-events
+  history_from: 2011-01-01
+  results_weight: 0.2          # lean the way the stock moved on its results, fading to half
+  results_sessions: 20
+  block_weight: 0.3            # mark a stock down after funds sold more than `block_crore` in block deals
+  block_sessions: 20
+  block_crore: 10
+
 # The daily AI lab under this plan: free models propose long/short ideas from these families.
 lab:
   development_end: 2025-12-09
