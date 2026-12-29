@@ -184,6 +184,25 @@ BACKTEST, 8 repeats, change in points a month against 9:15 for both (first accou
 About 0.16 of each gap for later fills comes from estimating futures prices from share prices, not from the time. 9:30 would
 win only if a real 9:15 fill were about 0.02% to 0.04% worse than a real 9:30 fill, and 9:20 if about 0.01% to 0.03%.
 
+**Ranking at 14:45, exit and enter at that day's close** (asked for on 28 Dec 2026, not adopted). The model was trained again
+for this timing: today's prices so far, NSE's evening files a day old (today's are not out yet), foreign markets as known by
+then. BACKTEST, 180 months, 8 repeats, first account / WRT other:
+
+| | Now: evening ranking, 9:15 | 14:45 ranking, at the close |
+|---|---:|---:|
+| Average month since 2012 | +1.99% / +2.28% | +1.14% / +1.17% (t of the gap 4.2 / 5.4) |
+| Average month since 2024 | +2.20% / +2.57% | +1.23% / +1.46% |
+| Swing of a month (standard deviation) | 5.1 / 5.3 | 4.7 / 4.9 |
+| Months down 4% or more | 19% / 17% | 25% / 24% |
+| Worst fall | 23.8% / 23.4% | 26.1% / 32.0% |
+| Trades won | 54.1% / 54.7% | 51.9% / 52.3% |
+
+- Since 2012 the closing price stands in for the 14:45 price. With real 14:45 prices (2017 to 2020 and Dec 2024 to Dec 2026)
+  the gap is the same size: −0.65 to −0.75 points a month.
+- The night between close and open earns the picks nothing (−0.04% to 0.00% a trade); the next day from the open earns +0.15% to
+  +0.19%. Even with the full evening files at 14:45, which is impossible, the first account made +1.69%.
+- Last evening's ranking traded a day later at the close: +0.64% / +0.79%.
+
 ## Winners against losers, and a common account (tested 28 Dec 2026: nothing changed)
 
 BACKTEST, 2012 to 24 Dec 2026, live rules and limits, about 7,700 trades in each account. Asked for by the owner: why

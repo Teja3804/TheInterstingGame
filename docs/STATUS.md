@@ -5,6 +5,10 @@ every liquid stock future, on real NSE futures prices. PRs #5 to #45 merged befo
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
 
+## 2026-12-28 late night: ranking at 14:45 and trading at the close tested, nothing changed
+
+It makes about half as much as now on both accounts. Results: `docs/FUTURES_PLAN.md`, "Other times of the day".
+
 ## 2026-12-29: two more paper accounts, with company results and block deals
 
 Asked for by the owner after the tests below. New page **Results & deals** (`events.json`, `/api/events`): one account
