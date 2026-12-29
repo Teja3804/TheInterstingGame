@@ -1,14 +1,17 @@
-"""Is NSE's newer results filing list readable? Reads samples, saves nothing. Also times the calls."""
-import urllib.request,http.cookiejar,json,time
-j=http.cookiejar.CookieJar(); op=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(j)); op.addheaders=[('User-Agent','Mozilla/5.0'),('Accept','application/json,text/plain,*/*')]
-def g(u):
-    t=time.time()
-    try: b=op.open(u,timeout=60).read(); return b.decode('utf-8','replace'),round(time.time()-t,1)
-    except Exception as e: return 'ERR '+str(e)[:120],round(time.time()-t,1)
-B='https://www.nseindia.com/'; print('LOOK home',g(B+'companies-listing/corporate-integrated-filing')[0][:20].strip()[:20])
-for u in('api/integrated-filing-results?index=equities&from_date=01-10-2026&to_date=31-10-2026','api/integrated-filing-results?index=equities&from_date=01-07-2025&to_date=31-07-2025&type=Integrated%20Filing-%20Financials&page=1&size=5000','api/integrated-filing-results?index=equities&from_date=20-12-2026&to_date=28-12-2026&page=1&size=5000','api/corporate-board-meetings?index=equities&from_date=20-12-2026&to_date=28-12-2026','api/historicalOR/bulk-block-short-deals?optionType=block_deals&from=01-12-2026&to=28-12-2026&csv=true'):
-    b,t=g(B+u); 
-    try:
-        d=json.loads(b); r=d.get('data',d) if isinstance(d,dict) else d; print('LOOK',u[:120],t,'s',len(r),{k:v for k,v in d.items() if k!='data'} if isinstance(d,dict) else '',json.dumps(r[0])[:900] if r else '', json.dumps(r[-1])[:200] if r else '')
-    except Exception: print('LOOK',u[:120],t,'s',len(b),b[:300].replace('\n','|'),'...',b[-200:].replace('\n','|'))
-    time.sleep(1.5)
+"""Read-only look at the live site's new page and its data."""
+import json,time,urllib.request
+from playwright.sync_api import sync_playwright
+B='https://teja3804.github.io/TheInterstingGame/'
+def g(n): return json.load(urllib.request.urlopen(f'{B}data/{n}.json?x={time.time()}',timeout=60))
+e=g('events')
+def acc(a): return {'equity':a.get('equity') or (a.get('account') or {}).get('equity'),'keys':list(a)[:40]}
+for p in e['pairs']:
+    print('LOOK',p['key'],p['from'],'here only',json.dumps(p['only_here'])[:500],'there only',json.dumps(p['only_there'])[:500]); print('LOOK',json.dumps(p['with_events'])[:400],json.dumps(p['without'])[:400])
+    print('LOOK orders',[(o.get('symbol'),o.get('side'),o.get('direction')) for o in (p['account'].get('orders') or [])], list(p['account'])[:30])
+for n in('paper','world','riskdesk','exits','quotes'): print('LOOK',n,len(json.dumps(g(n))))
+with sync_playwright() as pw:
+    b=pw.chromium.launch()
+    for w in(1280,390):
+        pg=b.new_page(viewport={'width':w,'height':900}); err=[]; pg.on('pageerror',lambda x:err.append(str(x)[:200]))
+        for h in('events','paper','world'):
+            pg.goto(B+'#'+h); pg.reload(); pg.wait_for_timeout(5000); t=pg.inner_text('body'); print('LOOK',w,h,'errors',err,'wide',pg.evaluate('document.documentElement.scrollWidth'),t[:1500 if h=='events' and w==1280 else 150].replace('\n',' | '))

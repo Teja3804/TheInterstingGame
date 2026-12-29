@@ -12,4 +12,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: python t.py
+      - run: pip install -q playwright && playwright install --with-deps chromium >/dev/null && python t.py
