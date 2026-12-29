@@ -1,0 +1,23 @@
+**Attack on the weakest conclusion**
+
+Member C concludes that "exits go wrong mainly when stop orders are hit too early" and proposes `{"rule": {"stop_atr": 4}, "why": "Wider stops reduce premature exits and let profitable trades run longer."` This is the weakest conclusion because the backtest statistics directly undermine it:
+
+- The "stop reached" group (616 trades) exits at **-9.14%** from entry, and the stock **continues falling** -0.50% over the next 20 sessions. This shows stops are already hitting near troughs; widening the stop would likely turn the -9.14 into a larger loss (e.g., -12 or -15) without a corresponding gain in replacement advantage. The replacement-minus-sold after stops is already weak: **-0.28% at 5 sessions**, **+0.07% at 10/20 sessions**, far from the positive outperformance seen with rank-faded exits (+0.31 to +0.41 over 20d, t 4.6/4.1/3.1).
+- The single backtest for stop distance is X029 (`stop_atr=2.5`), which is **tighter** than the current 3.0: it yields +2.09% a month but is **-0.05 against the current rule, t -0.4** (not significant, and slightly worse). There is **no data supporting stop_atr 4** being better; the existing stats show the current stop_atr 3 already produces the worst at-exit performance (-9.14) while the after-exit drift is negative. Proposing a wider stop ignores that the "damage" in the stop-reached category is not from "premature" exits but from the inherent difficulty of cutting losses in trending sessions, and wider stops would exacerbate losses without the replacement compensating.
+
+**What these results teach about WHY exits go wrong**
+
+1. **Exits are not systematically too early.** Sold stocks drift up after exit on average (+0.35% at 20 sessions for all exits; +0.73% since 2024). "Selling winners too soon" is not the main leak.
+2. **Stop losses crystallize the worst point.** Stop-reached trades exit at -9.14 from entry (best was +1.58) into a continuing decline (-0.50 at 20d), and replacements after stops do not compensate (-0.28 at 5d, +0.07 at 10/20d). Tighter stops were tested (X029, stop_atr=2.5) and did not improve monthly return (-0.05 vs current, t -0.4), so stop width is not the fix.
+3. **The weakest exits are the non-rank forced exits.** Loss-limit/contract-end (1597 trades): sold drifts +0.69 at 20d, replacement +0.08 at 20d. Time-limit (168 trades): sold drifts +0.75 at 20d, but best from entry was +9.72, leaving profit on table; replacement advantage -0.18 at 20d. Left-ranking (222 trades): sold drifts +1.07 at 20d, replacement +0.02 at 20d. These groups are small but show that forced exits sell into modest drift without the replacement adding meaningful value.
+4. **Rank-faded exits are the category where the exit mechanism works.** Rank faded (5017 trades): replacement minus sold is +0.36/+0.43/+0.41 at 5/10/20d with t 4.6/4.1/3.1. The sold stock itself only drifts +0.30 at 20d after a rank-faded exit. The "why exits go wrong" is primarily that forced exits (stops, time-limits, loss-limits) cut positions at inopportune points without the replacement making up the difference, while rank-based exits successfully capture the swap spread.
+
+**Proposed new rules** (least explored settings: `winner_from`, `max_hold`; combinations count as new rules)
+
+```json
+{"rule": {"winner_from": 1}, "why": "With winner_from=0, winner_slack applies immediately on any profit, contributing to faster winner exits that were tested (X031, winner_slack=-0.2) and lost +0.74% a month vs current (+1.93 vs +2.67). Since selling winners too soon is not the main leak (sold-at-profit stocks drift +0.54 at 20d from entry, and all exits drift +0.35 at 20d), delaying slack application until 1 unit of risk profit is achieved allows trades to run further before exit consideration. This could increase the at-exit percent from entry without harming the swap spread, as the real edge comes from rank-faded swaps, not early winner exits."}
+```
+
+```json
+{"rule": {"max_hold": 12}, "why": "The time-limit exit group (168 trades) exits at average +5.59 from entry, but best from entry was +9.72, leaving +4.13 on the table; the 20-session drift after exit is only +0.75 while replacement advantage is -0.18, indicating trades close too early relative to full profit potential. Since 2024, 20-session drift after exit is +0.73, suggesting a max_hold of 12 captures more of this positive drift than the current 20 while still exiting before the tail, potentially raising the average at-exit percent from entry and improving the swap spread versus holding to 20."}
+```
