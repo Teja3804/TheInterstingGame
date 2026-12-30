@@ -717,10 +717,37 @@
  ],
  "trials_total": 54,
  "tests_counted": 354,
- "status": "awaiting judge",
+ "status": "judged",
  "requests": {
   "lab_used": 15,
   "left_before": 50,
   "left_after": 45
+ },
+ "verdict": {
+  "verdict": "Nine ideas were tested (T0046 to T0054). The gate screened out all nine with 354 tests counted (bar: 3.63 standard errors), and verify reproduced every result. Nothing new trades in PAPER; the nightly ranking stays alone.\n\nNo idea made money on both sides in development: shorts lost in all nine (BACKTEST). The best development average was T0050 at +0.408% a month with a 58.5% worst fall, and it lost 0.445% a month in validation (BACKTEST). T0051, voted for by B and C, made +0.689% a month in validation on only 38 trades with t 0.32, which is indistinguishable from zero, after +0.215% a month and a 48.7% fall in development (BACKTEST). T0047's +2.218% a month in validation rests on 27 trades over 7 months after a losing development (BACKTEST). Five ideas fell more than 90% in development (BACKTEST).\n\nDisputed claims: C called T0054 an idea that consistently does not lose money; it lost 0.121% a month in development and its validation shorts lost 129,640 INR (BACKTEST). A said T0048 lost on both sides in validation; its longs made 142,920 INR (BACKTEST). B put T0046's development short loss at 3.1 crore; it was 30.9 lakh (BACKTEST).",
+  "message": "PAPER: December is down 47,213 INR (-0.94%) on estimated 30 Dec prices, 247,213 INR short of the 2 lakh goal with one session left; settled to 29 Dec it was +67,645. A Dixon gap stop cost 68,062 today. 13 trades open; the ranking's 12 closed trades realised -9,306. Lab: 9 more ideas, none passed; 54 tried, 0 approved. Weak: shorts lost in development in every idea today (BACKTEST).",
+  "retire": [],
+  "ratings": {
+   "A": {
+    "score": 4,
+    "caught_errors": 2,
+    "fabrications": 0,
+    "note": "Read nearly every number right, called the 19-38 trade validations noise and rejected its own ideas; rightly said B overrated T0049 and C's T0052 was not balanced. One slip: T0048 validation longs were positive, not negative."
+   },
+   "B": {
+    "score": 3,
+    "caught_errors": 1,
+    "fabrications": 1,
+    "note": "Validation side splits, win rates and falls read correctly and its own T0049/T0050 rejected; caught that T0054 is not market neutral. Stated T0046 shorts lost 3.1 crore (actual 30.9 lakh) and backed its own T0051 on 38 trades with t 0.32 as 'not parameter-tuned'."
+   },
+   "C": {
+    "score": 2,
+    "caught_errors": 0,
+    "fabrications": 1,
+    "note": "Honest on its own T0052/T0053, but promoted its own T0054 as one that 'consistently doesn't lose money' (development -0.121% a month, validation shorts lost), called 38 trades 'reasonable' and T0050's +0.408% 'impressive'; ignored the 354-test bar."
+   }
+  },
+  "bench": [],
+  "unbench": []
  }
 }

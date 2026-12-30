@@ -43,4 +43,4 @@ No change passed the gate.
 
 ## Judge's verdict
 
-_Awaiting the judge._
+We do not leave too early (BACKTEST): 10 sessions after a swap the replacement was 0.36 points ahead of the sold stock (t 4.6). Stops cost most, yet stopped stocks kept falling (-0.47% at 20 sessions). 8 rules tested (106 ever); the best, X049 (hold 21, stop 3.5), adds +0.01% a month: noise, nothing changes. PAPER: 12 exits, none judged yet (30 needed). Wrong: D (the +0.19 was the gap; replacements rose 0.97 vs 0.78), F (stop figures are moves after the exit, not losses).

@@ -2876,6 +2876,7 @@
  "lessons": [
   "2026-12-23: Sold winners drift up 0.72% in 20 sessions, but every rule that keeps them longer (winner_slack 0.2 and 0.3, with or without winner_from 1, confirm 2) made less, because the replacement earns more. Try other settings.",
   "2026-12-24: Replacement minus sold is positive after exits (+0.28 to +0.44%, t above 3), so slower exits (confirm, slack, cooldown, trail, wider stop, swap_lead 0.4) all tested flat or worse; stop proposing them.",
-  "2026-12-28: 98 exit rules tried: single tweaks to stop width, keep_rank, swap_lead, max_hold, targets and winner slack gain at most +0.07 a month (t 1.2) and several lose 0.2 to 0.7 (BACKTEST); stop tuning these one at a time."
+  "2026-12-28: 98 exit rules tried: single tweaks to stop width, keep_rank, swap_lead, max_hold, targets and winner slack gain at most +0.07 a month (t 1.2) and several lose 0.2 to 0.7 (BACKTEST); stop tuning these one at a time.",
+  "2026-12-29: A sold stock rising after exit is not 'too early' if its replacement rose more: read the swap table's new-minus-old, and stop retrying max_hold 21, stop 3.5-4, cooldown, unranked grace, trails, targets, loser_slack and swap_lead 0 (all within noise or worse, BACKTEST)."
  ]
 }

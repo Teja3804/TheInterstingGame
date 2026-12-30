@@ -3304,25 +3304,25 @@
  ],
  "scorecard": {
   "openrouter/nvidia/nemotron-3.5-lightning:free": {
-   "councils": 6.0,
-   "score_total": 12.0,
-   "fabrications": 1.0,
+   "councils": 7.0,
+   "score_total": 14.0,
+   "fabrications": 2.0,
    "caught_errors": 0.0,
    "average_score": 2.0
   },
   "openrouter/nvidia/nemotron-3.5-super-vl:free": {
-   "councils": 6.0,
-   "score_total": 23.0,
+   "councils": 7.0,
+   "score_total": 27.0,
    "fabrications": 0.0,
-   "caught_errors": 8.0,
-   "average_score": 3.83
+   "caught_errors": 10.0,
+   "average_score": 3.86
   },
   "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
-   "councils": 2.0,
-   "score_total": 7.0,
-   "fabrications": 0.0,
-   "caught_errors": 3.0,
-   "average_score": 3.5
+   "councils": 3.0,
+   "score_total": 10.0,
+   "fabrications": 1.0,
+   "caught_errors": 4.0,
+   "average_score": 3.33
   },
   "openrouter/google/gemma-4-31b-it:free": {
    "councils": 1.0,
@@ -3354,8 +3354,8 @@
  ],
  "rules": {},
  "message": {
-  "day": "2026-12-29",
-  "text": "PAPER: up 46,704 INR (+0.93%) in December, using estimated 29 Dec prices on top of NSE files settled to 28 Dec (+25,489 settled); 153,296 INR short of the 2 lakh goal with two sessions left. 14 trades open; 7 closed, 6 winners, realised +30,503 INR. Lab: 45 ideas tried, none passed the gate; today's best validation (T0044, +2.256% a month on 49 trades) lost in development (BACKTEST). Weak: shorts lost in development in all seven ideas (BACKTEST).",
+  "day": "2026-12-30",
+  "text": "PAPER: December is down 47,213 INR (-0.94%) on estimated 30 Dec prices, 247,213 INR short of the 2 lakh goal with one session left; settled to 29 Dec it was +67,645. A Dixon gap stop cost 68,062 today. 13 trades open; the ranking's 12 closed trades realised -9,306. Lab: 9 more ideas, none passed; 54 tried, 0 approved. Weak: shorts lost in development in every idea today (BACKTEST).",
   "recommend": null,
   "applied": null
  },

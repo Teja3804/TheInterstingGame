@@ -47,4 +47,12 @@ Free OpenRouter requests: the lab used 15 today; 45 of the day's allowance left 
 
 ## Judge's verdict
 
-_Awaiting the judge._
+Nine ideas were tested (T0046 to T0054). The gate screened out all nine with 354 tests counted (bar: 3.63 standard errors), and verify reproduced every result. Nothing new trades in PAPER; the nightly ranking stays alone.
+
+No idea made money on both sides in development: shorts lost in all nine (BACKTEST). The best development average was T0050 at +0.408% a month with a 58.5% worst fall, and it lost 0.445% a month in validation (BACKTEST). T0051, voted for by B and C, made +0.689% a month in validation on only 38 trades with t 0.32, which is indistinguishable from zero, after +0.215% a month and a 48.7% fall in development (BACKTEST). T0047's +2.218% a month in validation rests on 27 trades over 7 months after a losing development (BACKTEST). Five ideas fell more than 90% in development (BACKTEST).
+
+Disputed claims: C called T0054 an idea that consistently does not lose money; it lost 0.121% a month in development and its validation shorts lost 129,640 INR (BACKTEST). A said T0048 lost on both sides in validation; its longs made 142,920 INR (BACKTEST). B put T0046's development short loss at 3.1 crore; it was 30.9 lakh (BACKTEST).
+
+Promoted to PAPER: none · Retired: none
+
+Members (revealed): A = openrouter/nvidia/nemotron-3.5-super-vl:free, B = openrouter/nvidia/nemotron-3-ultra-550b-a55b:free, C = openrouter/nvidia/nemotron-3.5-lightning:free, D = openrouter/z-ai/glm-5.3:free
