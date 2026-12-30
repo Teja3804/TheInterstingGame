@@ -1,9 +1,13 @@
 # Status
 
-Last updated: 2026-12-29. Futures plan (PAPER) run by a nightly ranking of
+Last updated: 2026-12-30. Futures plan (PAPER) run by a nightly ranking of
 every liquid stock future, on real NSE futures prices. PRs #5 to #45 merged before it.
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-30: quick exits checked on all four accounts, nothing changed
+
+No leak found: exits by the ranking earn money, the stops cost it. Results: `docs/FUTURES_PLAN.md`, "Quick exits".
 
 ## 2026-12-28 night: 1 to 2 day trades on ₹10 lakh tested, nothing changed
 

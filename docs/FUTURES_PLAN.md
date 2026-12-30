@@ -203,6 +203,23 @@ then. BACKTEST, 180 months, 8 repeats, first account / WRT other:
   +0.19%. Even with the full evening files at 14:45, which is impossible, the first account made +1.69%.
 - Last evening's ranking traded a day later at the close: +0.64% / +0.79%.
 
+## Quick exits: are we leaving too fast? (checked 30 Dec 2026: nothing changed)
+
+The owner saw trades sold after a day or two without touching the stop. Checked on all four accounts and on past data (BACKTEST).
+
+- The ranking is steady enough: of the stocks in the best or worst 5%, 93% are still ranked well enough to keep a day later (90% since
+  2024), 76% (72%) after 5 days. A rank usually changes because the price has moved: the day before a quick exit the stock had moved 0.6% to 1% our way.
+- Exits by the ranking after 1 or 2 days win 57% to 61% and earn ₹47,000 to ₹53,000 a month; after we sell at a loss the stock
+  goes nowhere on average (−0.1% over 5 sessions since 2012, +0.15% since 2024, neither beyond luck).
+- The losses are the stops: about 3 a month, ₹50,000 each. After a gap through the stop the stock wins back about 0.6% by that close;
+  too rare to matter.
+- 28 changes tried on the first two rankings (4 repeats): minimum holding times, more room for losers, 2 or 3 evenings to confirm, averaged
+  ranks, entry only if ranked well the day before too, other rank limits, stops of 2 to 5 daily ranges. Confirming, averaging and never
+  selling a loser by rank cost 0.2 to 1.0 points a month. The best six were run again with 8 fresh repeats on all four accounts: −0.03 to +0.07
+  points, none beyond luck.
+- "The ranking may not close a losing trade in its first 2 days" makes the same money with fewer than half the quick losses
+  (5.8 to 2.5 a month) and 2 points more winners. A matter of comfort, not of profit.
+
 ## Buy today, sell today or tomorrow, on ₹10 lakh (tested 28 Dec 2026: not adopted)
 
 Asked for by the owner: 2 or 3 trades at a time, held 1 or 2 days, to catch 0.5% or 1%. BACKTEST on minute prices, entry at
