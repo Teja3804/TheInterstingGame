@@ -1,0 +1,22 @@
+**Attack on Member F's weakest conclusion**  
+Member F concludes: *"exits go wrong mainly because they are closed too early—either by stop-losses that are hit before the stock can recover, or by rank-/time-based rules that lock in losses before the post-exit rebound materialises. Extending the holding window and giving winners a defined profit-taking level addresses the root cause."*  
+
+The backtest numbers directly contradict this at every level:  
+- `max_hold=21` + `target_r=1.5` (X048): **+2.05% a month, but −0.11%/month against the current rule, t −1.1**. All four longer‑hold/profit‑target experiments (X047: −0.17, t −1.7; X048: −0.11, t −1.1; X049: +0.01, t +0.1; X051: −0.13, t −1.3) underperform the current rule; extending the hold window does not capture post‑exit rebound and instead degrades core rank rotation.  
+- Stop‑reached (616 trades): These 616 trades peaked at only **+1.62%**, closed at **−9.16%** (the worst point), and kept falling **−0.47% at 20d**. They were not stopped too early; they were stopped at the bottom of names that never recover. Widening the stop (`stop_atr=3.5`, X049) produced flat results (+0.01%/mo, t +0.1), proving stop distance is not the lever for improvement.  
+- Time‑limit (168 trades): Exits with **+0.86% drift at 20d**, but the replacement underperforms the sold stock by **−0.12 at 20d**, meaning holding those trades instead of exiting would destroy roughly **+0.98% expected value**. Not a free lunch.  
+- Loss limit / contract end (1,597 trades): Exit at an average **+1.39% profit**. The replacement adds only **+0.19% at 20d**, leaving approximately **+0.65% of upside uncaptured**. The problem is the mechanical exit's replacement quality, not overly early timing.  
+- Winner exits (4,147 trades): Drift **+0.54% at 20d**, but the replacement matches it exactly **+0.54%**. There is no alpha left on the table from closing winners; the exit is correctly timed relative to the replacement.  
+
+**What the results teach about WHY exits go wrong**  
+- The dominant exit mechanism is **rank faded** (5,018 trades). Replacement consistently beats the sold stock by **+0.36/+0.43/+0.41% at 5/10/20 sessions**. The exit rule itself is sound—it exits as rank decays—but the **selection of the replacement candidate is the primary area for alpha generation**.  
+- **Stop‑reached trades** (616) are structurally broken positions: they peak at +1.62% but close at −9.16% and continue falling −0.47% at 20d. These are not premature exits; they are exits at the bottom of names that never recover. Widening stops does not help, as shown by the flat performance of X049.  
+- **Winner exits show no uncompensated drift**: sold‑at‑profit trades' post‑exit drift is exactly matched by the replacement. Closing winners does not leave uncaptured alpha.  
+- **Mechanical non‑rank exits** (loss limit/contract end, time limit) are profitable on average (+1.39% and +5.45% respectively), but replacement adds only modest alpha (+0.19% and −0.12% at 20d). The leak is not that exits are too early, but that the post‑exit rotation into new candidates is weaker.  
+- **Overall, the exit engine is not primarily "too early."** Main opportunities for improvement lie in enhancing replacement candidate quality, managing cooldown for broken trades, and fine‑tuning swap thresholds rather than extending hold windows or adding profit targets.  
+
+**Proposed new rules** (follow from the above; in fenced JSON blocks)  
+```
+{"rule": {"swap_lead": 0.5}, "why": "Rank faded is the largest exit bucket (5,018 trades), with replacement beating the sold stock by +0.36/+0.43/+0.41% at 5/10/20s. Currently swap_lead=0.2 allows replacement even by modestly better candidates. Raising swap_lead to 0.5 ensures only significantly stronger candidates replace fading stocks, capturing more of the replacement's alpha and reducing swaps into weaker successors."}
+{"rule": {"cooldown": 5}, "why": "Stop-reached trades (616) closed at -9.16% and kept falling -0.47% at 20d, with replacement beating sold by only +0.23% at 20d. These are structurally broken names. A cooldown of 5 sessions after stop-exit prevents immediate re-entry into names that never recover, improving the quality of subsequent trades and reducing the -0.47% post-exit drift."}
+```

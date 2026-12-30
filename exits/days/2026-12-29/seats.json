@@ -1,0 +1,31 @@
+{
+ "notes": [
+  "round 1: openrouter/prime-intellect/intellect-4:free gave HTTP 429, asked again next round",
+  "round 1: openrouter/z-ai/glm-5.3:free gave HTTP 429, asked again next round",
+  "round 1: openrouter/google/gemma-4-31b-it:free gave HTTP 429, asked again next round",
+  "round 1: openrouter/google/gemma-4-26b-a4b-it:free gave HTTP 429, asked again next round",
+  "round 1: openrouter/recursive/flint-v1.1:free gave too slow, asked again next round",
+  "round 2: openrouter/prime-intellect/intellect-4:free gave HTTP 429, asked again next round",
+  "round 2: openrouter/z-ai/glm-5.3:free gave HTTP 429, asked again next round",
+  "round 2: openrouter/google/gemma-4-26b-a4b-it:free gave HTTP 429, asked again next round",
+  "round 2: openrouter/google/gemma-4-31b-it:free gave HTTP 429, asked again next round",
+  "round 2: openrouter/recursive/flint-v1.1:free gave too slow, asked again next round",
+  "round 3: openrouter/prime-intellect/intellect-4:free gave HTTP 429, asked again next round",
+  "round 3: openrouter/z-ai/glm-5.3:free gave HTTP 429, asked again next round",
+  "round 3: openrouter/google/gemma-4-26b-a4b-it:free gave HTTP 429, asked again next round",
+  "round 3: openrouter/google/gemma-4-31b-it:free gave HTTP 429, asked again next round",
+  "round 3: openrouter/recursive/flint-v1.1:free gave too slow, asked again next round",
+  "round 4: openrouter/prime-intellect/intellect-4:free gave HTTP 429, asked again next round",
+  "round 4: openrouter/z-ai/glm-5.3:free gave HTTP 429, asked again next round",
+  "round 4: openrouter/google/gemma-4-26b-a4b-it:free gave HTTP 429, asked again next round",
+  "round 4: openrouter/google/gemma-4-31b-it:free gave HTTP 429, asked again next round",
+  "round 4: openrouter/recursive/flint-v1.1:free gave too slow, asked again next round",
+  "round 5: openrouter/z-ai/glm-5.3:free gave HTTP 429, asked again next round",
+  "round 5: openrouter/google/gemma-4-26b-a4b-it:free gave HTTP 429, asked again next round",
+  "round 5: openrouter/google/gemma-4-31b-it:free gave HTTP 429, asked again next round",
+  "round 5: openrouter/prime-intellect/intellect-4:free gave HTTP 429, asked again next round",
+  "round 5: openrouter/recursive/flint-v1.1:free gave too slow, asked again next round",
+  "round 6: openrouter/z-ai/glm-5.3:free gave HTTP 429, asked again next round",
+  "round 6: openrouter/google/gemma-4-31b-it:free gave HTTP 429, asked again next round"
+ ]
+}
