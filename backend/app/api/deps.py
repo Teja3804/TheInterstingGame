@@ -12,8 +12,9 @@ from app.providers.yfinance_provider import YFinanceProvider
 from app.services.analysis import AnalysisService
 from app.services.futures import FuturesService
 from app.services.ingestion import IngestionService
+from app.services.options import OptionsService
 from app.services.paper import PaperService, openrouter_reviewer
-from app.services.quotes import QuoteService
+from app.services.quotes import QuoteService, account_keys
 from app.services.research import ResearchService
 from app.services.riskdesk import RiskDeskService
 
@@ -103,3 +104,23 @@ def get_events() -> dict[str, FuturesService]:
     if get_world() is not None:
         out["world"] = FuturesService(settings, get_research(), world=True, events=True)
     return out
+
+
+@lru_cache(maxsize=1)
+def get_options() -> dict[str, OptionsService]:
+    """The PAPER accounts that sell options, by the ranking each one follows."""
+    settings, first = get_settings(), get_futures()
+    if first is None:
+        return {}
+    marked = get_events()
+    rankings = {
+        "plain": first,
+        "world": get_world(),
+        "events": marked.get("plain"),
+        "world-events": marked.get("world"),
+    }
+    return {
+        name: OptionsService(settings, ranking, name)
+        for name in account_keys(settings)
+        if (ranking := rankings[name]) is not None
+    }

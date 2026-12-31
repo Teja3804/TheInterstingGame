@@ -14,6 +14,9 @@ America has closed and India has not opened: then only this file is made again.
 
 `--events` also makes the rankings of the two accounts that read company results and block deals
 (app.services.events_model), next to the feed, whenever the ranking they stand on is new.
+
+`--options` keeps the last sessions' option prices in a small file, for the accounts that
+sell options.
 """
 
 from __future__ import annotations
@@ -30,7 +33,7 @@ from app.config import get_settings
 from app.providers.events import EventSource
 from app.providers.nse import fetch_day
 from app.providers.world import fetch_world
-from app.services import events_model, nse_model, world_model
+from app.services import events_model, nse_model, option_prices, world_model
 from app.services.calendars import MarketCalendar, utc_now
 
 READY_AFTER = dt.timedelta(hours=3)  # after the close; the last file comes around 18:30 IST
@@ -130,8 +133,31 @@ def events_due(
     return out
 
 
+def options_due(path: Path, feed: dict[str, Any]) -> bool:
+    futures = get_settings().futures
+    if futures is None or futures.options is None or not futures.options.enabled:
+        return False
+    return bool(option_prices.missing(path, feed, futures.options.keep_sessions))
+
+
+def keep_options(path: Path, feed_path: Path) -> None:
+    """A failure never holds back the rankings; it is tried again at the next update."""
+    futures, feed = get_settings().futures, nse_model.read_feed(feed_path)
+    if feed is None or futures is None or futures.options is None or not options_due(path, feed):
+        return
+    try:
+        for day in option_prices.keep(path, feed, futures.options.keep_sessions):
+            print(f"option prices for {day}")
+    except Exception:  # noqa: BLE001
+        logging.getLogger(__name__).exception("no option prices this time")
+
+
 def due(
-    feed_path: Path, now: dt.datetime, world_path: Path | None = None, events: bool = False
+    feed_path: Path,
+    now: dt.datetime,
+    world_path: Path | None = None,
+    events: bool = False,
+    options_path: Path | None = None,
 ) -> bool:
     last = last_published(now)
     if last is None:
@@ -140,6 +166,8 @@ def due(
     if feed is not None and world_path is not None and world_due(world_path, feed, now):
         return True
     if feed is not None and events and events_due(feed_path, feed, world_path, now):
+        return True
+    if feed is not None and options_path is not None and options_due(options_path, feed):
         return True
     return feed is None or not _made_by_our_rules(feed) or dt.date.fromisoformat(feed["day"]) < last
 
@@ -310,11 +338,14 @@ def main() -> int:
     parser.add_argument("--feed", type=Path, required=True)
     parser.add_argument("--world", type=Path)
     parser.add_argument("--events", action="store_true")
+    parser.add_argument("--options", type=Path)
     args = parser.parse_args()
     if args.command == "due":
-        print("yes" if due(args.feed, utc_now(), args.world, args.events) else "no")
+        print("yes" if due(args.feed, utc_now(), args.world, args.events, args.options) else "no")
     else:
         update(args.state, args.feed, utc_now(), args.world, args.events)
+        if args.options is not None:
+            keep_options(args.options, args.feed)
     return 0
 
 

@@ -734,6 +734,115 @@ export interface EventsResponse {
   pairs: EventsPair[];
 }
 
+/** "Options": four PAPER accounts that sell options on ranked stocks. */
+export type OptionAccountKey = "plain" | "world" | "events" | "world-events";
+export interface OptionGap {
+  real_pct: number;
+  charged_pct: number;
+}
+export interface OptionPosition {
+  symbol: string;
+  kind: "put" | "call";
+  strike: number;
+  expiry: string;
+  days_left: number;
+  lots: number;
+  shares: number;
+  entry_date: string;
+  sold_at: number;
+  price: number;
+  live: boolean;
+  estimate: boolean;
+  future: number;
+  loses_beyond: number;
+  pnl: number;
+  time_pnl: number;
+  margin: number;
+  rank: number | null;
+  reason: string;
+  no_price: number;
+  gap: OptionGap | null;
+}
+export interface OptionOrder {
+  symbol: string;
+  action: "open" | "close";
+  kind: "put" | "call";
+  strike: number;
+  expiry: string;
+  lots: number;
+  shares: number;
+  price: number;
+  margin: number;
+  rank: number | null;
+  reason: string;
+  gap: OptionGap | null;
+}
+export interface OptionFill {
+  date: string;
+  symbol: string;
+  action: "open" | "close";
+  kind: "put" | "call";
+  strike: number;
+  expiry: string;
+  shares: number;
+  price: number;
+  pnl: number | null;
+  reason: string;
+  estimate: boolean;
+}
+export interface OptionTest {
+  made_on: string;
+  first: string;
+  last: string;
+  repeats: number;
+  avg_month: number;
+  recent_month: number;
+  worst_month: number;
+  worst_fall: number;
+  months_up_pct: number;
+  won_pct: number;
+  trades_per_month: number;
+}
+export interface OptionAccount {
+  key: OptionAccountKey;
+  capital: number;
+  margin_cap: number;
+  month_loss_limit: number;
+  keep_rank: number;
+  rules: string[];
+  backtest: OptionTest | null;
+  account: {
+    opened: string;
+    as_of: string;
+    seen_at_utc: string | null;
+    value: number;
+    total_pnl: number;
+    total_pnl_pct: number;
+    month_pnl: number;
+    halted: boolean;
+    margin_used: number;
+    contract_value: number;
+    premium_received: number;
+    from_time: number;
+    from_moves: number;
+    costs: number;
+    closed: number;
+    won: number;
+  } | null;
+  next_open_utc?: string | null;
+  positions?: OptionPosition[];
+  orders?: OptionOrder[];
+  fills?: OptionFill[];
+  months?: { month: string; pnl: number }[];
+  notes?: { date: string; title: string }[];
+  shocks?: { move_pct: number; pnl: number }[];
+  if_all_wrong_5?: number;
+  gap?: (OptionGap & { options: number }) | null;
+}
+export interface OptionsResponse {
+  accounts: OptionAccount[];
+}
+
 /** paper.json holds the futures plan while it is on, otherwise the share account. */
 export const asFutures = (data: FuturesResponse | null): FuturesResponse | null =>
   data && "plan" in data && data.plan === "futures" ? data : null;
@@ -768,4 +877,5 @@ export const screens = {
   exits: () => request<ExitsResponse>(SNAPSHOT ? "./data/exits.json" : "/api/exits"),
   world: () => request<WorldResponse>(SNAPSHOT ? "./data/world.json" : "/api/world"),
   events: () => request<EventsResponse>(SNAPSHOT ? "./data/events.json" : "/api/events"),
+  options: () => request<OptionsResponse>(SNAPSHOT ? "./data/options.json" : "/api/options"),
 };

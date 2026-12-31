@@ -6,6 +6,7 @@ import { DataStatus } from "./pages/DataStatus";
 import { CompanyEvents } from "./pages/CompanyEvents";
 import { ExitAnalysis } from "./pages/Exits";
 import { FuturesAccount, FuturesRisk, FuturesStrategies } from "./pages/Futures";
+import { Options } from "./pages/Options";
 import { WrtOther } from "./pages/WrtOther";
 import { updateIsLate } from "./siteStatus";
 import { useLoad } from "./useLoad";
@@ -14,6 +15,7 @@ const VIEWS = [
   ["paper", "Paper trading"],
   ["wrt", "WRT other"],
   ["events", "Results & deals"],
+  ["options", "Options"],
   ["risk", "Risk desk"],
   ["exits", "Exit analysis"],
   ["strategies", "Strategies"],
@@ -118,13 +120,15 @@ export function App() {
             </>
           ) : account.error || account.data ? (
             <p className="notice notice-error">
-              The paper account is not available{account.error ? `: ${account.error}` : "."}
+              The paper account is not available
+              {account.error ? `: ${account.error}` : "."}
             </p>
           ) : (
             <p className="notice">Loading the paper account…</p>
           ))}
         {view === "wrt" && <WrtOther zone={ZONE} />}
         {view === "events" && <CompanyEvents zone={ZONE} />}
+        {view === "options" && <Options zone={ZONE} />}
         {view === "exits" && <ExitAnalysis />}
         {view === "data" && <DataStatus />}
       </main>

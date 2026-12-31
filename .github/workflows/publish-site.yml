@@ -97,7 +97,7 @@ jobs:
       - name: Is a new ranking due (a finished Indian session, or the night abroad is over)?
         id: rankdue
         working-directory: backend
-        run: echo "due=$(python -m app.nse due --feed ../data/futures-model.json --world ../data/futures-world.json --events)" >> "$GITHUB_OUTPUT"
+        run: echo "due=$(python -m app.nse due --feed ../data/futures-model.json --world ../data/futures-world.json --events --options ../data/option-prices.parquet)" >> "$GITHUB_OUTPUT"
 
       - name: Take the strategy lab's results for the paper account
         # The exit rule approved by the exit debate, approved lab ideas and the judge's latest

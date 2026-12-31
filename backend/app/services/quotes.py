@@ -14,10 +14,10 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import MarketConfig, Settings
 from app.core import quotes as checks
-from app.models import FuturesAccount, LatestQuote, LiveFuture, PriceBar, SessionRange
+from app.models import FuturesAccount, LatestQuote, LiveFuture, LiveOption, PriceBar, SessionRange
 from app.providers.base import MarketDataProvider, ProviderError
 from app.providers.nse import NseError
-from app.providers.nse_live import FutureNow
+from app.providers.nse_live import FutureNow, OptionKey, OptionNow, Quoted
 from app.services.calendars import MarketCalendar, as_utc, to_naive_utc, utc_now
 
 logger = logging.getLogger(__name__)
@@ -32,8 +32,25 @@ def quote_symbols(market: MarketConfig) -> list[str]:
     return list(dict.fromkeys([*market.symbols, *market.benchmarks]))
 
 
+def same_option(a: OptionKey, b: OptionKey) -> bool:
+    return a[0] == b[0] and a[2] == b[2] and abs(a[1] / b[1] - 1) < 0.002
+
+
+def account_keys(settings: Settings) -> dict[str, str]:
+    """Which option accounts are on: ranking -> key of the account."""
+    plan = settings.futures
+    if plan is None or not plan.enabled or plan.options is None or not plan.options.enabled:
+        return {}
+    world = plan.world is not None and plan.world.enabled
+    events = plan.events is not None and plan.events.enabled
+    on = {"plain": True, "world": world, "events": events, "world-events": world and events}
+    first = plan.options.account_key
+    return {k: first if k == "plain" else f"{first}-{k}" for k, wanted in on.items() if wanted}
+
+
 class FuturesSource(Protocol):
-    def futures(self, symbol: str) -> dict[str, FutureNow]: ...
+    def session(self, symbol: str) -> tuple[dict[str, FutureNow], dict[OptionKey, OptionNow]]: ...
+    def quoted(self, symbol: str, contract: str) -> dict[OptionKey, Quoted]: ...
 
 
 @dataclass
@@ -41,6 +58,7 @@ class QuoteRun:
     fetched: int = 0
     failed: int = 0
     futures: int = 0  # stocks whose futures price came from NSE
+    options: int = 0  # options of our accounts whose price came from NSE
     futures_error: str | None = None
     errors: dict[str, str] = field(default_factory=dict)
     warnings: dict[str, list[str]] = field(default_factory=dict)
@@ -98,10 +116,10 @@ class QuoteService:
         late = dt.timedelta(minutes=plan.live.after_close_minutes)
         if not calendar.session_open_utc(today) <= now <= calendar.session_close_utc(today) + late:
             return
-        failures = 0
-        for symbol in dict.fromkeys(self._traded(code, sold=False)):
+        failures, ours = 0, self._options(code)
+        for symbol in dict.fromkeys([*self._traded(code, sold=False), *ours]):
             try:
-                found = source.futures(symbol)
+                found, options = source.session(symbol)
             except NseError as exc:
                 failures, run.futures_error = failures + 1, str(exc)
                 logger.warning("live futures price failed for %s: %s", symbol, exc)
@@ -129,6 +147,63 @@ class QuoteService:
                     )
                 db.commit()
             run.futures += 1
+            if symbol in ours:
+                run.options += self._keep_options(source, symbol, ours[symbol], options, today)
+
+    def _options(self, code: str) -> dict[str, set[OptionKey]]:
+        """The options our accounts hold or have ordered, by stock."""
+        out: dict[str, set[OptionKey]] = {}
+        if self._settings.futures is None or self._settings.futures.market != code:
+            return out
+        with self._session_factory() as db:
+            keys = account_keys(self._settings).values()
+            for account in db.scalars(select(FuturesAccount).where(FuturesAccount.key.in_(keys))):
+                state = json.loads(account.state_json)
+                for x in [*state["positions"].values(), *state["pending"]]:
+                    key = (x["expiry"], float(x["strike"]), x["kind"])
+                    out.setdefault(x["symbol"], set()).add(key)
+        return out
+
+    def _keep_options(
+        self,
+        source: FuturesSource,
+        symbol: str,
+        wanted: set[OptionKey],
+        traded: dict[OptionKey, OptionNow],
+        today: dt.date,
+    ) -> int:
+        quoted: dict[OptionKey, Quoted] = {}
+        for contract in sorted({c for c, _, _ in wanted}):
+            try:
+                quoted |= source.quoted(symbol, contract)
+            except NseError as exc:  # prices without buyers and sellers are still prices
+                logger.warning("live option quotes failed for %s: %s", symbol, exc)
+        kept = 0
+        with self._session_factory() as db:
+            for key in wanted:
+                near = next((k for k in {*traded, *quoted} if same_option(k, key)), None)
+                if near is None:
+                    continue
+                now, best = traded.get(near), quoted.get(near)
+                if now is None:
+                    assert best is not None
+                    now = OptionNow(best.price, 0.0, 0.0, 0.0, best.volume)
+                db.merge(
+                    LiveOption(
+                        symbol=symbol,
+                        contract=key[0],
+                        strike=key[1],
+                        kind=key[2],
+                        date=today,
+                        **now._asdict(),
+                        bid=best.bid if best else None,
+                        ask=best.ask if best else None,
+                        fetched_at=to_naive_utc(as_utc(self._now())),
+                    )
+                )
+                kept += 1
+            db.commit()
+        return kept
 
     def _traded(self, code: str, sold: bool = True) -> list[str]:
         """Stocks any futures PAPER account holds, is about to open, or (`sold`) sold recently."""

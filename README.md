@@ -9,11 +9,13 @@ A paper-only trading system for Indian stock futures (US support is built but sw
    commodities, currencies and bonds, with the links that proved real.
 3. **Results & deals**: two more ₹50 lakh paper accounts, one beside each of the first two, whose rankings
    also read company results and block deals from NSE's public website; with a side-by-side comparison.
-4. **Risk desk**: alerts, limits, the loss if every stop is hit, and the BACKTEST of the account's rules.
-5. **Exit analysis**: what closed trades did afterwards, compared with what replaced them.
-6. **Strategies**: tonight's ranking of about 150 stock futures, each stock's own rules, the live rules
+4. **Options**: four ₹20 lakh paper accounts, one per ranking, that sell a put on the best and a call on the
+   worst ranked stocks.
+5. **Risk desk**: alerts, limits, the loss if every stop is hit, and the BACKTEST of the account's rules.
+6. **Exit analysis**: what closed trades did afterwards, compared with what replaced them.
+7. **Strategies**: tonight's ranking of about 150 stock futures, each stock's own rules, the live rules
    against a frozen Version 1, and the daily AI search.
-7. **Data**: freshness, sources and warnings.
+8. **Data**: freshness, sources and warnings.
 
 Every evening `ranking.yml` reads NSE's public files (futures, options, delivery, investor types), ranks the
 stocks and tests the account's rules on 15 years of real futures prices. How it works, results and
@@ -175,6 +177,7 @@ Optional environment variables are listed in `.env.example` (`STI_DATABASE_URL`,
 | `GET /api/paper` | Paper account: value, open trades, orders, history, ranking, rules, BACKTEST |
 | `GET /api/world` | The second account ("WRT other") and the proven links to other markets |
 | `GET /api/events` | The two accounts that also read company results and block deals |
+| `GET /api/options` | The four accounts that sell options on ranked stocks |
 | `GET /api/exits` | Exit analysis: closed trades, what replaced them, tests of exit rules |
 | `POST /api/paper/update` | Move the paper account through completed sessions not yet processed |
 | `POST /api/ingest` | Manual refresh (`{"symbols": [...], "force": false}`, both optional) |

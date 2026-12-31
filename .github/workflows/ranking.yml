@@ -10,6 +10,8 @@
 #
 # Two more PAPER accounts add company results and block deals (NSE's public website) to those two rankings.
 # Theirs are made right after them. The first time, the whole history since 2011 is read (about 15 minutes).
+#
+# It also keeps the last sessions' option prices for the four PAPER accounts that sell options.
 name: Nightly ranking
 
 on:
@@ -52,10 +54,10 @@ jobs:
         id: rank
         working-directory: backend
         run: |
-          before=$(sha256sum ../data/futures-*.json 2>/dev/null || true)
+          before=$(sha256sum ../data/futures-*.json ../data/option-* 2>/dev/null || true)
           python -m app.nse update --state ../nse-state --feed ../data/futures-model.json \
-            --world ../data/futures-world.json --events
-          after=$(sha256sum ../data/futures-*.json 2>/dev/null || true)
+            --world ../data/futures-world.json --events --options ../data/option-prices.parquet
+          after=$(sha256sum ../data/futures-*.json ../data/option-* 2>/dev/null || true)
           if [ "$before" != "$after" ]; then echo "new=yes" >> "$GITHUB_OUTPUT"; fi
 
       - name: Save the tables and the ranking
@@ -65,6 +67,9 @@ jobs:
           for name in futures-world futures-events futures-world-events; do
             if [ -f "data/$name.json" ]; then cp "data/$name.json" nse-model/; fi
           done
+          # Option prices of the last sessions, and the option accounts' past test (made once).
+          if [ -f data/option-prices.parquet ]; then cp data/option-prices.parquet nse-model/; fi
+          if [ -f nse-state/option-tests.json ]; then cp nse-state/option-tests.json nse-model/; fi
           for branch in nse-data nse-model; do
             folder=$([ "$branch" = nse-data ] && echo nse-state || echo nse-model)
             (

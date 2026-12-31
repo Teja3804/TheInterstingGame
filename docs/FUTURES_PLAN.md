@@ -203,7 +203,7 @@ then. BACKTEST, 180 months, 8 repeats, first account / WRT other:
   +0.19%. Even with the full evening files at 14:45, which is impossible, the first account made +1.69%.
 - Last evening's ranking traded a day later at the close: +0.64% / +0.79%.
 
-## Selling options for time decay (tested 31 Dec 2026: not built, waits for the owner)
+## Selling options for time decay (tested and built 31 Dec 2026: page "Options")
 
 Asked for by the owner: an options account beside each of the four, living from time decay, with ₹20 lakh of margin. BACKTEST on NSE's own
 daily prices of every strike within 16% of the share, 2012 to 24 Dec 2026, costs by traded volume, NSE's margin formula, out at least 5 days
@@ -228,6 +228,11 @@ made the result look 0.4 points a month better than it was.
 - Random stocks, same structure: −₹25,000 a month. t about 5, 14 of 15 years up. With costs 1.5 times: +₹43,000; entry 0.1% of the share price
   worse: +₹37,000.
 - It is mostly the ranking, not decay: since 2024 a sale earns 0.27% before costs, 0.25% from the ranking and 0.02% from decay.
+- Built as four PAPER accounts. Their own code replayed on the same years, sold at each option's real first trade, nearest month, never more
+  margin than the account is worth, 4 repeats (BACKTEST): +₹66,300 / +₹63,700 / +₹61,400 / +₹62,400 a month in the order above, since 2024
+  +₹62,300 / +₹71,000 / +₹59,300 / +₹66,400, worst fall ₹7.8 / ₹9.9 / ₹7.9 / ₹10.3 lakh, 66% won.
+- Real gap between buyers and sellers, 35 stocks from both ends of the rankings, three nearest strikes, 31 Dec 12:57: half of it is 0.020% of the
+  share price on average where 50 or more contracts had traded; the accounts are charged 0.056% there. The open is wider than midday, so the charge stays.
 - Futures on the same margin make ₹1.0 to ₹1.15 lakh a month. Correlation of the months with the futures account 0.68. Both together:
   about ₹1.56 / ₹1.74 lakh a month, worst fall ₹16 / ₹18 lakh.
 

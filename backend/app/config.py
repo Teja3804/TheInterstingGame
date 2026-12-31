@@ -441,6 +441,33 @@ class FuturesLiveConfig(BaseModel):
     give_up_after: int = Field(default=3, ge=1)
 
 
+class OptionCostsConfig(BaseModel):
+    sell_tax_pct: float = Field(ge=0)
+    exchange_pct: float = Field(ge=0)
+    stamp_buy_pct: float = Field(ge=0)
+    gst_pct: float = Field(ge=0)
+    per_order: float = Field(ge=0)
+
+
+class OptionsConfig(BaseModel):
+    """Four PAPER accounts that sell options on the best and worst ranked stocks."""
+
+    enabled: bool = False
+    account_key: str  # the others add "-world", "-events" and "-world-events"
+    capital: float = Field(gt=0)
+    margin_cap: float = Field(gt=0)
+    month_loss_limit: float = Field(gt=0)
+    trade_value: float = Field(gt=0)
+    largest: float = Field(ge=1)
+    enter_rank: float = Field(gt=0.5, lt=1)
+    keep_rank: float = Field(gt=0, lt=1)
+    least_days: int = Field(ge=1)
+    leave_days: int = Field(ge=1)
+    least_contracts: int = Field(ge=1)
+    keep_sessions: int = Field(ge=3)
+    costs: OptionCostsConfig
+
+
 class FuturesConfig(BaseModel):
     """The long/short futures plan (PAPER). See config/futures.yaml."""
 
@@ -465,6 +492,7 @@ class FuturesConfig(BaseModel):
     race: FuturesRaceConfig
     world: FuturesWorldConfig | None = None
     events: FuturesEventsConfig | None = None
+    options: OptionsConfig | None = None
     live: FuturesLiveConfig = Field(default_factory=FuturesLiveConfig)
     follow_exit_debate: bool = True  # use the exit rule the models' debate got approved
 
