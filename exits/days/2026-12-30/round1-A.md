@@ -1,0 +1,5 @@
+The exits are not mistimed in a costly way: after almost every exit the stock keeps drifting up, yet the replacement earns more over the next 5–20 sessions, so the desk is selling into relative weakness and rotating into stronger candidates. The only exit where the stock keeps moving against the position is stop-reached (post-exit drift turns negative), which shows the stop is working. Profit and time-limit exits do leave intra-trade gains on the table (best +9.48 vs exit +5.40 for time limit; best +6.14 vs exit +4.20 for profit), but every rule tested to hold them longer failed because the replacement edge dominates. The exits are deliberately early relative to the absolute peak.
+
+```json
+{"rule": {"keep_rank": 0.7}, "why": "Rank-faded exits show flat post-exit drift while replacements earn +0.40% over 20 sessions, so tightening the long exit threshold from 0.65 to 0.70 (and the short mirror to 0.30) exits slightly earlier as rank deteriorates, preserving the rotation edge without giving back profits; this value has not been tested alone."}
+```
