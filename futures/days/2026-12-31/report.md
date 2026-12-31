@@ -52,4 +52,14 @@ Free OpenRouter requests: the lab used 17 today; 42 of the day's allowance left 
 
 ## Judge's verdict
 
-_Awaiting the judge._
+Ten ideas were tested (T0055 to T0064). The gate screened out all ten with 364 tests counted (bar: 3.64 standard errors), and verify reproduced every result. Nothing new trades in PAPER; the nightly ranking stays alone.
+
+Only T0055 made money on both sides in development, at +0.245% a month with a 56.64% worst fall, and its validation shorts lost 557,032 INR on 18 trades (BACKTEST). The best development average was T0062 at +0.563% a month, carried by longs (+10,521,049 INR) while shorts lost 4,517,592 INR; validation lost 0.396% a month (BACKTEST). T0064, voted for by C and D, made +1.813% a month in validation on 52 trades over 7 months, t 1.34, after losing 0.091% a month (t -0.36) with a 66.04% fall in development, and the paying side flipped between periods (BACKTEST). That is not evidence of an edge after 364 tests.
+
+Disputed claims: D said T0062 made money on both sides in development; its shorts lost 4,517,592 INR (BACKTEST). D said T0056 lost on both sides in validation; its longs made 125,251 INR (BACKTEST). C called T0064's development long loss good evidence; the development total was negative (BACKTEST).
+
+Promoted to PAPER: none · Retired: none
+
+Promoted to PAPER: none · Retired: none
+
+Members (revealed): A = openrouter/z-ai/glm-5.3:free, B = openrouter/nvidia/nemotron-3.5-super-vl:free, C = openrouter/nvidia/nemotron-3-ultra-550b-a55b:free, D = openrouter/nvidia/nemotron-3.5-lightning:free

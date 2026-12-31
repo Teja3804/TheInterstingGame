@@ -40,4 +40,4 @@ No change passed the gate.
 
 ## Judge's verdict
 
-_Awaiting the judge._
+Timing is about right (BACKTEST): a sold stock rises 0.39% over 20 sessions, but its replacement beats it by 0.34% (t 3.3). The costliest exits are the 618 stops, averaging -9.20% (BACKTEST). Five rules tested; the best, a 2.5 ATR stop with a 2R target, added 0.02% a month (t 0.2), so nothing changes. PAPER has 17 exits, too few to judge. Wrong: J called the current rule swap_lead 0.15 (it is 0.2); I said stops close too early, yet stopped stocks fall 0.37% over the next 20 sessions.

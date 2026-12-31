@@ -789,10 +789,43 @@
  ],
  "trials_total": 64,
  "tests_counted": 364,
- "status": "awaiting judge",
+ "status": "judged",
  "requests": {
   "lab_used": 17,
   "left_before": 50,
   "left_after": 42
+ },
+ "verdict": {
+  "verdict": "Ten ideas were tested (T0055 to T0064). The gate screened out all ten with 364 tests counted (bar: 3.64 standard errors), and verify reproduced every result. Nothing new trades in PAPER; the nightly ranking stays alone.\n\nOnly T0055 made money on both sides in development, at +0.245% a month with a 56.64% worst fall, and its validation shorts lost 557,032 INR on 18 trades (BACKTEST). The best development average was T0062 at +0.563% a month, carried by longs (+10,521,049 INR) while shorts lost 4,517,592 INR; validation lost 0.396% a month (BACKTEST). T0064, voted for by C and D, made +1.813% a month in validation on 52 trades over 7 months, t 1.34, after losing 0.091% a month (t -0.36) with a 66.04% fall in development, and the paying side flipped between periods (BACKTEST). That is not evidence of an edge after 364 tests.\n\nDisputed claims: D said T0062 made money on both sides in development; its shorts lost 4,517,592 INR (BACKTEST). D said T0056 lost on both sides in validation; its longs made 125,251 INR (BACKTEST). C called T0064's development long loss good evidence; the development total was negative (BACKTEST).\n\nPromoted to PAPER: none \u00b7 Retired: none",
+  "message": "PAPER: December is up 18,672 INR (+0.37%) on estimated 31 Dec prices from 10:09 UTC, 181,328 INR short of the 2 lakh goal on the month's last session; settled to 30 Dec it was down 52,860 (-1.06%). 14 trades open; the ranking's 17 closed trades realised -1,547. Lab: 10 more ideas, none passed; 64 tried, 0 approved. Weak: shorts lost in development in 8 of 10 ideas (BACKTEST).",
+  "retire": [],
+  "ratings": {
+   "A": {
+    "score": 2,
+    "caught_errors": 0,
+    "fabrications": 0,
+    "note": "Careful proposals with stated falsifiers and correctly quoted past results (T0002 +1.245% and T0013 +1.106% validation), but the review came back empty."
+   },
+   "B": {
+    "score": 5,
+    "caught_errors": 2,
+    "fabrications": 0,
+    "note": "Every figure checked out; rejected its own two ideas; caught that T0055's validation shorts lost despite A's claim, and that T0064's paying side flips between periods on 52 trades after 364 tests."
+   },
+   "C": {
+    "score": 3,
+    "caught_errors": 1,
+    "fabrications": 0,
+    "note": "Numbers correct and withdrew its own ideas, but voted T0064 by calling a losing development 'good evidence' and a parameter change a 'discovery'; overstated that survivor bias 'guarantees' short losses."
+   },
+   "D": {
+    "score": 2,
+    "caught_errors": 0,
+    "fabrications": 0,
+    "note": "Misread T0062 as profitable on both sides in development (shorts -4,517,592) and T0056 as losing on both sides in validation (longs +125,251); called T0064's 7-month validation 'strong'; voted only for its own ideas."
+   }
+  },
+  "bench": [],
+  "unbench": []
  }
 }
