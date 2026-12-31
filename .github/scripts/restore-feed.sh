@@ -14,6 +14,10 @@ if [ "$state" = present ]; then
   for name in futures-events futures-world-events; do
     git show "FETCH_HEAD:$name.json" > "data/$name.json" 2>/dev/null || rm -f "data/$name.json"
   done
+  # For the accounts that sell options: NSE's option prices and their past test.
+  for name in option-prices.parquet option-tests.json; do
+    git show "FETCH_HEAD:$name" > "data/$name" 2>/dev/null || rm -f "data/$name"
+  done
   echo "restored the nightly ranking ($(du -h data/futures-model.json | cut -f1))"
 else
   echo "no nightly ranking yet"

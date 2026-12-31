@@ -261,6 +261,27 @@ class LiveFuture(Base):
     fetched_at: Mapped[dt.datetime] = mapped_column(DateTime)
 
 
+class LiveOption(Base):
+    """An option's session so far as NSE showed it, for the options an account holds or has ordered.
+    For the page only, like LiveFuture. `bid` and `ask` are the best buyer and seller."""
+
+    __tablename__ = "live_options"
+
+    symbol: Mapped[str] = mapped_column(String(32), primary_key=True)
+    contract: Mapped[str] = mapped_column(String(10), primary_key=True)
+    strike: Mapped[float] = mapped_column(Float, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(4), primary_key=True)
+    date: Mapped[dt.date] = mapped_column(Date)
+    price: Mapped[float] = mapped_column(Float)
+    open: Mapped[float] = mapped_column(Float)  # 0: not shown
+    high: Mapped[float] = mapped_column(Float)
+    low: Mapped[float] = mapped_column(Float)
+    volume: Mapped[float] = mapped_column(Float)
+    bid: Mapped[float | None] = mapped_column(Float, nullable=True)
+    ask: Mapped[float | None] = mapped_column(Float, nullable=True)
+    fetched_at: Mapped[dt.datetime] = mapped_column(DateTime)
+
+
 class FuturesFeed(Base):
     """A copy of the latest nightly ranking, so the database file alone is enough to rebuild the
     account's page (the daily risk alerts task restores only the database)."""

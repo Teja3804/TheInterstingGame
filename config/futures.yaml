@@ -456,6 +456,32 @@ events:
   block_sessions: 20
   block_crore: 10
 
+# Four PAPER accounts that sell options (asked for by the owner on 31 Dec 2026), one per ranking above. A
+# put is sold on a stock in the best 6%, a call on one in the worst 6%, at the money, at the option's
+# first trade of the day. Independent of the futures accounts: own money, own limits.
+options:
+  enabled: true
+  account_key: IN-options-20L
+  capital: 2000000
+  margin_cap: 2000000          # never more margin than this, nor than the account is still worth
+  month_loss_limit: 200000     # lose this in a calendar month: close all, wait for the next month
+  trade_value: 700000          # contract value aimed at per trade; one lot when a lot is bigger
+  largest: 1.8                 # skip a stock whose single lot is worth more than 1.8 times that
+  enter_rank: 0.94
+  keep_rank: 0.65              # bought back when the stock is no longer in the better 35% of its side
+  least_days: 11               # days to expiry of a new trade: the nearest month with that much time
+  leave_days: 5                # bought back before the last days, when shares would have to be delivered
+  least_contracts: 50          # traded the day before, or the strike is not used
+  keep_sessions: 10            # days of NSE's option prices kept beside the ranking
+  # Charges on the premium (Zerodha charge list) and 20 a trade for the broker. The gap between buyers and
+  # sellers is an ESTIMATE by volume (app/core/option_math.py).
+  costs:
+    sell_tax_pct: 0.15
+    exchange_pct: 0.03553
+    stamp_buy_pct: 0.003
+    gst_pct: 18
+    per_order: 20
+
 # The daily AI lab under this plan: free models propose long/short ideas from these families.
 lab:
   development_end: 2025-12-09

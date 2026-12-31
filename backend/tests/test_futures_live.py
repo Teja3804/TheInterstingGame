@@ -66,12 +66,15 @@ class FakeNse:
     def __init__(self, answers: dict[str, dict[str, FutureNow] | None]) -> None:
         self.answers, self.asked = answers, []  # type: ignore[var-annotated]
 
-    def futures(self, symbol: str) -> dict[str, FutureNow]:
+    def session(self, symbol: str) -> tuple[dict[str, FutureNow], dict[Any, Any]]:
         self.asked.append(symbol)
         found = self.answers.get(symbol)
         if found is None:
-            raise NseError("live futures: HTTP 403")
-        return found
+            raise NseError("live prices: HTTP 403")
+        return found, {}
+
+    def quoted(self, symbol: str, contract: str) -> dict[Any, Any]:
+        raise AssertionError("no option account holds anything here")
 
 
 @pytest.mark.parametrize("hour,asks", [(5, True), (10, True), (3, False), (12, False)])

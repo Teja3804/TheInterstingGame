@@ -55,13 +55,14 @@ def get_session_factory() -> sessionmaker[Session]:
 def init_db() -> None:
     from app import models
 
-    # This table holds one session's prices only, so an older layout is simply made again.
-    engine, name = get_engine(), models.LiveFuture.__tablename__
-    table = Base.metadata.tables[name]
-    if inspect(engine).has_table(name):
-        have = {c["name"] for c in inspect(engine).get_columns(name)}
-        if have != set(table.columns.keys()):
-            Base.metadata.drop_all(engine, tables=[table])
+    # These tables hold one session's prices only, so an older layout is simply made again.
+    engine = get_engine()
+    for name in (models.LiveFuture.__tablename__, models.LiveOption.__tablename__):
+        table = Base.metadata.tables[name]
+        if inspect(engine).has_table(name):
+            have = {c["name"] for c in inspect(engine).get_columns(name)}
+            if have != set(table.columns.keys()):
+                Base.metadata.drop_all(engine, tables=[table])
     Base.metadata.create_all(engine)
 
 

@@ -14,6 +14,7 @@ from app.api.deps import (
     get_events,
     get_futures,
     get_ingestion,
+    get_options,
     get_paper,
     get_quotes,
     get_riskdesk,
@@ -23,7 +24,7 @@ from app.api.deps import (
 from app.config import Settings
 from app.core import freshness
 from app.db import get_db
-from app.services import events_page, world_page
+from app.services import events_page, options, world_page
 from app.services.analysis import AnalysisService, iso_utc, series_to_json
 from app.services.calendars import MarketClock, utc_now
 from app.services.futures import FuturesService
@@ -380,6 +381,7 @@ def paper_update(
     futures: FuturesService | None = Depends(get_futures),
     world: FuturesService | None = Depends(get_world),
     marked: dict[str, FuturesService] = Depends(get_events),
+    sellers: dict[str, options.OptionsService] = Depends(get_options),
 ) -> dict[str, Any]:
     """Move the paper account forward through every completed session not yet processed,
     then record the risk desk's alerts."""
@@ -392,6 +394,7 @@ def paper_update(
         for beside, account in marked.items():
             report[f"events_{beside}"] = account.update(db, utc_now())
             report[f"events_{beside}"]["risk_desk"] = account.risk_update(db, utc_now())
+        report["options"] = {n: seller.update(db, utc_now()) for n, seller in sellers.items()}
         return report
     report = paper.update(db, utc_now())
     report["risk_desk"] = desk.update(db, utc_now())
@@ -448,3 +451,14 @@ def risk_desk(
             return first
         return world_page.joined_risk(first, world.risk_payload(db, utc_now()))
     return desk.payload(db, utc_now())
+
+
+@router.get("/options")
+def option_accounts(
+    db: Session = Depends(get_db),
+    sellers: dict[str, options.OptionsService] = Depends(get_options),
+) -> dict[str, Any]:
+    """The PAPER accounts that sell options on ranked stocks."""
+    if not sellers:
+        raise HTTPException(status_code=404, detail="the option accounts are off")
+    return options.page(sellers, db, utc_now())
