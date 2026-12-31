@@ -431,6 +431,16 @@ class FuturesEventsConfig(BaseModel):
     block_crore: float = Field(gt=0)
 
 
+class FuturesLiveConfig(BaseModel):
+    """Futures prices of the running session, for the page only."""
+
+    from_nse: bool = True
+    usual_sessions: int = Field(default=10, ge=1, le=15)
+    max_gap_pct: float = Field(default=10, gt=0)
+    after_close_minutes: int = Field(default=60, ge=0)
+    give_up_after: int = Field(default=3, ge=1)
+
+
 class FuturesConfig(BaseModel):
     """The long/short futures plan (PAPER). See config/futures.yaml."""
 
@@ -455,6 +465,7 @@ class FuturesConfig(BaseModel):
     race: FuturesRaceConfig
     world: FuturesWorldConfig | None = None
     events: FuturesEventsConfig | None = None
+    live: FuturesLiveConfig = Field(default_factory=FuturesLiveConfig)
     follow_exit_debate: bool = True  # use the exit rule the models' debate got approved
 
     def world_account(self) -> FuturesConfig:

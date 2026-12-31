@@ -7,6 +7,7 @@ from functools import lru_cache
 from app.config import Settings, get_settings
 from app.db import get_session_factory
 from app.providers.base import MarketDataProvider
+from app.providers.nse_live import NseLive
 from app.providers.yfinance_provider import YFinanceProvider
 from app.services.analysis import AnalysisService
 from app.services.futures import FuturesService
@@ -37,7 +38,9 @@ def get_ingestion() -> IngestionService:
 
 
 def get_quotes() -> QuoteService:
-    return QuoteService(get_settings(), get_provider(), get_session_factory())
+    return QuoteService(
+        get_settings(), get_provider(), get_session_factory(), futures_source=NseLive()
+    )
 
 
 @lru_cache(maxsize=1)

@@ -7,15 +7,16 @@ import json
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Protocol
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import MarketConfig, Settings
 from app.core import quotes as checks
-from app.models import FuturesAccount, LatestQuote, PriceBar, SessionRange
+from app.models import FuturesAccount, LatestQuote, LiveFuture, PriceBar, SessionRange
 from app.providers.base import MarketDataProvider, ProviderError
+from app.providers.nse import NseError
 from app.services.calendars import MarketCalendar, as_utc, to_naive_utc, utc_now
 
 logger = logging.getLogger(__name__)
@@ -30,10 +31,16 @@ def quote_symbols(market: MarketConfig) -> list[str]:
     return list(dict.fromkeys([*market.symbols, *market.benchmarks]))
 
 
+class FuturesSource(Protocol):
+    def futures(self, symbol: str) -> dict[str, tuple[float, float]]: ...
+
+
 @dataclass
 class QuoteRun:
     fetched: int = 0
     failed: int = 0
+    futures: int = 0  # stocks whose futures price came from NSE
+    futures_error: str | None = None
     errors: dict[str, str] = field(default_factory=dict)
     warnings: dict[str, list[str]] = field(default_factory=dict)
 
@@ -45,7 +52,9 @@ class QuoteService:
         provider: MarketDataProvider,
         session_factory: sessionmaker[Session],
         now: Callable[[], dt.datetime] = utc_now,
+        futures_source: FuturesSource | None = None,
     ) -> None:
+        self._futures_source = futures_source
         self._settings = settings
         self._provider = provider
         self._session_factory = session_factory
@@ -73,10 +82,56 @@ class QuoteService:
                 else:
                     run.failed += 1
                     run.errors[symbol] = error
+            self._refresh_futures(code, calendar, run)
         return run
 
-    def _traded(self, code: str) -> list[str]:
-        """Stocks any futures PAPER account holds, is about to open, or sold recently."""
+    def _refresh_futures(self, code: str, calendar: MarketCalendar, run: QuoteRun) -> None:
+        """NSE's own futures prices for the stocks held or ordered. Never stops an update: without
+        them the page uses the share price and the stock's usual gap."""
+        plan, source, now = self._settings.futures, self._futures_source, as_utc(self._now())
+        if plan is None or source is None or not plan.live.from_nse:
+            return
+        today = now.astimezone(calendar.tz).date()
+        if today not in calendar.sessions_between(today, today):
+            return
+        late = dt.timedelta(minutes=plan.live.after_close_minutes)
+        if not calendar.session_open_utc(today) <= now <= calendar.session_close_utc(today) + late:
+            return
+        failures = 0
+        for symbol in dict.fromkeys(self._traded(code, sold=False)):
+            try:
+                found = source.futures(symbol)
+            except NseError as exc:
+                failures, run.futures_error = failures + 1, str(exc)
+                logger.warning("live futures price failed for %s: %s", symbol, exc)
+                if failures >= plan.live.give_up_after:
+                    break
+                continue
+            failures = 0
+            near = {
+                contract: (price, share)
+                for contract, (price, share) in found.items()
+                if abs(price / share - 1) <= plan.live.max_gap_pct / 100
+            }
+            if not near:
+                continue
+            with self._session_factory() as db:
+                for contract, (price, share) in near.items():
+                    db.merge(
+                        LiveFuture(
+                            symbol=symbol,
+                            contract=contract,
+                            date=today,
+                            price=price,
+                            share=share,
+                            fetched_at=to_naive_utc(now),
+                        )
+                    )
+                db.commit()
+            run.futures += 1
+
+    def _traded(self, code: str, sold: bool = True) -> list[str]:
+        """Stocks any futures PAPER account holds, is about to open, or (`sold`) sold recently."""
         plan = self._settings.futures
         if plan is None or not plan.enabled or plan.market != code:
             return []
@@ -93,11 +148,11 @@ class QuoteService:
                     continue
                 state = json.loads(account.state_json)
                 fills = json.loads(account.history_json).get("fills", [])
-                sold = dict.fromkeys(f["symbol"] for f in reversed(fills) if f["action"] == "close")
+                gone = dict.fromkeys(f["symbol"] for f in reversed(fills) if f["action"] == "close")
                 out += [
                     *state.get("positions", {}),
                     *(o["symbol"] for o in state.get("pending", [])),
-                    *list(sold)[: plan.exits.live_stocks],
+                    *(list(gone)[: plan.exits.live_stocks] if sold else []),
                 ]
         return out
 

@@ -433,6 +433,14 @@ world:
     - {key: yen, symbol: "JPY=X", name: "Yen per dollar", group: money}
     - {key: us10y, symbol: "^TNX", name: "US 10-year yield", group: money, rate: true}
 
+# Futures prices while the market is open, for the page only (the evening file decides every trade).
+live:
+  from_nse: true          # NSE's public website at each site update, for held and ordered stocks
+  usual_sessions: 10      # without it: share price plus the stock's usual gap over these sessions
+  max_gap_pct: 10         # a future further from its share than this is not believed
+  after_close_minutes: 60 # futures trade until 15:40, the shares' calendar ends at 15:30
+  give_up_after: 3        # stop asking for this update after so many failures in a row
+
 # Two more PAPER accounts (asked for by the owner on 28 Dec 2026): each ranking above, plus company results
 # and block deals from NSE's public website. Same money, limits and exits as the account beside it, so the
 # only difference is this data. The weights are shares of the day's usual spread of scores. The mix was picked

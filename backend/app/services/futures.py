@@ -11,7 +11,7 @@ import copy
 import datetime as dt
 import json
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import asdict, replace
 from typing import Any
 
@@ -27,11 +27,13 @@ from app.core.exits import ExitRule, leaving, offers_from, profit_in_risk, resti
 from app.core.futures import LONG, SHORT, Play, Quote, Signal
 from app.core.futures_backtest import monthly_profit
 from app.core.futures_contracts import LEAVE_DAYS, ROOM_DAYS
+from app.core.futures_gap import usual_gaps
 from app.core.futures_strategies import FAMILIES, Panels
 from app.models import (
     FuturesAccount,
     FuturesFeed,
     LatestQuote,
+    LiveFuture,
     RiskAlert,
     SessionRange,
 )
@@ -77,6 +79,14 @@ def contract_values(lots: Mapping[str, int], panels: Panels) -> dict[str, float]
         for s, lot in lots.items()
         if s in last.index and math.isfinite(float(last[s]))
     }
+
+
+def _nearest(contracts: Collection[str], wanted: str) -> str | None:
+    """The wanted contract, or the one NSE moved it to for a holiday, or the first there is."""
+    if wanted in contracts:
+        return wanted
+    same = sorted(c for c in contracts if c[:7] == wanted[:7])
+    return same[0] if same else min(contracts, default=None)
 
 
 def _r(value: float | None, digits: int = 2) -> float | None:
@@ -731,21 +741,70 @@ class FuturesService:
 
     # -- the page ----------------------------------------------------------------------------
 
-    def _live(self, db: Session, feed: Mapping[str, Any]) -> dict[str, tuple[float, str]]:
-        """How far the share itself has moved since the last processed close (ratio, time), from
-        delayed quotes. Futures move with it closely; the evening file settles the difference."""
+    def _per_share(self, feed: Mapping[str, Any]) -> dict[str, float]:
+        """What each future usually costs against its share at the last processed close, over its real
+        close: 1.02 when the future closed 2% too low. See app.core.futures_gap."""
+        order = sorted(d for d in feed["days"] if d <= feed["day"])
+        recent = [feed["days"][d]["quotes"] for d in order[-self.cfg.live.usual_sessions :]]
+        target = self.expiry(dt.date.fromisoformat(feed["day"])).isoformat()
+        usual: dict[str, dict[str, float]] = {}
+        out: dict[str, float] = {}
+        for symbol, q in feed["days"][feed["day"]]["quotes"].items():
+            contract = _nearest(q["contracts"], target)
+            if contract is None or not q.get("spot"):
+                continue
+            if contract not in usual:
+                usual[contract] = usual_gaps(recent, contract)
+            close = q["contracts"][contract][3]
+            gap = usual[contract].get(symbol, close / q["spot"] - 1)
+            out[symbol] = q["spot"] * (1 + gap) / close
+        return out
+
+    def _live(self, db: Session, feed: Mapping[str, Any]) -> dict[str, tuple[float, str, float]]:
+        """How far each future has moved since the last processed close (ratio, time, share price now).
+        From the share's delayed quote and what the future costs against it: as NSE's website showed
+        it in this session, otherwise as usual. The evening file settles the difference."""
+        usual, target = (
+            self._per_share(feed),
+            self.expiry(dt.date.fromisoformat(feed["day"])).isoformat(),
+        )
+        shown: dict[str, dict[str, LiveFuture]] = {}
+        for seen in db.scalars(select(LiveFuture)):
+            shown.setdefault(seen.symbol, {})[seen.contract] = seen
         last = dt.date.fromisoformat(feed["day"])
         quotes = feed["days"][feed["day"]]["quotes"]
         tz = self._calendar().tz
-        out: dict[str, tuple[float, str]] = {}
+        out: dict[str, tuple[float, str, float]] = {}
         for row in db.scalars(select(LatestQuote).where(LatestQuote.market == self.cfg.market)):
             spot = (quotes.get(row.symbol) or {}).get("spot")
             if row.price is None or row.market_time is None or not spot:
                 continue
             when = row.market_time.replace(tzinfo=dt.UTC)
-            if when.astimezone(tz).date() > last:
-                out[row.symbol] = (row.price / spot, iso_utc(row.market_time) or "")
+            day = when.astimezone(tz).date()
+            if day <= last:
+                continue
+            closes = quotes[row.symbol]["contracts"]
+            now = {
+                c: r for c, r in shown.get(row.symbol, {}).items() if r.date == day and c in closes
+            }
+            contract = _nearest(now, target)
+            if contract is not None:
+                real = now[contract]
+                moved = row.price * real.price / real.share / closes[contract][3]
+            else:
+                moved = row.price / spot * usual.get(row.symbol, 1.0)
+            out[row.symbol] = (moved, iso_utc(row.market_time) or "", row.price)
         return out
+
+    def _spots(self, feed: Mapping[str, Any]) -> dict[str, float]:
+        """The share price at which each future would usually stand at its last close: where the page
+        starts from when it follows the share live."""
+        usual = self._per_share(feed)
+        return {
+            s: q["spot"] / usual.get(s, 1.0)
+            for s, q in feed["days"][feed["day"]]["quotes"].items()
+            if q.get("spot")
+        }
 
     def _so_far(
         self, db: Session, feed: Mapping[str, Any], stored: engine.State, last: dt.date
@@ -763,8 +822,7 @@ class FuturesService:
         seen: dict[str, tuple[float, str]] = {}
         day: dt.date | None = None
         for symbol, quote in self._quotes(db, base, last, state).items():
-            moved, when = moves.get(symbol, (None, ""))
-            spot = base["quotes"][symbol]["spot"]
+            moved, when, share = moves.get(symbol, (None, "", 0.0))
             if moved is None or not 0.6 < moved < 1.6:  # nothing today, or a split
                 continue
             price = quote.close * moved
@@ -773,7 +831,7 @@ class FuturesService:
             if bar is None or bar.date != date:
                 continue
             day = date if day is None else max(day, date)
-            scale = quote.close / spot
+            scale = price / share
             quotes[symbol] = replace(
                 quote,
                 open=bar.open * scale,
@@ -781,7 +839,7 @@ class FuturesService:
                 low=min(bar.low * scale, price),
                 close=price,
             )
-            seen[symbol] = (spot * moved, when)
+            seen[symbol] = (share, when)
         if day is None:
             return stored, [], {}
         # An order whose stock has no price yet keeps waiting instead of being dropped.
@@ -858,7 +916,7 @@ class FuturesService:
         today = feed["days"].get(account.last_session.isoformat()) or {}
         ranks, rules = today.get("ranks", {}), self._exit_rules()
         current = feed["day"] == account.last_session.isoformat()
-        spots = {s: q["spot"] for s, q in today.get("quotes", {}).items()} if current else {}
+        spots = self._spots(feed) if current else {}
         positions: list[dict[str, Any]] = []
         for p in state.positions.values():
             share, as_of = seen.get(p.symbol, (spots.get(p.symbol), None))
@@ -1055,7 +1113,8 @@ class FuturesService:
         settled = bool(history["days"]) and history["days"][-1]["date"] == feed["day"]
         moves = self._live(db, feed) if settled else {}
         today = next((str(f["date"]) for f in today_fills), None)
-        return Followed(trades, after, {s: v for s, v in moves.items() if s in current}, today)
+        moved = {s: (m, when) for s, (m, when, _) in moves.items() if s in current}
+        return Followed(trades, after, moved, today)
 
     @staticmethod
     def _up_to_date(after: Mapping[str, Any], t: Trade, day: str) -> bool:
@@ -1166,7 +1225,7 @@ class FuturesService:
         out["as_of"] = account.last_session.isoformat()
         _, today_fills, seen = self._so_far(db, feed, state, account.last_session)
         view = self._followed(db, feed, history, today_fills)
-        spots = {s: q["spot"] for s, q in feed["days"][feed["day"]]["quotes"].items()}
+        spots = self._spots(feed)
         links = replacements(view.trades)
         taken_by = {old: new for new, old in links.items()}
         chosen = rivals(view.trades, links, view.gain_while)
