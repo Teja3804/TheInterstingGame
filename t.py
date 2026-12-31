@@ -6,14 +6,17 @@ def g(p,**q):
     time.sleep(.5)
     try: r=op.open(B+p+('?'+urllib.parse.urlencode(q) if q else ''),timeout=20); t=r.read().decode('utf8','ignore'); return r.status,t
     except Exception as e: return repr(e)[:120],''
-print('LOOK first',g('get-quotes/derivatives',symbol='SBIN')[0]); print('LOOK utc',datetime.datetime.now(datetime.UTC))
-for p,q in(('api/liveEquity-derivatives',dict(index='stock_fut')),('api/quote-derivative',dict(symbol='SBIN')),('api/NextApi/apiClient/GetQuoteApi',dict(functionName='getSymbolDerivativesData',symbol='SBIN')),('api/market-data-pre-open',dict(key='FO')),('api/equity-stockIndices',dict(index='SECURITIES IN F&O'))):
-    s,t=g(p,**q); print('LOOK',p,s,len(t),t[:700].replace('\n',' '))
-S='SBIN RELIANCE LODHA CGPOWER MUTHOOTFIN KOTAKBANK MPHASIS APOLLOHOSP TMPV ADANIPOWER ZYDUSLIFE RBLBANK NATIONALUM INDIGO BHEL UPL TATASTEEL YESBANK MAZDOCK LT DMART GODREJPROP TCS INFY HDFCBANK ICICIBANK ITC MARUTI AXISBANK SUNPHARMA HAL BEL TITAN WIPRO NTPC ONGC COALINDIA BPCL DLF VEDL HAVELLS VOLTAS DIXON TRENT POLICYBZR PAYTM'.split()
-for s in S:
-    a,t=g('api/NextApi/apiClient/GetQuoteApi',functionName='getSymbolDerivativesData',symbol=s)
-    try:
-        for x in json.loads(t)['data']:
-            if x.get('instrumentType')=='FUTSTK' : print('LOOKF',json.dumps({k:x.get(k) for k in('underlying','expiryDate','lastPrice','underlyingValue','openPrice','prevClose','closePrice','totalTradedVolume')})); break
-    except Exception as e: print('LOOKE',s,a,repr(e)[:80],t[:100])
-print('LOOK utc',datetime.datetime.now(datetime.UTC))
+print('LOOK first',g('get-quotes/derivatives',symbol='SBIN')[0])
+B2='https://teja3804.github.io/TheInterstingGame/data/'
+def site(n): return json.load(urllib.request.urlopen(f'{B2}{n}.json?x={time.time()}',timeout=60))
+p,w,e=site('paper'),site('world'),site('events')
+A={'PT':p,'WRT':w if 'positions' in w else w['account'],'PT+':e['pairs'][0]['account'],'WRT+':e['pairs'][1]['account']}
+for k,a in A.items(): print('LOOK',k,a['account']['total_pnl'],a['generated_at_utc'])
+seen={}
+for a in A.values():
+    for x in a['positions']: seen[x['symbol']]=x
+D=[]
+for s,x in seen.items():
+    _,t=g('api/NextApi/apiClient/GetQuoteApi',functionName='getSymbolDerivativesData',symbol=s[:-3])
+    r=next(q for q in json.loads(t)['data'] if q.get('instrumentType')=='FUTSTK'); est=x['close_price']*r['underlyingValue']/x['close_spot']; d=(est/r['lastPrice']-1)*100; D.append(abs(d)); print('LOOK',s,'page now',round(est,2),'NSE',r['lastPrice'],f'{d:+.2f}%')
+D.sort(); print('LOOK median %.2f worst %.2f n %d'%(D[len(D)//2],D[-1],len(D)))
