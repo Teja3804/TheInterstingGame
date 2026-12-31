@@ -787,8 +787,15 @@ class FuturesService:
         # An order whose stock has no price yet keeps waiting instead of being dropped.
         later = [o for o in state.pending if o.action == "open" and o.symbol not in quotes]
         state.pending = [o for o in state.pending if o not in later]
+        # The free feed can be minutes late with a stock's first price. That is not a session without
+        # a futures price: only the evening file counts those.
+        missed = {p.symbol: p.missing for p in state.positions.values()}
+        for p in state.positions.values():
+            p.missing = 0
         out = engine.StepResult()
         engine.trade_session(self.params, state, day, quotes, out)
+        for p in state.positions.values():
+            p.missing = missed.get(p.symbol, 0)
         state.pending += later
         return state, [asdict(f) | {"estimate": True} for f in out.fills], seen
 
