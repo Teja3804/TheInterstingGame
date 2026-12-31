@@ -760,6 +760,14 @@ class FuturesService:
             out[symbol] = q["spot"] * (1 + gap) / close
         return out
 
+    @staticmethod
+    def _shown(db: Session) -> dict[str, dict[str, LiveFuture]]:
+        """Stock -> contract -> its session as NSE's website last showed it (check the date)."""
+        out: dict[str, dict[str, LiveFuture]] = {}
+        for row in db.scalars(select(LiveFuture)):
+            out.setdefault(row.symbol, {})[row.contract] = row
+        return out
+
     def _live(self, db: Session, feed: Mapping[str, Any]) -> dict[str, tuple[float, str, float]]:
         """How far each future has moved since the last processed close (ratio, time, share price now).
         From the share's delayed quote and what the future costs against it: as NSE's website showed
@@ -768,9 +776,7 @@ class FuturesService:
             self._per_share(feed),
             self.expiry(dt.date.fromisoformat(feed["day"])).isoformat(),
         )
-        shown: dict[str, dict[str, LiveFuture]] = {}
-        for seen in db.scalars(select(LiveFuture)):
-            shown.setdefault(seen.symbol, {})[seen.contract] = seen
+        shown = self._shown(db)
         last = dt.date.fromisoformat(feed["day"])
         quotes = feed["days"][feed["day"]]["quotes"]
         tz = self._calendar().tz
@@ -810,14 +816,18 @@ class FuturesService:
         self, db: Session, feed: Mapping[str, Any], stored: engine.State, last: dt.date
     ) -> tuple[engine.State, list[dict[str, Any]], dict[str, tuple[float, str]]]:
         """The account with today's session as far as it has gone: orders filled at the open,
-        stops that were reached, the rest at the latest price. An estimate from share prices, for
-        the page only: nothing is saved, and the evening file decides the final figures.
+        stops that were reached, the rest at the latest price. From NSE's own open, high and low of
+        the future where its website showed them, otherwise estimated from the share. For the
+        page only: nothing is saved, and the evening file decides the final figures.
         Returns the state, today's fills, and each stock's latest share price with its time."""
         moves = self._live(db, feed) if feed["day"] == last.isoformat() else {}
         ranges = {r.symbol: r for r in db.scalars(select(SessionRange))}
         base = feed["days"][feed["day"]]
         tz = self._calendar().tz
         state = copy.deepcopy(stored)
+        shown, target = self._shown(db), self.expiry(last).isoformat()
+        using = {o.symbol: o.contract for o in state.pending}
+        using |= {p.symbol: p.contract for p in state.positions.values()}
         quotes: dict[str, Quote] = {}
         seen: dict[str, tuple[float, str]] = {}
         day: dt.date | None = None
@@ -832,12 +842,13 @@ class FuturesService:
                 continue
             day = date if day is None else max(day, date)
             scale = price / share
+            first, high, low = bar.open * scale, bar.high * scale, bar.low * scale
+            contract = _nearest(base["quotes"][symbol]["contracts"], using.get(symbol) or target)
+            real = shown.get(symbol, {}).get(contract or "")
+            if real is not None and real.date == date:
+                first, high, low = real.open, real.high, real.low
             quotes[symbol] = replace(
-                quote,
-                open=bar.open * scale,
-                high=max(bar.high * scale, price),
-                low=min(bar.low * scale, price),
-                close=price,
+                quote, open=first, high=max(high, price), low=min(low, price), close=price
             )
             seen[symbol] = (share, when)
         if day is None:

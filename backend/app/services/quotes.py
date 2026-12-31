@@ -17,6 +17,7 @@ from app.core import quotes as checks
 from app.models import FuturesAccount, LatestQuote, LiveFuture, PriceBar, SessionRange
 from app.providers.base import MarketDataProvider, ProviderError
 from app.providers.nse import NseError
+from app.providers.nse_live import FutureNow
 from app.services.calendars import MarketCalendar, as_utc, to_naive_utc, utc_now
 
 logger = logging.getLogger(__name__)
@@ -32,7 +33,7 @@ def quote_symbols(market: MarketConfig) -> list[str]:
 
 
 class FuturesSource(Protocol):
-    def futures(self, symbol: str) -> dict[str, tuple[float, float]]: ...
+    def futures(self, symbol: str) -> dict[str, FutureNow]: ...
 
 
 @dataclass
@@ -109,21 +110,20 @@ class QuoteService:
                 continue
             failures = 0
             near = {
-                contract: (price, share)
-                for contract, (price, share) in found.items()
-                if abs(price / share - 1) <= plan.live.max_gap_pct / 100
+                contract: seen
+                for contract, seen in found.items()
+                if abs(seen.price / seen.share - 1) <= plan.live.max_gap_pct / 100
             }
             if not near:
                 continue
             with self._session_factory() as db:
-                for contract, (price, share) in near.items():
+                for contract, seen in near.items():
                     db.merge(
                         LiveFuture(
                             symbol=symbol,
                             contract=contract,
                             date=today,
-                            price=price,
-                            share=share,
+                            **seen._asdict(),
                             fetched_at=to_naive_utc(now),
                         )
                     )

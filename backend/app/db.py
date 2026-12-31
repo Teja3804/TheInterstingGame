@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from pathlib import Path
 
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, inspect
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.config import REPO_ROOT, get_settings
@@ -53,9 +53,16 @@ def get_session_factory() -> sessionmaker[Session]:
 
 
 def init_db() -> None:
-    from app import models  # noqa: F401  (registers tables)
+    from app import models
 
-    Base.metadata.create_all(get_engine())
+    # This table holds one session's prices only, so an older layout is simply made again.
+    engine, name = get_engine(), models.LiveFuture.__tablename__
+    table = Base.metadata.tables[name]
+    if inspect(engine).has_table(name):
+        have = {c["name"] for c in inspect(engine).get_columns(name)}
+        if have != set(table.columns.keys()):
+            Base.metadata.drop_all(engine, tables=[table])
+    Base.metadata.create_all(engine)
 
 
 def get_db() -> Iterator[Session]:
