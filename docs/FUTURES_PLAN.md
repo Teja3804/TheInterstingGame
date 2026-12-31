@@ -203,6 +203,34 @@ then. BACKTEST, 180 months, 8 repeats, first account / WRT other:
   +0.19%. Even with the full evening files at 14:45, which is impossible, the first account made +1.69%.
 - Last evening's ranking traded a day later at the close: +0.64% / +0.79%.
 
+## Selling options for time decay (tested 31 Dec 2026: not built, waits for the owner)
+
+Asked for by the owner: an options account beside each of the four, living from time decay, with ₹20 lakh of margin. BACKTEST on NSE's own
+daily prices of every strike within 16% of the share, 2012 to 24 Dec 2026, costs by traded volume, NSE's margin formula, out at least 5 days
+before expiry. A sale is priced with that day's own implied volatility: with the evening's before, stray closing prices of "dear" options
+made the result look 0.4 points a month better than it was.
+
+- Options are too dear: shares moved 85% to 89% of what they implied. Before costs a sold straddle, strangle, put or call earns; costs take it.
+- Pure decay (straddles, strangles; ₹20 lakh, own ranking for options trained on earlier years): +0.4% to +1.0% of ₹20 lakh a month, not beyond
+  luck, random stocks +0.3% to +0.5%; falls of ₹12 to ₹15 lakh. Condors and spreads lose in all periods: four legs cost too much.
+- Calm stocks are the worst to sell, jumpy ones with unusually dear options the best; results inside the trade lose.
+- Nifty monthly straddles, strangles and condors: about zero, March 2020 −25% to −27% of the contract value. Selling dear and buying cheap: about zero.
+- **What works**: sell the at-the-money put on the top 6% and the at-the-money call on the bottom 6%, out when the rank fades, ₹20 lakh of
+  margin, ₹2 lakh monthly stop, 8 repeats:
+
+| | Average month | Since 2024 | Worst month | Worst fall |
+|---|---:|---:|---:|---:|
+| Paper trading ranking | +₹58,800 | +₹61,000 | −₹3.6 lakh | ₹8.1 lakh |
+| WRT other | +₹59,500 | +₹61,000 | −₹3.7 lakh | ₹9.3 lakh |
+| Paper trading + results & deals | +₹61,500 | +₹57,000 | −₹3.6 lakh | ₹8.6 lakh |
+| WRT other + results & deals | +₹58,200 | +₹59,000 | −₹3.7 lakh | ₹9.5 lakh |
+
+- Random stocks, same structure: −₹25,000 a month. t about 5, 14 of 15 years up. With costs 1.5 times: +₹43,000; entry 0.1% of the share price
+  worse: +₹37,000.
+- It is mostly the ranking, not decay: since 2024 a sale earns 0.27% before costs, 0.25% from the ranking and 0.02% from decay.
+- Futures on the same margin make ₹1.0 to ₹1.15 lakh a month. Correlation of the months with the futures account 0.68. Both together:
+  about ₹1.56 / ₹1.74 lakh a month, worst fall ₹16 / ₹18 lakh.
+
 ## Quick exits: are we leaving too fast? (checked 30 Dec 2026: nothing changed)
 
 The owner saw trades sold after a day or two without touching the stop. Checked on all four accounts and on past data (BACKTEST).
