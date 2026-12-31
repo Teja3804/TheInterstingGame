@@ -12,11 +12,11 @@ def site(n): return json.load(urllib.request.urlopen(f'{B2}{n}.json?x={time.time
 p,w,e=site('paper'),site('world'),site('events')
 A={'PT':p,'WRT':w if 'positions' in w else w['account'],'PT+':e['pairs'][0]['account'],'WRT+':e['pairs'][1]['account']}
 for k,a in A.items(): print('LOOK',k,a['account']['total_pnl'],a['generated_at_utc'])
-seen={}
+fills={}
 for a in A.values():
-    for x in a['positions']: seen[x['symbol']]=x
-D=[]
-for s,x in seen.items():
-    _,t=g('api/NextApi/apiClient/GetQuoteApi',functionName='getSymbolDerivativesData',symbol=s[:-3])
-    r=next(q for q in json.loads(t)['data'] if q.get('instrumentType')=='FUTSTK'); est=x['close_price']*r['underlyingValue']/x['close_spot']; d=(est/r['lastPrice']-1)*100; D.append(abs(d)); print('LOOK',s,'page now',round(est,2),'NSE',r['lastPrice'],f'{d:+.2f}%')
-D.sort(); print('LOOK median %.2f worst %.2f n %d'%(D[len(D)//2],D[-1],len(D)))
+    for f in a['fills']:
+        if f.get('estimate'): fills[f['symbol'],f['action'],f['reason'][:12]]=f
+for (s,act,why),f in fills.items():
+    _,t=g('api/NextApi/apiClient/GetQuoteApi',functionName='getSymbolDerivativesData',symbol=urllib.parse.unquote(s[:-3]))
+    try: r=next(q for q in json.loads(t)['data'] if q.get('instrumentType')=='FUTSTK'); print('LOOK',s,act,f['side'],why,'site',round(f['price'],2),'NSE first trade',r['openPrice'],'high',r['highPrice'],'low',r['lowPrice'],f"{(f['price']/r['openPrice']-1)*100:+.2f}%")
+    except Exception as x: print('LOOK',s,repr(x)[:80])
