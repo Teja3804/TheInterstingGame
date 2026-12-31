@@ -1,22 +1,18 @@
-"""Read-only: NSE's public live futures prices beside the share prices, once."""
-import http.cookiejar,json,time,urllib.request,urllib.parse,datetime
-jar=http.cookiejar.CookieJar(); op=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar)); op.addheaders=[("User-Agent","Mozilla/5.0"),("Accept","application/json,*/*")]
-B='https://www.nseindia.com/'
-def g(p,**q):
-    time.sleep(.5)
-    try: r=op.open(B+p+('?'+urllib.parse.urlencode(q) if q else ''),timeout=20); t=r.read().decode('utf8','ignore'); return r.status,t
-    except Exception as e: return repr(e)[:120],''
-print('LOOK first',g('get-quotes/derivatives',symbol='SBIN')[0])
-B2='https://teja3804.github.io/TheInterstingGame/data/'
-def site(n): return json.load(urllib.request.urlopen(f'{B2}{n}.json?x={time.time()}',timeout=60))
-p,w,e=site('paper'),site('world'),site('events')
-A={'PT':p,'WRT':w if 'positions' in w else w['account'],'PT+':e['pairs'][0]['account'],'WRT+':e['pairs'][1]['account']}
-for k,a in A.items(): print('LOOK',k,a['account']['total_pnl'],a['generated_at_utc'])
-fills={}
-for a in A.values():
-    for f in a['fills']:
-        if f.get('estimate'): fills[f['symbol'],f['action'],f['reason'][:12]]=f
-for (s,act,why),f in fills.items():
-    _,t=g('api/NextApi/apiClient/GetQuoteApi',functionName='getSymbolDerivativesData',symbol=urllib.parse.unquote(s[:-3]))
-    try: r=next(q for q in json.loads(t)['data'] if q.get('instrumentType')=='FUTSTK'); print('LOOK',s,act,f['side'],why,'site',round(f['price'],2),'NSE first trade',r['openPrice'],'high',r['highPrice'],'low',r['lowPrice'],f"{(f['price']/r['openPrice']-1)*100:+.2f}%")
-    except Exception as x: print('LOOK',s,repr(x)[:80])
+import json,urllib.request,http.cookiejar
+s=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())); s.addheaders=[("User-Agent","Mozilla/5.0"),("Accept","application/json,*/*")]
+s.open("https://www.nseindia.com/get-quotes/derivatives?symbol=SBIN",timeout=20).read()
+def get(q):
+    try: return s.open("https://www.nseindia.com/api/NextApi/apiClient/GetQuoteApi?"+q,timeout=20).read().decode('utf-8-sig')
+    except Exception as e: return repr(e)
+for sym in ('SBIN','BHEL'):
+    t=get("functionName=getSymbolDerivativesData&symbol="+sym); print("LOOK",sym,len(t))
+    try:
+        d=json.loads(t)["data"]; print("LOOK",len(d),{r.get("instrumentType") for r in d}); o=[r for r in d if r.get("instrumentType")!="FUTSTK"]; print("LOOK",json.dumps(o[0]) if o else "no options"); o.sort(key=lambda r:-(r.get("totalTradedVolume") or 0)); print("LOOK",json.dumps(o[:2])); print("LOOK",sorted({r["expiryDate"] for r in o}))
+    except Exception as e: print("LOOK",repr(e),t[:300])
+for q in ("functionName=getOptionChainData&symbol=SBIN&params=expiryDate=27-Jan-2027","functionName=getOptionChainDropdown&symbol=SBIN"):
+    print("LOOK",q,get(q)[:900])
+o=[r["identifier"] for r in o[:1]]
+print("LOOK",get("functionName=getDerivativesMarketDepth&identifier="+(o[0] if o else ""))[:900])
+for u in ("https://www.nseindia.com/api/option-chain-v3?type=Equity&symbol=SBIN&expiry=27-Jan-2027","https://www.nseindia.com/api/option-chain-contract-info?symbol=SBIN"):
+    try: print("LOOK",u[28:60],s.open(u,timeout=20).read()[:1500])
+    except Exception as e: print("LOOK",u[28:60],repr(e))
