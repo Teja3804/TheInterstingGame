@@ -12,6 +12,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from typing import NamedTuple
 
 from app.providers.nse import NseError
 
@@ -20,18 +21,27 @@ FIRST_PAGE = "get-quotes/derivatives?symbol=SBIN"  # gives the cookies
 QUOTES = "api/NextApi/apiClient/GetQuoteApi"
 
 
-def parse_futures(text: str) -> dict[str, tuple[float, float]]:
-    """Contract (its last day, ISO) -> the future's last price and the share's price beside it."""
+class FutureNow(NamedTuple):
+    price: float
+    share: float  # the share's price at the same moment
+    open: float  # the first trade of the session
+    high: float
+    low: float
+
+
+def parse_futures(text: str) -> dict[str, FutureNow]:
+    """Contract (its last day, ISO) -> its session so far. Contracts nobody traded are left out."""
     try:
         rows = json.loads(text)["data"]
-        out: dict[str, tuple[float, float]] = {}
+        out: dict[str, FutureNow] = {}
         for row in rows:
             if row.get("instrumentType") != "FUTSTK":
                 continue
-            price, share = float(row["lastPrice"] or 0), float(row["underlyingValue"] or 0)
-            if price > 0 and share > 0 and float(row.get("totalTradedVolume") or 0) > 0:
+            names = ("lastPrice", "underlyingValue", "openPrice", "highPrice", "lowPrice")
+            now = FutureNow(*(float(row[name] or 0) for name in names))
+            if min(now) > 0 and float(row.get("totalTradedVolume") or 0) > 0:
                 last = dt.datetime.strptime(row["expiryDate"], "%d-%b-%Y").date()
-                out[last.isoformat()] = (price, share)
+                out[last.isoformat()] = now
         return out
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         raise NseError("live futures: unreadable answer") from exc
@@ -42,7 +52,7 @@ class NseLive:
         self._pause, self._timeout = pause, timeout
         self._session: urllib.request.OpenerDirector | None = None
 
-    def futures(self, symbol: str) -> dict[str, tuple[float, float]]:
+    def futures(self, symbol: str) -> dict[str, FutureNow]:
         query = {
             "functionName": "getSymbolDerivativesData",
             "symbol": symbol.removesuffix(".NS"),

@@ -245,7 +245,7 @@ class SessionRange(Base):
 
 
 class LiveFuture(Base):
-    """A futures price NSE showed during a session, with the share price beside it. For the
+    """A future's session so far as NSE showed it, with the share price beside it. For the
     page's estimate of the running session only; the evening file decides every trade."""
 
     __tablename__ = "live_futures"
@@ -255,6 +255,9 @@ class LiveFuture(Base):
     date: Mapped[dt.date] = mapped_column(Date)
     price: Mapped[float] = mapped_column(Float)
     share: Mapped[float] = mapped_column(Float)
+    open: Mapped[float] = mapped_column(Float)  # first trade, highest and lowest of the session
+    high: Mapped[float] = mapped_column(Float)
+    low: Mapped[float] = mapped_column(Float)
     fetched_at: Mapped[dt.datetime] = mapped_column(DateTime)
 
 

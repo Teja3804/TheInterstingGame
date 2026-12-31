@@ -5,6 +5,17 @@ every liquid stock future, on real NSE futures prices. PRs #5 to #45 merged befo
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
 
+## 2026-12-31: entry prices checked, today's now come from NSE
+
+Asked for by the owner. All 105 recorded fills of the four accounts were compared with NSE's file of their day: each is that day's first
+futures trade plus the estimated cost, a stop inside the day's range, or the 21 Dec close (owner's request). Nothing to correct; the marks
+of all open trades equal NSE's closes. The first futures trade was also fair: over 50 fills it was +0.03% in our favour against the share's
+opening price and the usual gap (standard error 0.09%).
+
+- Fills of 22 to 24 Dec used a flat 0.05% cost, the rule then; today's cost per contract would take ₹6,400 more. Left as recorded.
+- Until the evening file, today's fills were guessed from the share's opening price (up to 0.8% off). They now use the future's own first
+  trade, high and low from NSE's website, the numbers the evening file will hold.
+
 ## 2026-12-31: futures prices during the session were off by about 0.6%
 
 Reported by the owner. The page moved each future's last close by the share's move since its last close. Since 3 Aug 2026 a share's
