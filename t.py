@@ -1,4 +1,4 @@
-N="".split()
+N="APLAPOLLO APOLLOHOSP AUBANK AUROPHARMA BANDHANBNK BDL BHARATFORG CGPOWER CHOLAFIN DELHIVERY DIVISLAB DMART GAIL GODREJPROP GVT&D HINDPETRO ICICIBANK INDIGO INDUSTOWER IOC JIOFIN KOTAKBANK LICI LODHA LT MAXHEALTH MAZDOCK MOTHERSON NATIONALUM PFC POWERINDIA SUNPHARMA TMPV WAAREEENER YESBANK".split()
 import json,urllib.request,urllib.parse,http.cookiejar,time
 s=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar())); s.addheaders=[("User-Agent","Mozilla/5.0"),("Accept","application/json,*/*")]
 s.open("https://www.nseindia.com/get-quotes/derivatives?symbol=SBIN",timeout=20).read()
