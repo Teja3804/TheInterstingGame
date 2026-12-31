@@ -5,6 +5,20 @@ every liquid stock future, on real NSE futures prices. PRs #5 to #45 merged befo
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
 
+## 2026-12-31: futures prices during the session were off by about 0.6%
+
+Reported by the owner. The page moved each future's last close by the share's move since its last close. Since 3 Aug 2026 a share's
+close comes from an auction (15:15 to 15:35) while futures trade until 15:40, so the two closes can stand apart: on 30 Dec 60% of stocks
+were more than 0.5% from the usual gap. Measured on 46 stocks at 10:15 on 31 Dec against NSE's own prices: median error 0.63%, worst
+2.8%; the profit shown was up to ₹52,000 too high (Results & deals accounts).
+
+- Now: NSE's own futures price for every stock held or ordered, read at each site update from its public website
+  (`providers/nse_live.py`, table `live_futures`), moved with the share in between.
+- Without it (NSE does not answer, or before the first update of the day): share price plus the stock's usual gap over 10 sessions
+  (`core/futures_gap.py`); median error 0.17%, worst 0.84%.
+- Page only. Trades, stops and results are decided by NSE's evening file with real futures prices, as before.
+- Between two site updates the browser still follows the share, so a small difference remains.
+
 ## 2026-12-31: false "had no futures price" alerts after the open
 
 At 9:16 four held stocks had no first price of the day from the free feed yet, and the page's estimate for the running session

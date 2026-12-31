@@ -36,6 +36,10 @@ def main() -> int:
         for symbol, warnings in run.warnings.items():
             print(f"quote {symbol:<14} warning  {'; '.join(warnings)}")
         print(f"quotes: {run.fetched} ok, {run.failed} failed")
+        print(
+            f"live futures prices from NSE: {run.futures} stocks"
+            + (f" (last problem: {run.futures_error})" if run.futures_error else "")
+        )
         failed_quotes = list(run.errors)
     return 1 if failed_history or failed_quotes else 0
 

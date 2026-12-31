@@ -244,6 +244,20 @@ class SessionRange(Base):
     low: Mapped[float] = mapped_column(Float)
 
 
+class LiveFuture(Base):
+    """A futures price NSE showed during a session, with the share price beside it. For the
+    page's estimate of the running session only; the evening file decides every trade."""
+
+    __tablename__ = "live_futures"
+
+    symbol: Mapped[str] = mapped_column(String(32), primary_key=True)
+    contract: Mapped[str] = mapped_column(String(10), primary_key=True)
+    date: Mapped[dt.date] = mapped_column(Date)
+    price: Mapped[float] = mapped_column(Float)
+    share: Mapped[float] = mapped_column(Float)
+    fetched_at: Mapped[dt.datetime] = mapped_column(DateTime)
+
+
 class FuturesFeed(Base):
     """A copy of the latest nightly ranking, so the database file alone is enough to rebuild the
     account's page (the daily risk alerts task restores only the database)."""
