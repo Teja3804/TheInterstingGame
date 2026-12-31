@@ -5,6 +5,11 @@ every liquid stock future, on real NSE futures prices. PRs #5 to #45 merged befo
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
 
+## 2026-12-31: option selling tested, nothing built yet
+
+Pure time decay does not pay after costs; options sold on the ranked stocks do, at about half of what futures make. Results:
+`docs/FUTURES_PLAN.md`, "Selling options for time decay".
+
 ## 2026-12-31: entry prices checked, today's now come from NSE
 
 Asked for by the owner. All 105 recorded fills of the four accounts were compared with NSE's file of their day: each is that day's first
