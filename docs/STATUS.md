@@ -1,9 +1,15 @@
 # Status
 
-Last updated: 2026-12-30. Futures plan (PAPER) run by a nightly ranking of
+Last updated: 2026-12-31. Futures plan (PAPER) run by a nightly ranking of
 every liquid stock future, on real NSE futures prices. PRs #5 to #45 merged before it.
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2026-12-31: false "had no futures price" alerts after the open
+
+At 9:16 four held stocks had no first price of the day from the free feed yet, and the page's estimate for the running session
+counted that as a session without a futures price: 8 HIGH alerts. Only the evening file counts those now. The stored accounts,
+orders and trades were never affected. Test added.
 
 ## 2026-12-30: quick exits checked on all four accounts, nothing changed
 

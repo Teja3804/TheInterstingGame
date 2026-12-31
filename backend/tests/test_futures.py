@@ -541,6 +541,39 @@ def test_the_page_shows_todays_fills_before_the_evening_file(
         assert row.state_json == saved  # an estimate for the page: nothing is stored
 
 
+def test_a_late_first_price_is_not_a_missing_futures_price(
+    panels: Panels, account: tuple[FuturesService, Path, Any]
+) -> None:
+    service, path, db_engine = account
+    now = dt.datetime(2026, 12, 22, 5, tzinfo=dt.UTC)
+    with Session(db_engine) as db:
+        for back in (-2, -1):
+            nse_model.write_feed(path, make_feed(panels, 9, back))
+            service.update(db, now)
+        row, feed = service._account(db), service.feed()
+        assert row is not None and feed is not None
+        state = fut.State.from_json(json.loads(row.state_json))
+        late, *others = state.positions
+        today = dt.datetime.combine(row.last_session, dt.time(5)) + dt.timedelta(days=4)
+        for symbol in others:
+            spot = feed["days"][feed["day"]]["quotes"][symbol]["spot"]
+            db.add(
+                LatestQuote(symbol=symbol, market="IN", source="t", price=spot, market_time=today)
+            )
+            db.add(SessionRange(symbol=symbol, date=today.date(), open=spot, high=spot, low=spot))
+        for stored in (0, 2):  # really missing in the evening file: said as it is, not one more
+            state.positions[late].missing = stored
+            row.state_json = json.dumps(state.to_json())
+            db.commit()
+            body = service.payload(db, now)
+            assert body["session_seen"]
+            assert {p["symbol"]: p["no_price"] for p in body["positions"]}[late] == stored
+            keys = {a["key"] for a in service.alerts(body)}
+            assert {k for k in keys if k.startswith("fut_price")} == (
+                {f"fut_price_{late}"} if stored else set()
+            )
+
+
 def test_flat_charges_are_paid_on_entry_only() -> None:
     c = Costs(0.03, 20, 0.05, 0.00183, 0.0001, 0.002, 18, 5, 0, 350, 200)
     assert [c.entry(1e6, n, selling=False) for n in (1, 2, 5)] == [350, 550, 1150]
