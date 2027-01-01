@@ -63,8 +63,8 @@ const open: OptionAccount = {
   orders: [],
   fills: [],
   months: [{ month: "2027-01", pnl: 10000 }],
-  shocks: [{ move_pct: -5, pnl: -30000 }],
-  if_all_wrong_5: -30000,
+  shocks: [{ move_pct: -5, pnl: -30000, margin: 150000 }],
+  all_wrong: { pnl: -30000, margin: 2100000, value: 1980000 },
   gap: null,
 };
 
@@ -78,6 +78,7 @@ describe("options page", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Paper trading" }));
     expect(screen.getByText("Put sold ↑")).toBeInTheDocument();
     expect(screen.getByText("below ₹1,050.50")).toBeInTheDocument();
+    expect(screen.getByText(/some trades would have to close/)).toBeInTheDocument();
     expect(screen.getAllByText("PAPER").length).toBeGreaterThan(3);
     fireEvent.click(screen.getByRole("tab", { name: "WRT other" }));
     expect(screen.getByText(/Not open yet/)).toBeInTheDocument();

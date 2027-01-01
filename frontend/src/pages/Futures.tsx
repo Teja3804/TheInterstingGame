@@ -579,6 +579,13 @@ function TestTable({ data }: { data: FuturesResponse }) {
           We repeat the test {test.shaken.runs} times with slightly changed scores, because one run can be
           lucky. The rows below the first two are for one run. The recent years are the better guide.
         </p>
+        {test.redrawn && (
+          <p>
+            If the years since {test.from.slice(0, 4)} came in another mix, the average month would be between{" "}
+            {signed(test.redrawn[0], 1)} and {signed(test.redrawn[1], 1)} (19 times out of 20). Expect less in
+            real life: the rules were picked after seeing these same years.
+          </p>
+        )}
         {test.fresh && test.fresh.lowest_pct !== undefined && (
           <p>
             We also opened a new account at the start of each month since {test.from.slice(0, 4)},{" "}

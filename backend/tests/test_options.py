@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import math
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -31,7 +32,7 @@ from .helpers import FakeProvider
 JAN = dt.date(2027, 1, 25)
 FEB = dt.date(2027, 2, 23)
 FEES = om.OptionFees(0.15, 0.03553, 0.003, 18, 20)
-RULES = core.Rules(2e6, 2e6, 7e5, 1.8, 0.94, 0.65, 2e5, 11, 5, 50, FEES)
+RULES = core.Rules(2e6, 2e6, 1.0, 7e5, 1.8, 0.94, 0.65, 2e5, 11, 5, 50, FEES)
 D1, D2, D3 = dt.date(2026, 12, 28), dt.date(2026, 12, 29), dt.date(2026, 12, 30)
 
 
@@ -151,12 +152,14 @@ def test_a_put_loses_when_the_stock_falls_and_the_month_stops() -> None:
     core.trade_session(RULES, state, D2, Day(D2, dict.fromkeys(names, 1000.0)))
     held = len(state.positions)
     assert held == 8 and core.point(state, D2).margin <= 2e6
-    guess = core.profit_if_moved(state.positions, D2, -0.08)
-    assert core.profit_if_moved(state.positions, D2, 0.08, against=True) == pytest.approx(guess)
+    guess, need = core.if_moved(state.positions, D2, -0.08)
+    assert core.if_moved(state.positions, D2, 0.08, against=True) == pytest.approx((guess, need))
+    assert need > core.point(state, D2).margin  # a fall makes the margin grow as well
     before = state.cash
     crash = Day(D3, dict.fromkeys(names, 920.0))
     core.trade_session(RULES, state, D3, crash)
-    assert state.cash - before == pytest.approx(guess, rel=0.05)
+    lost = state.cash - before
+    assert guess < lost < 0.8 * guess  # the guess lets volatility jump, these prices do not
     assert state.halted_month == "2026-12"
     core.decide(RULES, state, D3, crash, dict.fromkeys(names, 0.99), MARGINS, never)
     assert {o.reason for o in state.pending} == {core.MONTH_STOP} and len(state.pending) == held
@@ -181,6 +184,73 @@ def test_margin_is_never_passed_and_expiry_is_avoided() -> None:
     core.trade_session(RULES, state, D2, Day(D2, {"A": 1000.0}))
     core.decide(RULES, state, D2, day, {"A": 0.99}, MARGINS, lambda e: True)
     assert [o.reason for o in state.pending] == [core.EXPIRING]
+
+
+def test_orders_are_checked_against_what_is_left_at_the_open() -> None:
+    """The outside review's case: a loss on a buy-back leaves less than the evening counted on."""
+    state = core.State(cash=2e6)
+    ranks = {s: 0.95 + i / 1000 for i, s in enumerate(MARGINS)}
+    core.decide(RULES, state, D1, Day(D1, dict.fromkeys(MARGINS, 1000.0)), ranks, MARGINS, never)
+    wanted = len(state.pending)
+    state.cash = 1.6e6  # lost since the evening
+    core.trade_session(RULES, state, D2, Day(D2, dict.fromkeys(MARGINS, 1000.0)))
+    assert 0 < len(state.positions) < wanted
+    assert core.point(state, D2).margin <= state.cash
+
+
+def test_margin_is_worked_out_again_and_the_weakest_trade_pays_for_a_shortage() -> None:
+    state = core.State(cash=2e6)
+    names = "ABCDEFGHIJ"
+    ranks = {s: 0.95 + i / 1000 for i, s in enumerate(names)}
+    flat = dict.fromkeys(names, 1000.0)
+    core.decide(RULES, state, D1, Day(D1, flat), ranks, MARGINS, never)
+    core.trade_session(RULES, state, D2, Day(D2, flat))
+    before = core.point(state, D2).margin
+    dearer = {s: 30.0 for s in MARGINS}  # NSE asks for more overnight
+    core.decide(RULES, state, D2, Day(D2, flat), ranks, dearer, never)
+    assert core.point(state, D2).margin > 1.3 * before
+    called = [o for o in state.pending if o.action == "close"]
+    assert called and {o.reason for o in called} == {core.MARGIN_CALL}
+    assert [o.symbol for o in called] == sorted(state.positions)[: len(called)]  # ranked weakest
+    assert not [o for o in state.pending if o.action == "open"]
+    left = sum(p.margin for s, p in state.positions.items() if s not in {o.symbol for o in called})
+    assert left <= state.cash
+
+
+def test_room_is_kept_free() -> None:
+    state = core.State(cash=2e6)
+    ranks = {s: 0.95 + i / 1000 for i, s in enumerate(MARGINS)}
+    careful = replace(RULES, fill_to=0.6)
+    core.decide(careful, state, D1, Day(D1, dict.fromkeys(MARGINS, 1000.0)), ranks, MARGINS, never)
+    assert sum(o.margin * o.shares for o in state.pending) <= 1.2e6
+
+
+def test_nobody_sells_so_nothing_is_bought_back() -> None:
+    state = core.State(cash=2e6)
+    calm = {"A": 1000.0}
+    core.decide(RULES, state, D1, Day(D1, calm), {"A": 0.99}, MARGINS, never)
+    core.trade_session(RULES, state, D2, Day(D2, calm))
+    core.decide(RULES, state, D2, Day(D2, calm), {"A": 0.5}, MARGINS, never)
+    quiet = Day(D3, calm)
+    quiet.idle = {"A"}
+    assert core.trade_session(RULES, state, D3, quiet) == []
+    assert "A" in state.positions and [o.reason for o in state.pending] == [core.FADED]
+    # Nobody ever trades it: the exchange settles it on the last day at what it is worth.
+    last = Day(JAN, {"A": 940.0})
+    last.idle = {"A"}
+    done = core.trade_session(RULES, state, JAN, last)
+    assert [(f.reason, f.price, f.gap_cost) for f in done] == [(core.SETTLED, 60.0, 0.0)]
+    assert state.positions == {}
+
+
+def test_a_waiting_order_follows_a_split() -> None:
+    state = core.State(cash=2e6)
+    core.decide(RULES, state, D1, Day(D1, {"A": 1000.0}), {"A": 0.99}, MARGINS, never)
+    order = state.pending[0]
+    need = order.margin * order.shares
+    core.split_order(order, 0.1)
+    assert (order.strike, order.shares) == (100.0, 7000.0)
+    assert order.margin * order.shares == pytest.approx(need)
 
 
 def test_an_option_nobody_traded_is_valued_and_a_split_changes_nothing() -> None:

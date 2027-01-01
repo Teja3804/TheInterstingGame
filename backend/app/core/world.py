@@ -41,47 +41,83 @@ class Market:
     rate: bool = False  # a yield in percent: its change counts in points
 
 
-def _clean(prices: pd.Series) -> pd.Series:
-    """Without one-day spikes that come straight back (bad prints of the free source)."""
-    known = prices[prices > 0].dropna()
+def _known(prices: pd.Series) -> pd.Series:
+    out: pd.Series = prices[prices > 0].dropna()
+    return out
+
+
+def _spikes(known: pd.Series) -> Array:
+    """One-day spikes that came straight back (bad prints of the free source). A spike can only be
+    told from a real move by the price after it: nobody knows on the day itself."""
     step = np.log(known).diff()
     usual = step.rolling(250, min_periods=50).std().shift(1)
     back = step.shift(-1)
     wrong = (step.abs() > 6 * usual) & (back * step < 0) & ((step + back).abs() < 0.25 * step.abs())
-    out: pd.Series = known[~wrong]
-    return out
+    flags: Array = wrong.to_numpy(bool)
+    return flags
 
 
-def _before(prices: pd.Series, moments: pd.DatetimeIndex) -> Array:
-    """The last price of a day before each moment."""
+def _before(prices: pd.Series, moments: pd.DatetimeIndex) -> tuple[Array, Array]:
+    """The last price of a day before each moment, and its place in `prices`."""
     at = prices.index.searchsorted(moments, side="left") - 1
     safe = np.maximum(at, 0)
     age = (moments - pd.DatetimeIndex(prices.index)[safe]).days.to_numpy()
     values: Array = prices.to_numpy(float)[safe]
-    return np.where((at >= 0) & (age <= MAX_AGE), values, np.nan)
+    return np.where((at >= 0) & (age <= MAX_AGE), values, np.nan), at
 
 
 @dataclass
 class Levels:
-    """Prices of every market as known at the close of each session and before the next open."""
+    """Prices of every market as known at the close of each session and before the next open.
+
+    `evening` and `morning` hold the last price of that moment, spike or not. `*_fixed` hold the price
+    before it where it was a spike, and `*_at` say which price it was: a later reading may use the
+    fixed one, but only once a newer price has shown the spike."""
 
     markets: list[Market]
     evening: pd.DataFrame
     morning: pd.DataFrame
+    evening_fixed: pd.DataFrame
+    morning_fixed: pd.DataFrame
+    evening_at: pd.DataFrame
+    morning_at: pd.DataFrame
 
-    def change(self, later: pd.DataFrame, earlier: pd.DataFrame) -> pd.DataFrame:
+    def _change(
+        self,
+        later: tuple[pd.DataFrame, pd.DataFrame],
+        earlier: tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame],
+    ) -> pd.DataFrame:
         out = {}
         for m in self.markets:
-            a, b = later[m.key], earlier[m.key]
-            out[m.key] = (a - b) / 100 if m.rate else np.log(a / b)
+            k = m.key
+            shown = later[1][k] > earlier[2][k]
+            a, b = later[0][k], earlier[1][k].where(shown, earlier[0][k])
+            out[k] = (a - b) / 100 if m.rate else np.log(a / b)
         return pd.DataFrame(out, self.evening.index)
 
     def night(self) -> pd.DataFrame:
         """From India's close to the next open."""
-        return self.change(self.morning, self.evening).clip(-BIGGEST, BIGGEST)
+        before = (self.evening, self.evening_fixed, self.evening_at)
+        return self._change((self.morning, self.morning_at), before).clip(-BIGGEST, BIGGEST)
+
+    def day(self) -> pd.DataFrame:
+        """From India's close to its next close."""
+        before = (self.evening, self.evening_fixed, self.evening_at)
+        moved = self._change(
+            (self.evening, self.evening_at),
+            (before[0].shift(1), before[1].shift(1), before[2].shift(1)),
+        )
+        return moved.clip(-BIGGEST, BIGGEST)
 
     def over(self, sessions: int) -> pd.DataFrame:
-        return self.change(self.morning, self.morning.shift(sessions))
+        return self._change(
+            (self.morning, self.morning_at),
+            (
+                self.morning.shift(sessions),
+                self.morning_fixed.shift(sessions),
+                self.morning_at.shift(sessions),
+            ),
+        )
 
 
 def levels(
@@ -93,14 +129,17 @@ def levels(
     """`prices` per symbol by local date; `next_open` is the session after the last of `days`."""
     following = pd.DatetimeIndex([*days[1:], next_open])
     used = [m for m in markets if m.symbol in prices and len(prices[m.symbol].dropna()) > 250]
-    evening, morning = {}, {}
+    made: list[dict[str, Array]] = [{} for _ in range(6)]
     for m in used:
-        series = _clean(prices[m.symbol])
-        morning[m.key] = _before(series, following)
+        series = _known(prices[m.symbol])
+        fixed = series.mask(_spikes(series)).ffill()
         # Asia has closed when India does, so its own day counts. When India rests and Asia does
         # not, that move belongs to the night.
-        evening[m.key] = _before(series, days + pd.Timedelta(days=1) if m.same_day else days)
-    return Levels(used, pd.DataFrame(evening, days), pd.DataFrame(morning, days))
+        evening = days + pd.Timedelta(days=1) if m.same_day else days
+        for n, moments in enumerate((evening, following)):
+            made[n][m.key], made[4 + n][m.key] = _before(series, moments)
+            made[2 + n][m.key], _ = _before(fixed, moments)
+    return Levels(used, *(pd.DataFrame(x, days) for x in made))
 
 
 # -- 1. links -------------------------------------------------------------------------------------
@@ -420,7 +459,7 @@ def evidence(
         return {"name": name, "cells": cells}
 
     night = world.night()
-    evening = world.change(world.evening, world.evening.shift(1)).clip(-BIGGEST, BIGGEST)
+    evening = world.day()
     order = np.random.default_rng(1).permutation(len(found.symbols))
     wrong = Links(found.symbols, found.own, found.beta[:, order])
     groups: dict[str, list[int]] = {}

@@ -8,7 +8,7 @@ import datetime as dt
 import hashlib
 import json
 from collections.abc import Mapping
-from dataclasses import asdict, replace
+from dataclasses import asdict
 from typing import Any
 
 from sqlalchemy import select
@@ -43,6 +43,7 @@ class OptionsService:
         self.rules = core.Rules(
             capital=c.capital,
             margin_cap=c.margin_cap,
+            fill_to=c.fill_to,
             trade_value=c.trade_value,
             largest=c.largest,
             enter_rank=c.enter_rank,
@@ -97,10 +98,13 @@ class OptionsService:
             place = max(1, round(100 * (1 - rank if top else rank)))
             return f"ranked in the {'top' if top else 'bottom'} {place}%"
 
-        # No more margin than the account is still worth.
-        rules = replace(self.rules, margin_cap=min(self.rules.margin_cap, max(state.cash, 0.0)))
-        ranks = feed["days"][day.isoformat()]["ranks"]
-        core.decide(rules, state, day, prices, ranks, self._margins, ends, why)
+        today = feed["days"][day.isoformat()]
+        # The higher of the rate on file and NSE's of the evening, as for the futures accounts.
+        rates = {
+            s: max(rate, (today["quotes"].get(s) or {}).get("margin_pct") or 0.0)
+            for s, rate in self._margins.items()
+        }
+        core.decide(self.rules, state, day, prices, today["ranks"], rates, ends, why)
 
     def _fingerprint(self, feed: Mapping[str, Any], day: dt.date) -> str:
         """Changes when this evening's ranks or our rules do: then the orders are decided again."""
@@ -148,6 +152,10 @@ class OptionsService:
                     factor = quote.get("factor") or 1.0
                     if factor != 1.0:
                         core.split(p, factor)
+                for o in state.pending:
+                    factor = (feed["days"][text]["quotes"].get(o.symbol) or {}).get("factor") or 1.0
+                    if factor != 1.0:
+                        core.split_order(o, factor)
                 stopped = state.halted_month
                 history["fills"] += [
                     asdict(f) for f in core.trade_session(self.rules, state, day, prices)
@@ -235,7 +243,10 @@ class OptionsService:
             f"call when it leaves the worst {keep}%, both while at least {r.leave_days} days are "
             "left.",
             f"At most {r.margin_cap:,.0f} INR of margin, never more than the account is worth. "
-            f"Trades of about {r.trade_value:,.0f} INR of shares each.",
+            f"New trades stop at {100 * r.fill_to:.0f}% of that. Each trade: about "
+            f"{r.trade_value:,.0f} INR of shares.",
+            "The margin is worked out again every evening. If the account cannot carry it, the "
+            "trades ranked weakest are bought back.",
             f"Down {r.month_loss_limit:,.0f} INR in a month: everything closes until next month. "
             "It acts at the next open, so a gap can cost more.",
         ]
@@ -318,13 +329,12 @@ class OptionsService:
             "shocks": [
                 {
                     "move_pct": round(100 * m),
-                    "pnl": round(core.profit_if_moved(state.positions, today, m)),
+                    "pnl": round((moved := core.if_moved(state.positions, today, m))[0]),
+                    "margin": round(moved[1]),
                 }
                 for m in MOVES
             ],
-            "if_all_wrong_5": round(
-                core.profit_if_moved(state.positions, today, 0.05, against=True)
-            ),
+            "all_wrong": self._all_wrong(state, today),
             "gap": None
             if not gaps
             else {
@@ -333,6 +343,12 @@ class OptionsService:
                 "charged_pct": round(sum(g["charged_pct"] for g in gaps) / len(gaps), 3),
             },
         }
+
+    @staticmethod
+    def _all_wrong(state: core.State, today: dt.date) -> dict[str, int]:
+        """Every stock moves 5% against us at once: loss, margin then needed, what is left."""
+        profit, need = core.if_moved(state.positions, today, 0.05, against=True)
+        return {"pnl": round(profit), "margin": round(need), "value": round(state.cash + profit)}
 
     def _months(self, points: list[tuple[str, float]]) -> list[dict[str, Any]]:
         out: dict[str, float] = {}

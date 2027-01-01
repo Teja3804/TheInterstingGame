@@ -138,7 +138,7 @@ def load_bench(cfg: FuturesConfig, state: Path) -> Bench:
     scores = pd.read_parquet(state / f"scores_{ranker.VERSION}.parquet")
     scores.index = pd.DatetimeIndex(pd.to_datetime(scores.index))
     scores = scores.reindex(columns=data.close.columns)
-    contracts = nse_model.load_contracts(data, nse_model.futures_table(state))
+    contracts = nse_model.load_contracts(data, nse_model.futures_table(state), state)
     spread, rng, runs = scores.std(axis=1), np.random.default_rng(1), []
     for i in range(cfg.exits.lab.shaken_runs):
         noise = pd.DataFrame(rng.normal(0, 0.15, scores.shape), scores.index, scores.columns)

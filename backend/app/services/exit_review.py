@@ -249,16 +249,20 @@ def verdict(
     ahead: Mapping[str, float] | None = None,
 ) -> dict[str, Any]:
     """Do the account's own exits come at the right time? (PAPER) `ahead` says, per closed trade,
-    how much more its replacement made than keeping it would have, over the same days."""
+    how much more its replacement made than keeping it would have, over the same days. It can excuse
+    early exits only when it covers most of them and is beyond luck itself."""
     done = [t for t in view.trades if t.closed and t.exit]
     scored = [(t, m) for t in done if (m := view.move_after(t, wait)) is not None]
     marks = [review.judge(m, wait, wait, view.band(t, wait, band, share)) for t, m in scored]
     values = [m for _, m in scored]
     mean, t_stat = review.mean_and_t(values, [iso_week(str(t.closed)) for t, _ in scored])
     kept = [t.sign * (float(view.path(t)[wait][2]) - (t.exit or 0.0)) * t.shares for t, _ in scored]
-    swapped = [ahead[t.key] for t, _ in scored if ahead and t.key in ahead]
+    known = [t for t, _ in scored if ahead and t.key in ahead]
+    swapped = [ahead[t.key] for t in known] if ahead else []
+    gain, gain_t = review.mean_and_t(swapped, [iso_week(str(t.closed)) for t in known])
+    covered = len(swapped) >= max(0.7 * len(scored), enough)
     state = review.timing(mean, t_stat, len(scored), enough)
-    if state == "too early" and swapped and sum(swapped) > 0:
+    if state == "too early" and covered and (gain or 0) > 0 and (gain_t or 0) >= 2:
         state = "worth it"  # the stocks went on, but what replaced them did better still
     return {
         "exits": len(done),
@@ -275,6 +279,7 @@ def verdict(
         "avoided": round(-sum(v for v in kept if v < 0)),
         "swapped": len(swapped),
         "swaps_ahead": round(sum(swapped)),
+        "swaps_t": None if gain_t is None else round(gain_t, 1),
         "state": state,
         "label": "PAPER",
     }

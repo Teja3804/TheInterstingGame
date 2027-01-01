@@ -14,7 +14,12 @@ from app.core import option_math as om
 PUT, CALL = "put", "call"
 OPEN, CLOSE = "open", "close"
 FADED, EXPIRING = "no longer ranked well", "option about to expire"
-MONTH_STOP, GONE = "monthly loss limit", "left options trading"
+MONTH_STOP, GONE = "monthly loss limit", "no price for 3 sessions: closed at the last value"
+MARGIN_CALL = "margin above what the account is worth"
+SETTLED = "nobody traded it in time: settled at expiry"
+# How far implied volatility jumps with the stock, in points for each percent: the worst tenth of the days
+# since 2013 with such a move (NSE's closing prices, 740,000 stock-days).
+JUMP_FALL, JUMP_RISE = 1.6, 1.2
 YEAR = 365.0
 
 
@@ -42,6 +47,7 @@ class Chains(Protocol):
 class Rules:
     capital: float
     margin_cap: float
+    fill_to: float  # new trades may use this share of the margin; the rest waits for bad days
     trade_value: float  # contract value aimed at per trade
     largest: float  # a trade is never worth more than this times `trade_value`
     enter_rank: float  # 0.94: a put on the best 6%, a call on the worst 6%
@@ -74,6 +80,7 @@ class Position:
     reason: str
     sessions: int = 0
     missing: int = 0
+    rate_pct: float = 0.0  # the stock future's margin rate when last seen
 
 
 @dataclass
@@ -90,6 +97,7 @@ class Order:
     margin: float
     price: float  # last evening's price, for the page
     reason: str
+    rate_pct: float = 0.0
 
 
 @dataclass
@@ -141,12 +149,24 @@ class State:
         return State(**body)
 
 
+def available(rules: Rules, state: State) -> float:
+    """Margin the account can give now: its limit, and never more than it is still worth."""
+    return min(rules.margin_cap, max(state.cash, 0.0))
+
+
 def _years(expiry: str, day: dt.date) -> float:
     return max((dt.date.fromisoformat(expiry) - day).days, 0.7) / YEAR
 
 
+def split_order(order: Order, factor: float) -> None:
+    """A split or bonus before the order's open. The margin is per share, like the price."""
+    order.shares /= factor
+    for name in ("strike", "price", "margin"):
+        setattr(order, name, getattr(order, name) * factor)
+
+
 def split(position: Position, factor: float) -> None:
-    """A split or bonus before the open: prices and the strike are multiplied, shares divided."""
+    """The same for an open trade: prices and the strike are multiplied, shares divided."""
     position.shares /= factor
     for name in ("strike", "entry_price", "mark", "future_entry", "future"):
         setattr(position, name, getattr(position, name) * factor)
@@ -170,20 +190,19 @@ def time_pnl(p: Position, day: dt.date) -> float:
     return (at(start) - at(day)) * p.shares
 
 
-def _fill_price(
+def _first_trade(
     chains: Chains, item: Position | Order, day: dt.date
-) -> tuple[float, float | None, float] | None:
-    """Price before costs, the real first trade, and the future's open. The first trade is used; an
-    option nobody traded that day is valued from the future with its last volatility."""
+) -> tuple[float, float] | None:
+    """The option's first trade of the day and the future's open. None when nobody traded it: then
+    nothing can be sold or bought back that day."""
     expiry = dt.date.fromisoformat(item.expiry)
     future = chains.future(item.symbol, expiry)
     if future is None:
         return None
     bar = chains.bar(item.symbol, expiry, item.strike, item.kind)
     if bar is not None and bar.contracts > 0 and bar.open > 0:
-        return bar.open, bar.open, future[0]
-    fair = _estimate(future[0], item.strike, item.expiry, day, item.volatility, item.kind)
-    return fair, None, future[0]
+        return bar.open, future[0]
+    return None
 
 
 def trade_session(
@@ -200,21 +219,21 @@ def trade_session(
         held = state.positions.get(order.symbol)
         if held is None:
             continue
-        found = _fill_price(chains, held, day)
+        found = _first_trade(chains, held, day)
         if found is None:
-            waiting.append(order)
+            waiting.append(order)  # the trade and its risk stay until somebody sells it
             continue
-        raw, first, future = found
-        fills.append(_close(rules, state, held, today, raw, first, future, order.reason))
+        fills.append(_close(rules, state, held, today, found[0], found[0], found[1], order.reason))
     used = sum(p.margin for p in state.positions.values())
     for order in [o for o in state.pending if o.action == OPEN]:
-        found = _fill_price(chains, order, day)
-        if found is None or found[1] is None or order.symbol in state.positions:
+        found = _first_trade(chains, order, day)
+        if found is None or order.symbol in state.positions:
             continue  # nobody traded it that day: dropped
-        raw, first, future = found
+        raw, future = found
         price = max(raw - om.half_gap(order.contracts, future), om.TICK)
         margin = order.margin * order.shares
-        if used + margin > rules.margin_cap:
+        # Checked again here: this morning's buy-backs may have cost more than the evening thought.
+        if used + margin > available(rules, state):
             continue
         charges = rules.fees.order(price * order.shares, selling=True)
         state.cash -= charges
@@ -224,7 +243,7 @@ def trade_session(
         state.positions[order.symbol] = Position(
             order.symbol, order.kind, order.strike, order.expiry, order.lots, order.shares, today,
             price, price, order.volatility, margin, charges, future, seen or order.volatility, future,
-            order.contracts, order.reason,
+            order.contracts, order.reason, rate_pct=order.rate_pct,
         )  # fmt: skip
         fills.append(
             Fill(
@@ -237,7 +256,7 @@ def trade_session(
                 order.lots,
                 order.shares,
                 price,
-                first,
+                raw,
                 charges,
                 (raw - price) * order.shares,
                 None,
@@ -250,10 +269,16 @@ def trade_session(
         p.sessions += 1
         expiry = dt.date.fromisoformat(p.expiry)
         future_day = chains.future(p.symbol, expiry)
+        if settle and day >= expiry:
+            # The exchange settles what is left: the option is worth only what it is in the money.
+            last = p.future if future_day is None else future_day[1]
+            worth = max((last - p.strike) * (1 if p.kind == CALL else -1), 0.0)
+            fills.append(_close(rules, state, p, today, worth, worth, last, SETTLED))
+            continue
         if future_day is None:
             p.missing += 1
-            if settle and (p.missing >= 3 or day >= expiry):
-                fills.append(_close(rules, state, p, today, p.mark, None, p.future_entry, GONE))
+            if settle and p.missing >= 3:
+                fills.append(_close(rules, state, p, today, p.mark, None, p.future, GONE))
             continue
         p.missing, p.future = 0, future_day[1]
         bar = chains.bar(p.symbol, expiry, p.strike, p.kind)
@@ -281,7 +306,8 @@ def _close(
     future: float,
     reason: str,
 ) -> Fill:
-    price = raw + om.half_gap(p.contracts, future, first is not None)
+    gap = 0.0 if reason == SETTLED else om.half_gap(p.contracts, future, first is not None)
+    price = raw + gap
     charges = rules.fees.order(price * p.shares, selling=False)
     state.cash += (p.mark - price) * p.shares - charges
     pnl = (p.entry_price - price) * p.shares - p.charges - charges
@@ -355,41 +381,58 @@ def decide(
     ends: Callable[[dt.date], bool],
     why: Callable[[str, float], str] = lambda _s, r: f"rank {100 * r:.0f}%",
 ) -> None:
-    """The orders for the next open, from this evening's ranks. Safe to repeat: it replaces them."""
+    """The orders for the next open, from this evening's ranks. Safe to repeat: it replaces them.
+
+    The margin of every open trade is worked out again at tonight's prices, as the exchange does. If the
+    account cannot carry it, the trades ranked weakest are bought back until it can."""
     state.pending = []
     halted = state.halted_month == day.isoformat()[:7]
+    favour: dict[str, float] = {}
+    reasons: dict[str, str] = {}
     for p in state.positions.values():
         rank = ranks.get(p.symbol)
         good = None if rank is None else rank if p.kind == PUT else 1 - rank
-        reason = None
+        favour[p.symbol] = -1.0 if good is None else good
         if halted:
-            reason = MONTH_STOP
+            reasons[p.symbol] = MONTH_STOP
         elif good is None or good < rules.keep_rank:
-            reason = FADED
+            reasons[p.symbol] = FADED
         elif ends(dt.date.fromisoformat(p.expiry)):
-            reason = EXPIRING
-        if reason:
-            state.pending.append(
-                Order(
-                    p.symbol,
-                    CLOSE,
-                    p.kind,
-                    p.strike,
-                    p.expiry,
-                    p.lots,
-                    p.shares,
-                    p.volatility,
-                    p.contracts,
-                    0.0,
-                    p.mark,
-                    reason,
-                )  # fmt: skip
-            )
+            reasons[p.symbol] = EXPIRING
+        p.rate_pct = margin_pct.get(p.symbol, p.rate_pct)
+        if p.rate_pct > 0:
+            p.margin = p.shares * om.margin_of_sale(
+                p.future, p.strike, _years(p.expiry, day), p.volatility, p.mark, p.kind == CALL, p.rate_pct
+            )  # fmt: skip
+    room = available(rules, state)
+    used = sum(p.margin for s, p in state.positions.items() if s not in reasons)
+    for symbol in sorted(favour, key=lambda s: (favour[s], s)):
+        if used <= room:
+            break
+        if symbol not in reasons:
+            reasons[symbol] = MARGIN_CALL
+            used -= state.positions[symbol].margin
+    for symbol, reason in reasons.items():
+        p = state.positions[symbol]
+        state.pending.append(
+            Order(
+                symbol,
+                CLOSE,
+                p.kind,
+                p.strike,
+                p.expiry,
+                p.lots,
+                p.shares,
+                p.volatility,
+                p.contracts,
+                0.0,
+                p.mark,
+                reason,
+            )  # fmt: skip
+        )
     if halted:
         return
-    leaving = {o.symbol for o in state.pending}
-    staying = {s: p for s, p in state.positions.items() if s not in leaving}
-    used = sum(p.margin for p in staying.values())
+    staying = {s for s in state.positions if s not in reasons}
     wanted = [(max(r, 1 - r), s, r) for s, r in ranks.items() if max(r, 1 - r) >= rules.enter_rank]
     for _, symbol, rank in sorted(wanted, key=lambda x: (-x[0], x[1])):
         if symbol in staying or symbol not in margin_pct:
@@ -410,7 +453,7 @@ def decide(
             future[1], strike, _years(expiry.isoformat(), day), own, bar.close, kind == CALL,
             margin_pct[symbol],
         )  # fmt: skip
-        if used + per_share * shares > rules.margin_cap:
+        if used + per_share * shares > rules.fill_to * room:
             continue
         used += per_share * shares
         state.pending.append(
@@ -427,6 +470,7 @@ def decide(
                 per_share,
                 bar.close,
                 why(symbol, rank),
+                rate_pct=margin_pct[symbol],
             )  # fmt: skip
         )
 
@@ -443,15 +487,23 @@ def point(state: State, day: dt.date) -> DayPoint:
     )
 
 
-def profit_if_moved(
+def if_moved(
     positions: Mapping[str, Position], day: dt.date, move: float, against: bool = False
-) -> float:
-    """What the open trades would gain or lose at once if every stock moved by `move`, or each one by
-    that much `against` its trade. At unchanged volatility: in a real shock it rises, which costs more."""
-    out = 0.0
+) -> tuple[float, float]:
+    """What the open trades would gain or lose at once, and the margin they would need, if every stock
+    moved by `move`, or each one by that much `against` its trade. Volatility jumps along."""
+    profit = need = 0.0
     for p in positions.values():
         by = (-abs(move) if p.kind == PUT else abs(move)) if against else move
-        moved = _estimate(p.future * (1 + by), p.strike, p.expiry, day, p.volatility, p.kind)
+        jump = abs(by) * (JUMP_FALL if by < 0 else JUMP_RISE)
+        future, volatility = p.future * (1 + by), p.volatility + jump
+        moved = _estimate(future, p.strike, p.expiry, day, volatility, p.kind)
         still = _estimate(p.future, p.strike, p.expiry, day, p.volatility, p.kind)
-        out += (still - moved) * p.shares
-    return out
+        profit += (still - moved) * p.shares
+        if p.rate_pct > 0:
+            need += p.shares * om.margin_of_sale(
+                future, p.strike, _years(p.expiry, day), volatility, moved, p.kind == CALL, p.rate_pct
+            )  # fmt: skip
+        else:
+            need += p.margin
+    return profit, need

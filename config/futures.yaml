@@ -46,12 +46,12 @@ expiries: [2026-12-29, 2027-01-25, 2027-02-23]
 
 # Margin rate of each stock's January 2027 contract: overnight (NRML), Zerodha margin calculator,
 # read 21 Dec 2026. A stock without a rate here is ranked but never traded. Rates change daily:
-# refresh them now and then. Contract sizes and prices come from NSE's file every evening.
+# NSE's own rate of the evening counts when it is higher. Refresh this list now and then. Contract sizes and prices come from NSE's file every evening.
 contracts:
   as_of: 2026-12-21
   # The group each stock counts in for `max_per_sector`: Yahoo's sector where it gives one (read
   # 24 Dec 2026), the same groups by hand for the 48 stocks it leaves empty. The account and the
-  # past test both use this list; companies that left futures earlier are not in it.
+  # past test both use this list; companies that left futures earlier are in `past_sectors`.
   sectors:
     Basic Materials:
       [AMBUJACEM, APLAPOLLO, ASIANPAINT, GRASIM, HINDALCO, HINDZINC, JINDALSTEL, JSWSTEEL,
@@ -91,6 +91,47 @@ contracts:
     Utilities:
       [ADANIENSOL, ADANIGREEN, ADANIPOWER, GAIL, JSWENERGY, NHPC, NTPC, POWERGRID,
        TATAPOWER]
+  # The same groups by hand for companies that left futures before; only the past test meets them.
+  past_sectors:
+    Basic Materials:
+      [AARTIIND, ACC, ATUL, BERGEPAINT, BHUSANSTL, CENTURYTEX, CHAMBLFERT, COROMANDEL,
+       DALBHARAT, DALMIABHA, DEEPAKNTR, FLUOROCHEM, GMDCLTD, GNFC, GSFC, HINDCOPPER,
+       INDIACEM, JKCEMENT, JSWISPAT, KSCL, NAVINFLUOR, RAIN, RAMCOCEM, STER, TATACHEM,
+       UNIPHOS, WELCORP]
+    Communication Services:
+      [DISHTV, IDEA, INDIAMART, INFRATEL, JUSTDIAL, MTNL, ONMOBILE, PVR, PVRINOX, RCOM,
+       SUNTV, TATACOMM, TV18BRDCST, ZEEL]
+    Consumer Cyclical:
+      [ABFRL, ALOKTEXT, AMARAJABAT, AMTEKAUTO, APOLLOTYRE, ARVIND, ATHERENERG, BALKRISIND,
+       BATAINDIA, BOMDYEING, BRFL, CEATLTD, DELTACORP, EXIDEIND, FORCEMOT, FRL, GITANJALI,
+       ICIL, IRCTC, MRF, PANTALOONR, PCJEWELLER, RAYMOND, SKUMARSYNF, TATAMTRDVR,
+       TTKPRESTIG, VIDEOIND, VIPIND, WHIRLPOOL]
+    Consumer Defensive:
+      [BAJAJHIND, BALRAMCHIN, COREEDUTEC, EDUCOMP, GSKCONS, MCLEODRUSS, RADICO, RENUKA,
+       RUCHISOYA, TATACOFFEE, TATAGLOBAL, UBL]
+    Energy:
+      [ABAN, CAIRN, CASTROLIND, CHENNPETRO, ESSAROIL, HINDOILEXP, MRPL]
+    Financial Services:
+      [ALBK, ANDHRABANK, BHARATFIN, CANFINHOME, CAPF, CENTRALBK, CUB, DCB, DCBBANK,
+       DENABANK, DHANBANK, DHFL, EQUITAS, HDFC, HUDCO, ICICIPRULI, IDBI, IDFC, IDFCBANK,
+       IEX, IFCI, IIFL, IOB, IREDA, KTKBANK, "M&MFIN", MAHABANK, NAM-INDIA, ORIENTBANK, PEL,
+       POONAWALLA, RELCAPITAL, SAMMAANCAP, SKSMICRO, SOUTHBANK, SYNDIBANK, UCOBANK, UJJIVAN,
+       VIJAYABANK]
+    Healthcare:
+      [ABBOTINDIA, AJANTPHARM, GRANULES, IPCALAB, LALPATHLAB, METROPOLIS, OPTOCIRCUI,
+       ORCHIDCHEM, PFIZER, PIRHEALTH, RANBAXY, STAR, SYNGENE, WOCKPHARMA]
+    Industrials:
+      [ABGSHIP, ABIRLANUVO, APIL, BEML, BGRENERGY, ENGINERSIN, ESCORTS, GODREJIND, HCC,
+       INOXWIND, IRB, IVRCLINFRA, JETAIRWAYS, JISLJALEQS, JPASSOCIAT, KAJARIACER, KFA, LITL,
+       NCC, PATELENG, PRAJIND, PUNJLLOYD, RNAVAL, SCI, SINTEX, TITAGARH, VGUARD]
+    Real Estate:
+      [HDIL, IBREALEST, UNITECH]
+    Technology:
+      [BSOFT, FINANTECH, FSL, HEXAWARE, HFCL, INFIBEAM, LTTS, MINDTREE, POLARIS, ROLTA,
+       STRTECH, TATATECH]
+    Utilities:
+      [BFUTILITIE, CESC, GSPL, GUJGASLTD, GVKPIL, IGL, JPPOWER, MGL, PTC, RELINFRA, RPOWER,
+       TORNTPOWER]
   margin_pct:
     360ONE.NS:      20.96
     ABB.NS:         19.95
@@ -464,6 +505,7 @@ options:
   account_key: IN-options-20L
   capital: 2000000
   margin_cap: 2000000          # never more margin than this, nor than the account is still worth
+  fill_to: 0.9                 # new trades use 90% of it; the rest waits for days when margins rise
   month_loss_limit: 200000     # lose this in a calendar month: close all, wait for the next month
   trade_value: 700000          # contract value aimed at per trade; one lot when a lot is bigger
   largest: 1.8                 # skip a stock whose single lot is worth more than 1.8 times that

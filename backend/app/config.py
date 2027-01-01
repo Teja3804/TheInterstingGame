@@ -290,10 +290,12 @@ class FuturesContractsConfig(BaseModel):
     as_of: dt.date
     margin_pct: dict[str, float]  # per stock; one without a rate is never traded
     sectors: dict[str, list[str]] = Field(default_factory=dict)  # group -> NSE names
+    past_sectors: dict[str, list[str]] = Field(default_factory=dict)  # companies that left futures
 
     def sector_of(self) -> dict[str, str]:
         """NSE name -> its group."""
-        return {name: group for group, names in self.sectors.items() for name in names}
+        both = [*self.past_sectors.items(), *self.sectors.items()]
+        return {name: group for group, names in both for name in names}
 
 
 class FuturesPlayConfig(BaseModel):
@@ -456,6 +458,7 @@ class OptionsConfig(BaseModel):
     account_key: str  # the others add "-world", "-events" and "-world-events"
     capital: float = Field(gt=0)
     margin_cap: float = Field(gt=0)
+    fill_to: float = Field(gt=0, le=1)
     month_loss_limit: float = Field(gt=0)
     trade_value: float = Field(gt=0)
     largest: float = Field(ge=1)

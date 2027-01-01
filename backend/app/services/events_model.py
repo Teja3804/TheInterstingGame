@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 EVENTS_FEED = "futures-events.json"
 WORLD_EVENTS_FEED = "futures-world-events.json"
-VERSION = "2026-12-29.1"  # change when the rules or their timing change
+VERSION = "2026-12-31.1"  # change when the rules or their timing change
 TIME_LIMIT = 45 * 60  # seconds for the downloads; the first one is the whole history
 MONTHS = "events-months.json"  # which months are complete
 EMPTY = {

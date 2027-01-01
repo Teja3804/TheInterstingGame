@@ -25,6 +25,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 LONG, SHORT = "long", "short"
+BASE_BPS = 3.0  # half the usual gap between buyers and sellers, 0.01%
 EXPIRING = "contract about to expire"
 GONE = "no longer traded: settled at the last price"
 GONE_AFTER = 3  # sessions without a price before that happens
@@ -95,7 +96,7 @@ class Quote:
     sector: str | None = None
     dividend: float = 0.0  # ex-dividend per share today (futures prices already allow for it)
     traded: bool = True  # nobody traded it today: valued at the settlement price, nothing fills
-    slippage_bps: float | None = None  # cost of trading this contract; None = the usual one
+    slippage_bps: float | None = None  # cost of trading one such contract; None = the usual one
 
 
 @dataclass(frozen=True)
@@ -336,9 +337,13 @@ def enter(
             sectors[quote.sector] = sectors.get(quote.sector, 0) + 1
 
 
-def _slippage(params: Params, quote: Quote) -> float:
-    bps = params.costs.slippage_bps if quote.slippage_bps is None else quote.slippage_bps
-    return bps / 10_000.0
+def _slippage(params: Params, quote: Quote, lots: int) -> float:
+    """Half the usual gap between buyers and sellers, plus the price impact of the whole order: it grows
+    with the square root of the number of contracts."""
+    if quote.slippage_bps is None:
+        return params.costs.slippage_bps / 10_000.0
+    impact = max(quote.slippage_bps - BASE_BPS, 0.0) * math.sqrt(max(lots, 1))
+    return (min(quote.slippage_bps, BASE_BPS) + impact) / 10_000.0
 
 
 def _open(
@@ -356,7 +361,7 @@ def _open(
     if order.symbol in state.positions:
         return
     sign = 1 if order.side == LONG else -1
-    price = raw * (1 + sign * _slippage(params, quote))
+    price = raw * (1 + sign * _slippage(params, quote, order.lots))
     shares = order.lots * order.lot
     margin = price * shares * quote.margin_pct / 100.0
     if sum(p.margin for p in state.positions.values()) + margin > params.margin_cap:
@@ -448,7 +453,11 @@ def trade_session(
     def close(position: Position, raw: float, reason: str, settled: bool = False) -> None:
         """`settled`: the exchange ends the contract at its own price, so nobody has to trade."""
         quote = quotes.get(position.symbol)
-        slip = params.costs.slippage_bps / 10_000.0 if quote is None else _slippage(params, quote)
+        slip = (
+            params.costs.slippage_bps / 10_000.0
+            if quote is None
+            else _slippage(params, quote, position.lots)
+        )
         if settled:
             slip = 0.0
         price = raw * (1 - position.sign * slip)
@@ -662,6 +671,12 @@ def held_tonight(state: State, quotes: Mapping[str, Quote]) -> dict[str, Positio
             mark=price,
         )
     return out
+
+
+def split_order(order: Order, factor: float) -> None:
+    """The same for an order that waits for this open: its contract has grown and its stop is closer."""
+    order.lot /= factor
+    order.risk *= factor
 
 
 def split(position: Position, factor: float) -> None:

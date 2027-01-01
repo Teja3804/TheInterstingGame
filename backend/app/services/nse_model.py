@@ -27,6 +27,7 @@ from app.core.futures_strategies import Panels
 from app.core.nse_panels import INDEXES, RENAMED, Nse, build
 from app.core.ranker_words import rule_words, stands_out
 from app.providers.nse import NseDay
+from app.services import margins
 from app.services.exit_review import exit_plan
 
 logger = logging.getLogger(__name__)
@@ -35,9 +36,10 @@ TABLES = ("fut", "opt", "dlv", "part")
 FEED = "futures-model.json"
 KEEP_DAYS = 15  # sessions of prices and ranks in the feed
 TOP = 12  # candidates a side, for at most 8 places. 16 made no difference (BACKTEST)
-TESTS = "2026-12-25.2"  # raise it when the engine or the tests change, so the feed is made again
+TESTS = "2026-12-31.1"  # raise it when the engine or the tests change, so the feed is made again
 SHAKEN = 8  # repeats with slightly changed scores: how much of a result is luck
 RANDOM_RUNS = 5
+REDRAWN = 4000
 
 
 # -- tables ---------------------------------------------------------------------------------------
@@ -117,6 +119,13 @@ def update_scores(
         stale.unlink()
     scores.astype(np.float32).to_parquet(path, compression="zstd")
     return scores, rules, own
+
+
+def stored_scores(state: Path) -> pd.DataFrame:
+    """The plain ranking's scores as last made, without scoring anything again."""
+    out = pd.read_parquet(state / f"scores_{ranker.VERSION}.parquet").astype(float)
+    out.index = pd.DatetimeIndex(pd.to_datetime(out.index))
+    return out
 
 
 # -- past results --------------------------------------------------------------------------------
@@ -268,6 +277,14 @@ def run_tests(
     def pct(value: float) -> float:
         return round(100 * value / cfg.capital, 2)
 
+    draw = np.random.default_rng(3)
+    by_year = [[100 * v / cfg.capital for m, v in months.items() if m[:4] == y] for y in years]
+    redrawn = [
+        float(
+            np.mean([v for y in draw.integers(0, len(by_year), len(by_year)) for v in by_year[y]])
+        )
+        for _ in range(REDRAWN)
+    ]
     recent = cfg.exits.recent_from.isoformat()
     averages = [float(s["avg_month_pct"] or 0) for s in shaken]
     early = [p for p in points if p.date <= limit]
@@ -291,6 +308,8 @@ def run_tests(
         "exits": study(all_fills, panels.open, panels.close, contracts, recent),
         "stocks": int(data.universe.iloc[-1].sum()),
         "ever": int(data.universe.any().sum()),
+        # Whole years drawn again at random: how much the average hangs on which years came.
+        "redrawn": [round(float(v), 2) for v in np.percentile(redrawn, [2.5, 97.5])],
         "shaken": {
             "runs": len(averages),
             "avg_month_pct": round(float(np.mean(averages)), 2),
@@ -443,16 +462,18 @@ def race(
     }
 
 
-def load_contracts(data: Nse, fut: pd.DataFrame) -> Contracts:
-    """Every real contract of the past, with its size, usual margin and trading cost."""
+def load_contracts(data: Nse, fut: pd.DataFrame, state: Path) -> Contracts:
+    """Every real contract of the past, with its size, margin and trading cost."""
+    names = [str(c) for c in data.close.columns if c not in INDEXES]
     table = fut.assign(d=pd.to_datetime(fut["d"]), exp=pd.to_datetime(fut["exp"]))
     return build_contracts(
         table,
         [d.date() for d in data.days],
-        [str(c) for c in data.close.columns if c not in INDEXES],
+        names,
         data.factor,
         data.atr / data.close,
         data.volatility,
+        margins.rates(state, data.days, names, data.volatility),
     )
 
 
@@ -530,6 +551,9 @@ def make_feed(
             quotes[f"{symbol}.NS"] = {
                 "atr_pct": _num(100 * atr / close),
                 "factor": _num(data.factor[symbol].loc[stamp], 6),
+                "margin_pct": _num(contracts.margin_pct[at, column[symbol]], 2)
+                if contracts.margin_known is not None and contracts.margin_known[at, column[symbol]]
+                else None,
                 "spot": _num(rows["u"].iloc[0], 2),
                 "contracts": {
                     pd.Timestamp(r.exp).date().isoformat(): [

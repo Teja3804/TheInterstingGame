@@ -229,7 +229,8 @@ function Comparisons({ data }: { data: ExitsResponse }) {
       )}
       <p className="footnote">
         Say we sold Reliance for SBI, then SBI for Tata Motors. Tata Motors is always compared with SBI. It is
-        compared with Reliance too only if Reliance did better than SBI.
+        compared with Reliance too only if Reliance did better than SBI, so that extra comparison is made with
+        hindsight.
       </p>
     </Section>
   );
