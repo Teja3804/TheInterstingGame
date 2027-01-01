@@ -7,9 +7,16 @@ permissions:
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 60
+    strategy:
+      max-parallel: 5
+      fail-fast: false
+      matrix: {year: [2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: python t.py
+      - run: pip install -q pandas pyarrow
+      - run: |
+          for b in nse-data nse-options; do git clone -q --depth 1 -b $b https://github.com/${{ github.repository }} ../$b; done
+          python far.py ${{ matrix.year }}
