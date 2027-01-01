@@ -288,7 +288,9 @@ class FuturesCostsConfig(BaseModel):
 
 class FuturesContractsConfig(BaseModel):
     as_of: dt.date
-    margin_pct: dict[str, float]  # per stock; one without a rate is never traded
+    # The broker's rate per stock. A stock without one is traded at NSE's own rate of the evening;
+    # one without that either, or without a group below, is never traded.
+    margin_pct: dict[str, float]
     sectors: dict[str, list[str]] = Field(default_factory=dict)  # group -> NSE names
     past_sectors: dict[str, list[str]] = Field(default_factory=dict)  # companies that left futures
 
@@ -296,6 +298,14 @@ class FuturesContractsConfig(BaseModel):
         """NSE name -> its group."""
         both = [*self.past_sectors.items(), *self.sectors.items()]
         return {name: group for group, names in both for name in names}
+
+    def rate(self, symbol: str, tonight: float | None) -> float | None:
+        """The margin to count for a stock (`X.NS`): the higher of the broker's rate on file, which
+        also holds the extra margin NSE asks for some stocks, and NSE's rate of the evening."""
+        known = [r for r in (self.margin_pct.get(symbol), tonight) if r]
+        if not known or symbol.removesuffix(".NS") not in self.sector_of():
+            return None
+        return max(known)
 
 
 class FuturesPlayConfig(BaseModel):

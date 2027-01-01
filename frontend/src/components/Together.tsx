@@ -71,6 +71,14 @@ export function Together() {
               </tr>
             </tbody>
           </table>
+          {!!data.orders && data.after_orders && (
+            <p>
+              Once the {count(data.orders, "waiting order")} are filled: {data.after_orders.trades} trades,{" "}
+              {data.after_orders.different} different bets, {inr(data.after_orders.margin)} of margin, and{" "}
+              <b className={signClass(data.after_orders.all_wrong)}>{inr(data.after_orders.all_wrong, true)}</b> if
+              each one moves {data.wide_pct}% against us.
+            </p>
+          )}
           <p className="footnote">
             At the {formatDate(data.as_of)} close. Sold options are valued with volatility jumping as on bad
             days. Nothing limits this total: each account only keeps to its own limits.

@@ -74,6 +74,7 @@ class Contracts:
     margin_pct: Array
     room_days: int = ROOM_DAYS
     margin_known: Array | None = None  # where the rate is NSE's own, not the estimate
+    settlement: Array | None = None  # days x symbols x 3; on the last day the share's close
 
     def sessions_left(self, i: int, end: dt.date) -> int:
         """Sessions after day `i` up to `end`; weekdays stand in for days not reached yet."""
@@ -178,6 +179,8 @@ def build(
     price = np.full((*shape, 4), np.nan)
     for m, name in enumerate(("o", "h", "l", "c")):
         price[r, q, k, m] = np.where(is_traded, f[name], f["s"])
+    settlement = np.full(shape, np.nan)
+    settlement[r, q, k] = f["s"]
     lot, value = np.zeros(shape), np.zeros(shape)
     lot[r, q, k], value[r, q, k] = f["lot"].fillna(0), f["val"].fillna(0) * 1e5
     expiry = np.zeros(shape, int)
@@ -209,4 +212,5 @@ def build(
         swing,
         margin,
         margin_known=known,
+        settlement=settlement,
     )

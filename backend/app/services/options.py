@@ -37,7 +37,7 @@ class OptionsService:
         assert plan is not None and plan.options is not None
         self.cfg, self.name, self.key = plan.options, name, account_keys(settings)[name]
         self._settings, self._ranking = settings, ranking
-        self._margins = plan.contracts.margin_pct
+        self._contracts = plan.contracts
         self._market = plan.market
         c = self.cfg
         self.rules = core.Rules(
@@ -101,8 +101,9 @@ class OptionsService:
         today = feed["days"][day.isoformat()]
         # The higher of the rate on file and NSE's of the evening, as for the futures accounts.
         rates = {
-            s: max(rate, (today["quotes"].get(s) or {}).get("margin_pct") or 0.0)
-            for s, rate in self._margins.items()
+            s: rate
+            for s, q in today["quotes"].items()
+            if (rate := self._contracts.rate(s, q.get("margin_pct")))
         }
         core.decide(self.rules, state, day, prices, today["ranks"], rates, ends, why)
 

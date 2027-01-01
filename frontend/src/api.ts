@@ -864,6 +864,15 @@ export interface TogetherResponse {
   all_wrong: number;
   market_down: number;
   market_up: number;
+  orders?: number;
+  after_orders?: {
+    trades: number;
+    different: number;
+    margin: number;
+    all_wrong: number;
+    market_down: number;
+    market_up: number;
+  };
 }
 
 export interface OptionsResponse {

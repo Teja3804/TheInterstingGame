@@ -19,9 +19,9 @@ logger = logging.getLogger(__name__)
 
 # The exposure margin on top of the scan range, percent of the contract (NSE Clearing's circulars):
 # 5, or 1.5 times the usual daily swing if that is more; both times the root of 2 since shares are
-# delivered at expiry (7.07 in the lists of July and November 2019; the month of the change is taken
-# as July 2018); 3.5 since June 2020.
-DELIVERY_SINCE, FLAT_SINCE = "2018-07-01", "2020-06-01"
+# delivered at expiry and two days of risk are counted (circular CMPT39766: from 21 January 2019);
+# 3.5 since June 2020.
+TWO_DAYS_SINCE, FLAT_SINCE = "2019-01-21", "2020-06-01"
 EXPOSURE, FLAT_EXPOSURE = 5.0, 3.5
 SWINGS = 1.5
 OLD = 15  # sessions a rate may be carried forward
@@ -88,7 +88,7 @@ def rates(
     swing = 100 * volatility.reindex(index=days, columns=list(symbols))
     usual = SWINGS * swing.rolling(120, min_periods=20).mean().fillna(0.0)
     exposure = usual.clip(lower=EXPOSURE)
-    exposure.loc[days >= pd.Timestamp(DELIVERY_SINCE)] *= 2**0.5
+    exposure.loc[days >= pd.Timestamp(TWO_DAYS_SINCE)] *= 2**0.5
     exposure.loc[days >= pd.Timestamp(FLAT_SINCE)] = FLAT_EXPOSURE
     return scan_rates(state, days, symbols) + exposure
 

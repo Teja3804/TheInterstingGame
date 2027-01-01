@@ -194,7 +194,7 @@ class FuturesService:
         return {
             s: int(q["contracts"][max(q["contracts"])][4])
             for s, q in quotes.items()
-            if s in self.cfg.contracts.margin_pct
+            if self.cfg.contracts.rate(s, q.get("margin_pct"))
         }
 
     def exit_plan(self) -> ExitPlan:
@@ -248,7 +248,8 @@ class FuturesService:
         target = self.expiry(day).isoformat()
         out: dict[str, Quote] = {}
         for symbol, q in today["quotes"].items():
-            contracts, margin = q["contracts"], self.cfg.contracts.margin_pct.get(symbol)
+            contracts = q["contracts"]
+            margin = self.cfg.contracts.rate(symbol, q.get("margin_pct"))
             wanted = using.get(symbol) or target
             if wanted not in contracts:
                 # NSE moved the expiry by a day or two for a holiday: take the nearest one.
@@ -258,9 +259,6 @@ class FuturesService:
                 wanted = near[0]
             if margin is None:
                 continue
-            # NSE's rate of the evening when it is higher than the one on file: rates change daily, and
-            # the one on file also holds the extra margin NSE asks for some stocks.
-            margin = max(margin, q.get("margin_pct") or 0.0)
             o, h, low, c, lot = contracts[wanted][:5]
             traded, cost = contracts[wanted][5:7] if len(contracts[wanted]) > 5 else (1, None)
             out[symbol] = Quote(

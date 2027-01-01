@@ -36,7 +36,7 @@ TABLES = ("fut", "opt", "dlv", "part")
 FEED = "futures-model.json"
 KEEP_DAYS = 15  # sessions of prices and ranks in the feed
 TOP = 12  # candidates a side, for at most 8 places. 16 made no difference (BACKTEST)
-TESTS = "2026-12-31.1"  # raise it when the engine or the tests change, so the feed is made again
+TESTS = "2027-01-01.1"  # raise it when the engine or the tests change, so the feed is made again
 SHAKEN = 8  # repeats with slightly changed scores: how much of a result is luck
 RANDOM_RUNS = 5
 REDRAWN = 4000
@@ -528,6 +528,10 @@ def make_feed(
     made_at: str,
 ) -> dict[str, Any]:
     known = {s.removesuffix(".NS") for s in cfg.contracts.margin_pct}
+    if contracts.margin_known is not None:
+        # Newer names the broker's list does not have yet: NSE's own margin is enough.
+        grouped, late = cfg.contracts.sector_of(), contracts.margin_known[-KEEP_DAYS:].any(axis=0)
+        known |= {s for j, s in enumerate(contracts.symbols) if late[j] and s in grouped}
     signals = pick(cfg, data, scores, contracts, sorted(known))
     placed = ranker.ranks(scores)
     days: dict[str, Any] = {}

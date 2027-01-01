@@ -41,6 +41,7 @@ class Chains(Protocol):
     def future(self, symbol: str, expiry: dt.date) -> tuple[float, float, int] | None: ...
     def bar(self, symbol: str, expiry: dt.date, strike: float, kind: str) -> Bar | None: ...
     def ladder(self, symbol: str, expiry: dt.date, kind: str) -> dict[float, Bar]: ...
+    def share(self, symbol: str) -> float | None: ...  # the share's own close
 
 
 @dataclass(frozen=True)
@@ -172,6 +173,16 @@ def split(position: Position, factor: float) -> None:
         setattr(position, name, getattr(position, name) * factor)
 
 
+def follow_expiry(chains: Chains, item: Position | Order) -> None:
+    """NSE moves an expiry by a day or two when a holiday is changed: then the contract has a new date."""
+    end = dt.date.fromisoformat(item.expiry)
+    months = chains.months(item.symbol)
+    if end not in months:
+        same = [m for m in months if (m.year, m.month) == (end.year, end.month)]
+        if same:
+            item.expiry = same[0].isoformat()
+
+
 def _estimate(
     future: float, strike: float, expiry: str, day: dt.date, volatility: float, kind: str
 ) -> float:
@@ -215,6 +226,10 @@ def trade_session(
         state.month, state.month_start = today[:7], state.cash
     fills: list[Fill] = []
     waiting: list[Order] = []
+    for held_now in state.positions.values():
+        follow_expiry(chains, held_now)
+    for waiting_now in state.pending:
+        follow_expiry(chains, waiting_now)
     for order in [o for o in state.pending if o.action == CLOSE]:
         held = state.positions.get(order.symbol)
         if held is None:
@@ -233,7 +248,7 @@ def trade_session(
         price = max(raw - om.half_gap(order.contracts, future), om.TICK)
         margin = order.margin * order.shares
         # Checked again here: this morning's buy-backs may have cost more than the evening thought.
-        if used + margin > available(rules, state):
+        if used + margin > rules.fill_to * available(rules, state):
             continue
         charges = rules.fees.order(price * order.shares, selling=True)
         state.cash -= charges
@@ -270,8 +285,9 @@ def trade_session(
         expiry = dt.date.fromisoformat(p.expiry)
         future_day = chains.future(p.symbol, expiry)
         if settle and day >= expiry:
-            # The exchange settles what is left: the option is worth only what it is in the money.
-            last = p.future if future_day is None else future_day[1]
+            # The exchange settles what is left at the share's closing price: the option is worth only
+            # what it is in the money.
+            last = chains.share(p.symbol) or (p.future if future_day is None else future_day[1])
             worth = max((last - p.strike) * (1 if p.kind == CALL else -1), 0.0)
             fills.append(_close(rules, state, p, today, worth, worth, last, SETTLED))
             continue

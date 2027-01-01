@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +14,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.config import REPO_ROOT, load_settings
+from app.core import events
 from app.core import futures as fut
 from app.core import options as core
 from app.core.exit_review import kind
@@ -25,7 +27,7 @@ from app.services.options import OptionsService
 
 from .test_futures import P as PARAMS
 from .test_futures import day, q
-from .test_options import RULES
+from .test_options import RULES, Day
 
 DAYS = [d.date() for d in pd.bdate_range("2017-07-03", periods=12)]
 
@@ -127,13 +129,14 @@ def test_the_past_option_test_runs_on_the_accounts_own_engine(tmp_path: Path) ->
         ("close", "put", 1000.0),
     ]
     assert made.fills[1].reason == core.FADED and (made.fills[1].pnl or 0) > 0  # only time passed
-    result = option_history.measure(made, RULES.capital, "2024-02")
+    result = option_history.measure(made, RULES, "2024-02")
     assert result["avg_month"] * 2 == pytest.approx(made.points[-1].equity - RULES.capital)
-    # A strike left far behind is still priced, never below what it is worth at once.
+    assert result["short_evenings"] == 0 and result["largest_shortage"] == 0
+    # A strike nobody traded has no price: nothing can be bought or sold at a made-up one.
     prices = option_history.PastPrices(contracts, tmp_path)
     prices.move_to(3)
     far = prices.bar("X", end, 1250.0, "put")
-    assert far is not None and far.close > 240
+    assert far is None
 
 
 def test_all_accounts_together_count_a_stock_once() -> None:
@@ -149,6 +152,12 @@ def test_all_accounts_together_count_a_stock_once() -> None:
     )  # fmt: skip
     one, two = fut.new_state(trader.params), core.State(cash=2e6)
     one.positions["X.NS"], two.positions["X.NS"] = long, put
+    one.pending = [fut.Order("X.NS", "close", "long", 1, 100.0, 0.0, None, 20, "s", "r")]
+    two.pending = [
+        core.Order(
+            "Y.NS", "open", "call", 500.0, "2027-01-25", 1, 300.0, 0.3, 500.0, 100.0, 15.0, "r", 20.0
+        )
+    ]  # fmt: skip
     engine = create_engine("sqlite://")
     Base.metadata.create_all(engine)
     with Session(engine) as db:
@@ -173,4 +182,73 @@ def test_all_accounts_together_count_a_stock_once() -> None:
         1, 1, "rises", "falls",
     )  # fmt: skip
     assert line["worst"] < -10000 - 7000  # the future loses 10,000; the put nearly as much
+    after = body["after_orders"]
+    assert body["orders"] == 2 and (after["trades"], after["different"]) == (2, 2)
+    assert after["margin"] == 20000 + 30000  # the future leaves, a call on Y comes
+    assert after["market_up"] < body["market_up"]
     assert body["all_wrong"] == body["market_down"] < 0 < body["market_up"]
+
+
+def test_an_expiry_moved_by_a_holiday_is_settled_on_its_new_day_at_the_share_price() -> None:
+    """Tata Steel, June 2023: the 29th became the 28th."""
+
+    class Moved:
+        def months(self, symbol: str) -> list[dt.date]:
+            return [dt.date(2023, 6, 28), dt.date(2023, 7, 27)]
+
+        def future(self, symbol: str, expiry: dt.date) -> tuple[float, float, int] | None:
+            return (111.0, 111.5, 5500) if expiry in self.months(symbol) else None
+
+        def share(self, symbol: str) -> float | None:
+            return 112.0
+
+        def bar(self, symbol: str, expiry: dt.date, strike: float, kind: str) -> None:
+            return None
+
+        def ladder(self, symbol: str, expiry: dt.date, kind: str) -> dict[float, core.Bar]:
+            return {}
+
+    call = core.Position(
+        "T", "call", 106.0, "2023-06-29", 1, 5500.0, "2023-06-05", 3.0, 5.0, 0.3, 1e5, 20.0, 106.0, 0.3,
+        111.0, 100.0, "r",
+    )  # fmt: skip
+    state = core.State(cash=2e6, positions={"T": call})
+    (fill,) = core.trade_session(RULES, state, dt.date(2023, 6, 28), Moved())
+    assert (fill.reason, fill.price, fill.expiry) == (core.SETTLED, 6.0, "2023-06-28")
+
+
+def test_the_reserve_also_holds_at_the_open() -> None:
+    # Ordered when it fitted; by the open a loss has taken the free tenth.
+    order = core.Order(
+        "X", "open", "put", 1000.0, "2027-01-25", 1, 700.0, 0.3, 500.0, 200.0, 30.0, "r"
+    )
+    for cash, filled in ((160_000.0, 1), (150_000.0, 0)):
+        state = core.State(cash=cash, pending=[replace(order)])
+        rules = replace(RULES, fill_to=0.9)
+        day_ = Day(dt.date(2026, 12, 29), {"X": 1000.0})
+        assert len(core.trade_session(rules, state, day_.day, day_)) == filled
+
+
+def test_a_stock_the_broker_list_lacks_trades_at_nse_margin() -> None:
+    plan = load_settings(REPO_ROOT / "config").futures
+    assert plan is not None
+    rate = plan.contracts.rate
+    assert "IDEA.NS" not in plan.contracts.margin_pct and rate("IDEA.NS", 31.0) == 31.0
+    assert rate("IDEA.NS", None) is None and rate("NOGROUP.NS", 20.0) is None
+    assert (
+        rate("SBIN.NS", 90.0) == 90.0
+        and rate("SBIN.NS", None) == plan.contracts.margin_pct["SBIN.NS"]
+    )
+
+
+def test_a_meeting_announced_years_after_its_date_is_a_typing_error() -> None:
+    days = [d.date() for d in pd.bdate_range("2016-07-11", periods=10)]
+    met = pd.DataFrame(
+        {
+            "sym": ["A", "A"],
+            "d": pd.to_datetime(["2016-07-13", "2016-07-15"]),
+            "known": pd.to_datetime(["2016-07-01", "2026-07-09"]),
+        }
+    )
+    none = pd.DataFrame({"sym": pd.Series(dtype=str), "at": pd.Series(dtype="datetime64[ns]")})
+    assert list(events.reaction_sessions(days, met, none)["d"]) == [pd.Timestamp("2016-07-13")]

@@ -208,7 +208,7 @@ def fetch_day(day: dt.date) -> NseDay | None:
 
 
 def fetch_option_prices(day: dt.date, months: dict[str, dict[str, float]]) -> pd.DataFrame | None:
-    """Every traded option of one session within 25% of the future. `months`: stock -> last day of
+    """Every traded option of one session within 50% of the future. `months`: stock -> last day of
     each of its futures -> its close. None while the file is not published."""
     raw = _get(contract_path(day))
     if raw is None:
@@ -217,7 +217,7 @@ def fetch_option_prices(day: dt.date, months: dict[str, dict[str, float]]) -> pd
     x = x[(x["kind"] == "O") & x["sym"].isin(months) & (x["n"] > 0) & (x["c"] > 0)].copy()
     x["exp"] = x["exp"].dt.strftime("%Y-%m-%d")
     near = [
-        months[s].get(e, 0) * 0.75 <= k <= months[s].get(e, 0) * 1.25
+        months[s].get(e, 0) * 0.5 <= k <= months[s].get(e, 0) * 1.5
         for s, e, k in zip(x["sym"], x["exp"], x["k"], strict=True)
     ]
     x = x.loc[near, ["sym", "exp", "k", "call", "o", "h", "l", "c", "n"]]

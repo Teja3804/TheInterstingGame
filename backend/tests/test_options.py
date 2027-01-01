@@ -81,6 +81,9 @@ class Day:
         at = self.level.get(symbol)
         return None if at is None else (at * self.first, at, 700)
 
+    def share(self, symbol: str) -> float | None:
+        return self.level.get(symbol)
+
     def bar(self, symbol: str, expiry: dt.date, strike: float, kind: str) -> core.Bar | None:
         if symbol not in self.level or symbol in self.idle:
             return None
@@ -319,7 +322,7 @@ def test_nightly_option_prices_are_kept_in_order(
     assert nightly.options_due(path, feed)
     assert option_prices.keep(path, feed, 3) == ["2026-12-29"]  # a new file: the last day only
     table = option_prices.read(path)["2026-12-29"]
-    assert set(table["sym"]) == {"AAA"} and table["k"].min() == 750 and table["k"].max() == 1250
+    assert set(table["sym"]) == {"AAA"} and table["k"].min() == 700 and table["k"].max() == 1300
     assert (table["n"] > 0).all() and not nightly.options_due(path, feed)
     for d in ("2026-12-30", "2026-12-31", "2027-01-01"):
         feed["days"][d] = {"quotes": q}
