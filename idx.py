@@ -4,7 +4,7 @@ import numpy as np,pandas as pd
 sys.path.insert(0,'.')
 import nse_src as n
 Y=int(sys.argv[1]); N='../nse-data/'
-f=pd.read_parquet(N+f'fut_{Y}.parquet',columns=['d']); days=sorted(f.d.astype(str).str[:10].unique())
+f=pd.read_parquet(N+f'fut_{Y}.parquet',columns=['d']); days=[x for x in sorted(f.d.astype(str).str[:10].unique()) if x>='2024-07-08']
 out=[];fut=[];miss=[]
 for d in days:
     for a in range(8):
