@@ -13,7 +13,7 @@ What held is fixed: `docs/FUTURES_PLAN.md`, "The second look".
 - 29 newer stocks can be traded from the next ranking on, at NSE's own margin (`contracts.rate` in `app/config.py`); their groups are in `config/futures.yaml`.
 - Options settle at the share's price, follow an expiry moved by a holiday, and keep the free tenth at the open too. Option prices up to 50% away are kept each night (25% before).
 - Risk desk page: the combined view also shows the accounts once the waiting orders are filled.
-- Verified by running it: 431 backend tests, linters, type checks; the past test with the real prices; the combined view on a copy of the live data.
+- Verified by running it: 431 backend tests, linters, type checks; the past test on GitHub with the real prices (each of its 45,763 fills checked against NSE's files); the combined view on a copy of the live data.
 
 ## 2026-12-31 night: an outside review, checked claim by claim and fixed
 
