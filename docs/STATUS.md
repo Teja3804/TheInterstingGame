@@ -5,6 +5,20 @@ every liquid stock future, on real NSE futures prices. PRs #5 to #45 merged befo
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
 
+## 2026-12-31 night: an outside review, checked claim by claim and fixed
+
+About 45 points from another model. What held is fixed, what did not is answered with numbers: `docs/FUTURES_PLAN.md`, "An outside review, claim by claim".
+
+- Found and removed: two places where the past test knew a day too much, in WRT other and in results & deals. Both rankings were made again.
+- New data: NSE Clearing's real margins since 2011 (branch `nse-data`, `margin_*.parquet`; workflow "Past margins" collects past weeks) and strike
+  prices since 2012 (branch `nse-options`, **do not delete**).
+- Option accounts: margin worked out every evening, 10% kept free, no buy-back without a seller, settlement at expiry, harsher shocks.
+- Exit page: fairer verdict, causes and timing split. Risk desk page: all eight accounts as one (`together.json`, `/api/together`).
+- The trading rules of the four futures accounts did not change; past trades and results were not touched.
+- Verified by running it: 427 backend and 15 frontend tests, linters and type checks; every fix has a test with the case that showed it
+  (`tests/test_review_fixes.py`, `test_events.py`, `test_options.py`, `test_exits.py`, `test_world.py`, `test_margins.py`); the ranking job on GitHub.
+- Still open: two scheduled tasks describe the old limits (12 stocks, ₹15 lakh) in their instructions; the phone alerts cover only the first two accounts.
+
 ## 2026-12-31: Options page, four PAPER accounts that sell options
 
 Asked for by the owner after the test below. Page "Options" (`#options`), one section per ranking: Paper trading, WRT other, and both with
