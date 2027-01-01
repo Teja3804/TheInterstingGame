@@ -613,7 +613,8 @@ Ideas are tested on share prices of the large companies in the database, with fi
 - The exchange's position limits (F&O ban days) are not in the test or the account: the ban history is
   not in the stored data. Slippage is an estimate; past margins are NSE's, without its extra
   margins for single stocks. Profits are not reinvested.
-- The account's margin rates are as of 21 Dec 2026 and must be refreshed; a stock without one is never traded.
+- The account's margin rates are as of 21 Dec 2026 and must be refreshed; a stock without
+  one is traded at NSE's own rate of the evening.
 - Intraday, open trades are shown with the share's delayed price; the evening file settles them.
 - If NSE's files are late, the account waits and says so.
 - The 2027 holiday list in `config/watchlists.yaml` is tentative until NSE publishes its circular.

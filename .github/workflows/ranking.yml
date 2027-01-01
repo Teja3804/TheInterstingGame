@@ -58,7 +58,12 @@ jobs:
           python -m app.nse update --state ../nse-state --feed ../data/futures-model.json \
             --world ../data/futures-world.json --events --options ../data/option-prices.parquet
           after=$(sha256sum ../data/futures-*.json ../data/option-* 2>/dev/null || true)
-          if [ "$before" != "$after" ]; then echo "new=yes" >> "$GITHUB_OUTPUT"; fi
+          new=no
+          if [ "$before" != "$after" ]; then new=yes; fi
+          # The option accounts' past test was made again: the page must get it too.
+          if [ -f ../nse-state/option-tests.json ] &&
+            ! cmp -s ../nse-state/option-tests.json ../data/option-tests.json; then new=yes; fi
+          echo "new=$new" >> "$GITHUB_OUTPUT"
 
       - name: Save the tables and the ranking
         if: steps.rank.outputs.new == 'yes'
