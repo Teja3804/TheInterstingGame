@@ -107,7 +107,7 @@ deals; before: +2.02% / +2.35% / +2.15% / +2.41%), worst fall 28.6% / 27.3% / 28
 more at once. That is ₹13 to ₹14 lakh, above the ₹12 lakh the owner accepts.
 
 Option accounts, with real margins, 10% kept free, margin calls and the new exits (8 repeats, run on GitHub): +₹64,500 / +₹70,100 / +₹64,100 /
-+₹69,800 a month, since 2024 +₹56,800 / +₹68,900 / +₹58,100 / +₹71,000, worst fall ₹8.6 / ₹9.5 / ₹9.6 / ₹9.6 lakh, 66% won, 5 to 9 margin calls.
++₹69,800 a month, since 2024 +₹56,800 / +₹68,900 / +₹58,100 / +₹71,000, worst fall ₹8.6 / ₹9.5 / ₹9.6 / ₹9.6 lakh, 66% won, 5 to 9 margin calls. Replaced by the numbers in "The second look" below.
 
 ### The second look (1 Jan 2027)
 
@@ -117,6 +117,10 @@ The same model checked the fixes, ran the option test itself (same numbers) and 
   15.5% away from was not stored, and the test filled in a price worked out from that day's close: 820 of 46,140 past fills, nearly all
   buy-backs. The live accounts never did this. NSE's real prices of 1.9 million such options were added (`far_<year>.parquet`, branch
   `nse-options`; the overlap with what was stored agrees to the last digit). Without a real trade there is now no fill.
+  Results on GitHub (BACKTEST, 8 repeats; before in brackets): +₹61,200 (64,500) / +₹65,300 (70,100) / +₹62,100 (64,100) / +₹66,400 (69,800) a
+  month, since 2024 +₹54,800 / +₹65,500 / +₹57,100 / +₹73,200, worst fall ₹9.4 (8.6) / ₹10.3 (9.5) / ₹10.0 (9.6) / ₹10.8 (9.6) lakh, worst month −₹4.3 to −₹5.6 lakh. On 15
+  to 21 evenings in 15 years an account needed more margin than it had, at worst about ₹7 lakh more. All 45,763 fills of the main runs equal
+  the first trade in NSE's files. Its own estimate (worst falls ₹11 to ₹13 lakh) refused every one of those fills; most had a real price.
 - *The accounts could not trade newer stocks*: right. 29 stocks with liquid futures were missing from the broker's margin list of 21 Dec, so
   they were ranked but never traded; 13 of 15 evenings would have had another list (IDEA on 31 Dec in all four rankings). They are now traded at
   NSE's own margin of the evening. The past test always included such stocks, so it does not change.
