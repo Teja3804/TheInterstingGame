@@ -253,7 +253,9 @@ def test_calendar_continues_into_2027() -> None:
     after_close = dt.datetime(2027, 1, 5, 11, 0, tzinfo=dt.UTC)
     assert calendar.last_completed_session(after_close) == dt.date(2027, 1, 5)
     assert calendar.is_open(dt.datetime(2027, 1, 5, 5, 0, tzinfo=dt.UTC))
-    assert "tentative" in (calendar.calendar_warning(after_close) or "")
+    # Newer calendar libraries know 2027 themselves; only then does our own list stay silent.
+    own_list = calendar._library_end < after_close.date()
+    assert ("tentative" in (calendar.calendar_warning(after_close) or "")) == own_list
 
 
 # -- the lab ----------------------------------------------------------------------------------

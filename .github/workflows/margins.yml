@@ -1,0 +1,62 @@
+# Collects NSE Clearing's margin files of past years, one a week, so the past tests use real margins
+# instead of an estimate. Started by hand, once; the nightly ranking adds each new session itself.
+name: Past margins
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write # save the files on the nse-data branch
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      max-parallel: 4
+      fail-fast: false
+      matrix:
+        year: [2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - run: pip install -e ./backend
+      - name: Restore NSE's tables
+        run: |
+          bash .github/scripts/fetch-branch.sh nse-data
+          mkdir nse-state margins
+          git archive FETCH_HEAD | tar -x -C nse-state
+      - run: cd backend && python -m app.nse margins --state ../nse-state --year ${{ matrix.year }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: margins-${{ matrix.year }}
+          path: margins/
+          if-no-files-found: ignore
+          retention-days: 3
+
+  save:
+    needs: collect
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    # The nightly ranking writes the same branch.
+    concurrency:
+      group: nightly-ranking
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: nse-data
+      - uses: actions/download-artifact@v4
+        with:
+          path: new
+          merge-multiple: true
+      - run: |
+          find new -name 'margin_*.parquet' -exec mv {} . \;
+          rm -rf new
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "NSE margin files" && git push -q origin nse-data
