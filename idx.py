@@ -7,9 +7,14 @@ Y=int(sys.argv[1]); N='../nse-data/'
 f=pd.read_parquet(N+f'fut_{Y}.parquet',columns=['d']); days=sorted(f.d.astype(str).str[:10].unique())
 out=[];fut=[];miss=[]
 for d in days:
-    raw=n._get(n.contract_path(dt.date.fromisoformat(d)))
-    if raw is None: miss.append(d); continue
-    z=n.parse_contracts(n._unzip(raw)); z=z[z.sym.isin(['NIFTY','BANKNIFTY'])].copy()
+    for a in range(8):
+        try:
+            raw=n._get(n.contract_path(dt.date.fromisoformat(d))); z=None if raw is None else n._unzip(raw); break
+        except Exception as e:
+            import time; time.sleep(20*(a+1))
+    else: raise SystemExit('gave up '+d)
+    if z is None: miss.append(d); continue
+    z=n.parse_contracts(z); z=z[z.sym.isin(['NIFTY','BANKNIFTY'])].copy()
     day=pd.Timestamp(d); z['dte']=(z.exp-day).dt.days
     a=z[z.kind=='F']; fut.append(pd.DataFrame({'d':d,'sym':a.sym,'exp':a.exp.dt.strftime('%Y-%m-%d'),'o':a.o,'h':a.h,'l':a.l,'c':a.c,'s':a.s,'n':a.n,'oi':a.oi,'u':a.u}))
     p=a.sort_values('exp').groupby('sym').c.first(); q=z[(z.kind=='O')&(z.dte<=65)&(z.n>0)&(z.c>0)].copy()
