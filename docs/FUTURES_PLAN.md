@@ -105,6 +105,9 @@ years are drawn again at random the first account averages between +1.3% and +2.
 deals; before: +2.02% / +2.35% / +2.15% / +2.41%), worst fall 28.6% / 27.3% / 28.1% / 25.6% (before 21% to 26%): real margins were lower, so the test holds
 more at once. That is ₹13 to ₹14 lakh, above the ₹12 lakh the owner accepts.
 
+Option accounts, with real margins, 10% kept free, margin calls and the new exits (8 repeats, run on GitHub): +₹64,500 / +₹70,100 / +₹64,100 /
++₹69,800 a month, since 2024 +₹56,800 / +₹68,900 / +₹58,100 / +₹71,000, worst fall ₹8.6 / ₹9.5 / ₹9.6 / ₹9.6 lakh, 66% won, 5 to 9 margin calls.
+
 ## The exit department (Exit analysis page, since 24 Dec 2026)
 
 Asked for by the owner: follow what we sell, compare it with what replaced it, find out whether we
