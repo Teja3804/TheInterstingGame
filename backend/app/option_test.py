@@ -67,7 +67,7 @@ def main() -> int:
                 trades.append(pd.DataFrame([asdict(f) for f in made.fills]).assign(account=name))
                 last = made.points[-1].date
             else:
-                found.append(option_history.measure(made, service.rules.capital, recent))
+                found.append(option_history.measure(made, service.rules, recent))
             logger.info("%s, run %d of %d", name, turn + 1, args.repeats + 1)
         mean = {k: float(np.mean([f[k] for f in found])) for k in found[0]}
         accounts[name] = {k: round(v) for k, v in mean.items()} | {

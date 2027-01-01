@@ -49,6 +49,9 @@ def reaction_sessions(
         i = int(np.searchsorted(at, np.datetime64(day, "D")))
         return i + 1 if late and i < len(at) and at[i] == np.datetime64(day, "D") else i
 
+    if "known" in meetings:
+        # NSE's list holds a few notices dated up to ten years after "their" meeting: typing errors.
+        meetings = meetings[~(meetings["known"] > meetings["d"] + pd.Timedelta(days=1))]
     announced: Any = meetings.sort_values(["d", "sym"]).itertuples()
     for m in announced:
         times = filed.get(str(m.sym))

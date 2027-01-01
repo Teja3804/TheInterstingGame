@@ -36,6 +36,67 @@ def _loss(part: futures.Position | options.Position, move: float, day: dt.date) 
     return options.if_moved({part.symbol: part}, day, move)[0]
 
 
+def _planned(trader: FuturesService, state: futures.State | options.State) -> list[Any]:
+    """The trades of an account once its waiting orders are filled, at last evening's prices.
+    A sold option starts at the money: the future stands about at its strike."""
+    leaving = {o.symbol for o in state.pending if o.action == "close"}
+    out: list[Any] = [p for s, p in state.positions.items() if s not in leaving]
+    feed = trader.feed()
+    quotes = feed["days"][feed["day"]]["quotes"] if feed else {}
+    for o in state.pending:
+        if o.action == "close":
+            continue
+        if isinstance(o, options.Order):
+            out.append(
+                options.Position(
+                    o.symbol,
+                    o.kind,
+                    o.strike,
+                    o.expiry,
+                    o.lots,
+                    o.shares,
+                    "",
+                    o.price,
+                    o.price,
+                    o.volatility,
+                    o.margin * o.shares,
+                    0.0,
+                    o.strike,
+                    o.volatility,
+                    o.strike,
+                    o.contracts,
+                    o.reason,
+                    rate_pct=o.rate_pct,
+                )  # fmt: skip
+            )
+            continue
+        q = quotes.get(o.symbol) or {}
+        found = (q.get("contracts") or {}).get(o.contract)
+        rate = trader.cfg.contracts.rate(o.symbol, q.get("margin_pct"))
+        if not found or not rate:
+            continue
+        price, shares = float(found[3]), o.lots * o.lot
+        out.append(
+            futures.Position(
+                o.symbol,
+                o.side,
+                o.lots,
+                shares,
+                "",
+                price,
+                0.0,
+                None,
+                price * shares * rate / 100,
+                o.strategy,
+                o.reason,
+                o.max_hold,
+                mark=price,
+                contract=o.contract,
+            )  # fmt: skip
+        )
+    return out
+
+
 def page(
     traders: Mapping[str, FuturesService],
     sellers: Mapping[str, OptionsService],
@@ -46,10 +107,14 @@ def page(
     rows = {a.key: a for a in db.scalars(select(FuturesAccount))}
     held: list[tuple[str, str, futures.Position | options.Position]] = []
     accounts: list[dict[str, Any]] = []
+    planned: list[futures.Position | options.Position] = []
+    waiting = 0
     last: dt.date | None = None
 
-    def add(name: str, kind: str, row: FuturesAccount, capital: float) -> None:
-        nonlocal last
+    def add(
+        name: str, kind: str, row: FuturesAccount, capital: float, trader: FuturesService
+    ) -> None:
+        nonlocal last, waiting
         raw = json.loads(row.state_json)
         state = futures.State.from_json(raw) if kind == "futures" else options.State.from_json(raw)
         parts: list[futures.Position | options.Position] = list(state.positions.values())
@@ -63,14 +128,16 @@ def page(
             }
         )
         held.extend((name, kind, p) for p in parts)
+        planned.extend(_planned(trader, state))
+        waiting += len(state.pending)
         last = max(last or row.last_session, row.last_session)
 
     for name, trader in traders.items():
         if trader.cfg.account_key in rows:
-            add(name, "futures", rows[trader.cfg.account_key], trader.params.capital)
+            add(name, "futures", rows[trader.cfg.account_key], trader.params.capital, trader)
     for name, seller in sellers.items():
         if seller.key in rows:
-            add(name, "options", rows[seller.key], seller.rules.capital)
+            add(name, "options", rows[seller.key], seller.rules.capital, traders[name])
     day = last or now.date()
     stocks: dict[str, list[tuple[str, str, futures.Position | options.Position]]] = {}
     for item in held:
@@ -93,10 +160,12 @@ def page(
         )
     lines.sort(key=lambda x: int(x["worst"]))
 
-    def all_at_once(move: float | None) -> int:
-        return round(
-            sum(_loss(p, -_side(p) * WIDE if move is None else move, day) for _, _, p in held)
-        )
+    now_held = [p for _, _, p in held]
+
+    def all_at_once(
+        move: float | None, parts: list[futures.Position | options.Position] = now_held
+    ) -> int:
+        return round(sum(_loss(p, -_side(p) * WIDE if move is None else move, day) for p in parts))
 
     bets = {(p.symbol, _side(p)) for _, _, p in held}
     return {
@@ -115,4 +184,14 @@ def page(
         "all_wrong": all_at_once(None),
         "market_down": all_at_once(-WIDE),
         "market_up": all_at_once(WIDE),
+        # The same once tomorrow's orders are filled.
+        "orders": waiting,
+        "after_orders": {
+            "trades": len(planned),
+            "different": len({(p.symbol, _side(p)) for p in planned}),
+            "margin": round(sum(p.margin for p in planned)),
+            "all_wrong": all_at_once(None, planned),
+            "market_down": all_at_once(-WIDE, planned),
+            "market_up": all_at_once(WIDE, planned),
+        },
     }

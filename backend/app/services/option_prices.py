@@ -68,12 +68,16 @@ class _Kept:
     def __init__(self) -> None:
         self._futures: dict[str, dict[dt.date, tuple[float, float, int]]] = {}
         self._options: dict[tuple[str, dt.date, str], dict[float, Bar]] = {}
+        self._shares: dict[str, float] = {}
 
     def months(self, symbol: str) -> list[dt.date]:
         return sorted(self._futures.get(symbol, {}))
 
     def future(self, symbol: str, expiry: dt.date) -> tuple[float, float, int] | None:
         return self._futures.get(symbol, {}).get(expiry)
+
+    def share(self, symbol: str) -> float | None:
+        return self._shares.get(symbol)
 
     def ladder(self, symbol: str, expiry: dt.date, kind: str) -> dict[float, Bar]:
         return self._options.get((symbol, expiry, kind), {})
@@ -86,6 +90,8 @@ class EveningPrices(_Kept):
     def __init__(self, quotes: Mapping[str, Any], options: pd.DataFrame) -> None:
         super().__init__()
         for symbol, q in quotes.items():
+            if q.get("spot"):
+                self._shares[symbol] = float(q["spot"])
             self._futures[symbol] = {
                 dt.date.fromisoformat(e): (float(r[0]), float(r[3]), int(r[4]))
                 for e, r in q["contracts"].items()
