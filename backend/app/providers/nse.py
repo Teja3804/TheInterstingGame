@@ -10,6 +10,7 @@ import datetime as dt
 import http.client
 import io
 import logging
+import re
 import time
 import urllib.error
 import urllib.request
@@ -223,3 +224,34 @@ def fetch_option_prices(day: dt.date, months: dict[str, dict[str, float]]) -> pd
         raise NseError(f"{day}: only {len(x)} option prices")
     x["d"] = day.isoformat()
     return x.reset_index(drop=True)
+
+
+_SCAN = re.compile(
+    r"<pfCode>([^<]+)</pfCode>.*?<p>([\d.]+)</p>.*?<priceScan>([\d.]+)</priceScan>", re.S
+)
+
+
+def parse_margins(text: str) -> pd.DataFrame:
+    """Share price and price scan range (the SPAN part of the margin, per share) of each stock."""
+    rows = []
+    for block in text.split("<phyPf>")[1:]:
+        found = _SCAN.search(block.split("</phyPf>")[0])
+        if found and float(found[2]) > 0:
+            rows.append((found[1], float(found[2]), float(found[3])))
+    return pd.DataFrame(rows, columns=["sym", "p", "scan"])
+
+
+def fetch_margins(day: dt.date) -> pd.DataFrame | None:
+    """NSE Clearing's margin file of one session (kept since 2011). None when there is none."""
+    raw = _get(f"archives/nsccl/span/nsccl.{day:%Y%m%d}.s.zip")
+    if raw is None:
+        return None
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as z:
+            out = parse_margins(z.read(z.namelist()[0]).decode("latin1"))
+    except (zipfile.BadZipFile, KeyError, IndexError) as exc:
+        raise NseError(f"{day}: margin file unreadable") from exc
+    if len(out) < 50:
+        raise NseError(f"{day}: only {len(out)} stocks in the margin file")
+    out["d"] = day.isoformat()
+    return out

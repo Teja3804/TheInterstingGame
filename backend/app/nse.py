@@ -33,7 +33,7 @@ from app.config import get_settings
 from app.providers.events import EventSource
 from app.providers.nse import fetch_day
 from app.providers.world import fetch_world
-from app.services import events_model, nse_model, option_prices, world_model
+from app.services import events_model, margins, nse_model, option_prices, world_model
 from app.services.calendars import MarketCalendar, utc_now
 
 READY_AFTER = dt.timedelta(hours=3)  # after the close; the last file comes around 18:30 IST
@@ -330,17 +330,33 @@ def _world(
     )
 
 
+def past_margins(state: Path, year: int, out: Path) -> None:
+    """One margin file a week of a past year, for the weeks that are not stored yet."""
+    held = pd.read_parquet(state / f"fut_{year}.parquet", columns=["d"])["d"].unique()
+    sessions = sorted(dt.date.fromisoformat(str(d)) for d in held)
+    have = {dt.date.fromisoformat(d).isocalendar()[:2] for d in margins.read(state)["d"].unique()}
+    found = margins.fetch_past([d for d in sessions if d.isocalendar()[:2] not in have])
+    out.mkdir(parents=True, exist_ok=True)
+    if len(found):
+        margins.add(out, found)
+    print(f"{year}: {found['d'].nunique() if len(found) else 0} margin files")
+
+
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("command", choices=("due", "update"))
+    parser.add_argument("command", choices=("due", "update", "margins"))
     parser.add_argument("--state", type=Path, default=Path("../nse-state"))
-    parser.add_argument("--feed", type=Path, required=True)
+    parser.add_argument("--feed", type=Path, default=Path("../data/futures-model.json"))
     parser.add_argument("--world", type=Path)
     parser.add_argument("--events", action="store_true")
     parser.add_argument("--options", type=Path)
+    parser.add_argument("--year", type=int, help="margins: the past year to collect")
+    parser.add_argument("--out", type=Path, default=Path("../margins"))
     args = parser.parse_args()
-    if args.command == "due":
+    if args.command == "margins":
+        past_margins(args.state, args.year, args.out)
+    elif args.command == "due":
         print("yes" if due(args.feed, utc_now(), args.world, args.events, args.options) else "no")
     else:
         update(args.state, args.feed, utc_now(), args.world, args.events)
