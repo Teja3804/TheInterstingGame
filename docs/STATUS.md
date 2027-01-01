@@ -1,9 +1,19 @@
 # Status
 
-Last updated: 2026-12-31. Futures plan (PAPER) run by a nightly ranking of
+Last updated: 2027-01-01. Futures plan (PAPER) run by a nightly ranking of
 every liquid stock future, on real NSE futures prices. PRs #5 to #45 merged before it.
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2027-01-01: the second look of the outside review
+
+What held is fixed: `docs/FUTURES_PLAN.md`, "The second look".
+
+- Past option test: 820 of 46,140 fills had an invented price. NSE's real ones added (`far_*.parquet` on `nse-options`), no fill without a trade.
+- 29 newer stocks can be traded from the next ranking on, at NSE's own margin (`contracts.rate` in `app/config.py`); their groups are in `config/futures.yaml`.
+- Options settle at the share's price, follow an expiry moved by a holiday, and keep the free tenth at the open too. Option prices up to 50% away are kept each night (25% before).
+- Risk desk page: the combined view also shows the accounts once the waiting orders are filled.
+- Verified by running it: 431 backend tests, linters, type checks; the past test with the real prices; the combined view on a copy of the live data.
 
 ## 2026-12-31 night: an outside review, checked claim by claim and fixed
 

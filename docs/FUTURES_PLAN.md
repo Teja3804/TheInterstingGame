@@ -80,7 +80,7 @@ against the code and the data. All numbers BACKTEST.
   carry it. Filling the margin to the brim would have meant about 170 such calls in 15 years; with 10% kept free 6 or 7. Nothing is bought back that
   nobody sold that day; at expiry the option is settled at what it is in the money; shocks let volatility jump as on the worst tenth of such days.
 - *Option test not repeatable*: the strike history is on branch `nse-options`; `python -m app.option_test` or the workflow "Past test of the option
-  accounts" makes the page's numbers again and stores every trade.
+  accounts" makes the page's numbers again and stores every trade. (Its past prices still had a gap: "The second look".)
 - *Exit verdict*: one replacement that did ₹1 better could turn "too early" into "worth it". It now needs replacements for 70% of the judged exits, at
   least 30, ahead beyond luck. Forced exits are no longer mixed (contract end, monthly limit, left trading), swaps are split by timing and side, and
   "all sold against all bought, per morning" needs no guess about who replaced whom.
@@ -95,7 +95,7 @@ against the code and the data. All numbers BACKTEST.
 - *Random stocks are an unfair comparison*: random stocks of the same volatility fifth and trading third lose 1.1% a month. The ranking's lead is about
   3 points either way.
 - *Margins 25% higher*: with the real ones raised by 25%, +1.71% / +2.21%.
-- *The live account picks from other stocks than the test*: on 31 Dec every ranked stock could be traded. Leaving
+- *The live account picks from other stocks than the test*: wrongly answered here at first; it was right (see "The second look"). Leaving
   out companies that have since left futures (his 1.52%) is a bias of its own.
 - *Flat charges*: his own run shows no difference.
 
@@ -108,6 +108,28 @@ more at once. That is ₹13 to ₹14 lakh, above the ₹12 lakh the owner accept
 
 Option accounts, with real margins, 10% kept free, margin calls and the new exits (8 repeats, run on GitHub): +₹64,500 / +₹70,100 / +₹64,100 /
 +₹69,800 a month, since 2024 +₹56,800 / +₹68,900 / +₹58,100 / +₹71,000, worst fall ₹8.6 / ₹9.5 / ₹9.6 / ₹9.6 lakh, 66% won, 5 to 9 margin calls.
+
+### The second look (1 Jan 2027)
+
+The same model checked the fixes, ran the option test itself (same numbers) and found more. Each point checked again:
+
+- *Invented option prices in the past test*: right, and the answer above was wrong for the past test. A strike the stock had moved more than
+  15.5% away from was not stored, and the test filled in a price worked out from that day's close: 820 of 46,140 past fills, nearly all
+  buy-backs. The live accounts never did this. NSE's real prices of 1.9 million such options were added (`far_<year>.parquet`, branch
+  `nse-options`; the overlap with what was stored agrees to the last digit). Without a real trade there is now no fill.
+- *The accounts could not trade newer stocks*: right. 29 stocks with liquid futures were missing from the broker's margin list of 21 Dec, so
+  they were ranked but never traded; 13 of 15 evenings would have had another list (IDEA on 31 Dec in all four rankings). They are now traded at
+  NSE's own margin of the evening. The past test always included such stocks, so it does not change.
+- *Settlement at expiry* used the future's last price; NSE uses the share's. *An expiry moved by a holiday* (Tata Steel, June 2023) was not
+  followed. Both fixed, for the live accounts too.
+- *The tenth kept free* is now also checked at the open: same profit, a quarter fewer evenings short of margin. Those evenings are now
+  counted beside the margin calls.
+- *The higher exposure margin* started on 21 January 2019 (circular CMPT39766), not in July 2018. Four *meetings* in NSE's list are dated years before their own
+  notice: left out. Neither moves the results.
+- *Waiting orders* are now part of the combined view on the Risk desk page.
+- Left as it is: a foreign market that joins later has no reading before that, so nothing leaks; one margin file a week for the past; the older
+  parts of the option margin formula stay an estimate; the exit verdict. Rules chosen on the same years they are tested on: only new days help.
+- It now agrees with the monthly stop (16 of 16 pairs) and with the late replacements.
 
 ## The exit department (Exit analysis page, since 24 Dec 2026)
 
