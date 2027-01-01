@@ -7,16 +7,9 @@ permissions:
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    strategy:
-      max-parallel: 3
-      fail-fast: false
-      matrix: {year: [2024]}
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: pip install -q pandas pyarrow
-      - run: |
-          git clone -q --depth 1 -b nse-data https://github.com/${{ github.repository }} ../nse-data
-          python idx.py ${{ matrix.year }}
+      - run: python t.py
