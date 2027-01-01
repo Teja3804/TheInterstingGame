@@ -95,7 +95,8 @@ against the code and the data. All numbers BACKTEST.
 - *Random stocks are an unfair comparison*: random stocks of the same volatility fifth and trading third lose 1.1% a month. The ranking's lead is about
   3 points either way.
 - *Margins 25% higher*: with the real ones raised by 25%, +1.71% / +2.21%.
-- *The live account picks from other stocks than the test*: every ranked stock has had a margin rate every evening; the list leaves out none.
+- *The live account picks from other stocks than the test*: on 31 Dec every ranked stock could be traded. Leaving
+  out companies that have since left futures (his 1.52%) is a bias of its own.
 - *Flat charges*: his own run shows no difference.
 
 **Right, and only time can settle it**: hundreds of choices were made on the same years, and nobody knows what an order at the open really gets. When whole
