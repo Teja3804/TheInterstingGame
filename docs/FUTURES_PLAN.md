@@ -36,8 +36,8 @@ keep running in the race on the Strategies page, to show on new days whether the
 - Signals after NSE's evening files, orders at the next open, stops and targets on the day's range
   (a stop counts first; a gap through a stop fills at the open).
 - **Real NSE futures prices and contract sizes.** The past test uses the contract size of that day
-  (worked out from NSE's traded value and contracts, `core/futures_contracts.py`) and an estimate of that
-  day's margin from the stock's swings; the paper account uses Zerodha's margin rates.
+  (worked out from NSE's traded value and contracts, `core/futures_contracts.py`) and NSE Clearing's own
+  margin of that week (since 31 Dec 2026; an estimate before). The paper account uses the higher of Zerodha's list and NSE's rate of the evening.
 - **Slippage depends on the contract**: 0.03% plus more when the order is large against the day's
   trading or the stock swings a lot. It is an estimate, not a measured bid/ask gap.
 - **No trade in the contract that day: no fill.** The order waits. A stock without any price for 3
@@ -57,6 +57,56 @@ keep running in the race on the Strategies page, to show on new days whether the
   from the highest value raises a CRITICAL alert and trading goes on.
 - When a rule changes after the close, the evening's ranking is made again and the waiting orders are
   decided again before the open. Open trades are not touched.
+
+## An outside review, claim by claim (31 Dec 2026)
+
+Another model reran the four futures accounts from the stored scores (same results) and raised about 45 points. Each was checked
+against the code and the data. All numbers BACKTEST.
+
+**Right, and fixed**
+
+- *Future data in WRT other*: the cleaning of foreign prices looked at the next day to tell a bad print from a real move. 13 readings on 6 days,
+  most of them on 12 March 2020. Now a bad print is left out only once the next price has shown it. Retrained: no change beyond luck (+2.21% to +2.33%
+  a month, 8 repeats each).
+- *Future data in results & deals*: a filing that came a day or two after the meeting moved the reaction day backwards in time. Now only what was
+  filed by each evening counts; a test rebuilds every evening from scratch and compares.
+- *Estimated margins*: NSE Clearing still publishes its real margin files since 2011. One a week is now stored (`services/margins.py`, tables
+  `margin_*.parquet`), 98% of ranked stock-days are covered, and each session adds its own. The estimate was too **high**: 25% to 26% in 2012 to 2015
+  against 16% to 18% in reality; only 2020 to 2022 come close. The accounts use the higher of NSE's rate of the evening and the list on file.
+  Not in the files: the extra 15 points NSE asks at times for about a tenth of the stocks. Put on a random tenth since 2020: −0.06 points a month.
+- *Waiting orders and splits, contract sizes at a split, price impact of several contracts, 196 past companies without a sector*: fixed. Together
+  −0.1 points a month on the first account.
+- *Option accounts*: margin is checked again at the open, worked out again every evening, and the weakest trades are bought back if the account cannot
+  carry it. Filling the margin to the brim would have meant about 170 such calls in 15 years; with 10% kept free 6 or 7. Nothing is bought back that
+  nobody sold that day; at expiry the option is settled at what it is in the money; shocks let volatility jump as on the worst tenth of such days.
+- *Option test not repeatable*: the strike history is on branch `nse-options`; `python -m app.option_test` or the workflow "Past test of the option
+  accounts" makes the page's numbers again and stores every trade.
+- *Exit verdict*: one replacement that did ₹1 better could turn "too early" into "worth it". It now needs replacements for 70% of the judged exits, at
+  least 30, ahead beyond luck. Forced exits are no longer mixed (contract end, monthly limit, left trading), swaps are split by timing and side, and
+  "all sold against all bought, per morning" needs no guess about who replaced whom.
+- *No view of all accounts*: the Risk desk page shows them as one. On 31 Dec, 58 open trades were 22 different bets.
+- *Calendar test* broke with a library update that knows 2027; its holidays equal our list.
+
+**Checked and not confirmed**
+
+- *The monthly stop makes falls worse* (one run: 28% with, 19% without). With 8 repeats the worst fall is larger without it: 26.9% against 24.4%, and 30.9%
+  against 26.4% for WRT other; the worst month −14% against −8%. The average gains 0.1 points. It stays.
+- *Late replacements bring nothing*: with repeats +0.37 points after 10 sessions (t 2.6), same-morning ones +0.46 (t 3.8).
+- *Random stocks are an unfair comparison*: random stocks of the same volatility fifth and trading third lose 1.1% a month. The ranking's lead is about
+  3 points either way.
+- *Margins 25% higher*: with the real ones raised by 25%, +1.71% / +2.21%.
+- *The live account picks from other stocks than the test*: every ranked stock has had a margin rate every evening; the list leaves out none.
+- *Flat charges*: his own run shows no difference.
+
+**Right, and only time can settle it**: hundreds of choices were made on the same years, and nobody knows what an order at the open really gets. When whole
+years are drawn again at random the first account averages between +1.3% and +2.8% a month; that does not include the choice of rules.
+
+**Results with everything fixed** (2012 to 31 Dec 2026, 8 repeats): +1.94% / +2.57% / +2.22% / +2.61% a month (Paper trading, WRT other, both with results &
+deals; before: +2.02% / +2.35% / +2.15% / +2.41%), worst fall 28.6% / 27.3% / 28.1% / 25.6% (before 21% to 26%): real margins were lower, so the test holds
+more at once. That is ₹13 to ₹14 lakh, above the ₹12 lakh the owner accepts.
+
+Option accounts, with real margins, 10% kept free, margin calls and the new exits (8 repeats, run on GitHub): +₹64,500 / +₹70,100 / +₹64,100 /
++₹69,800 a month, since 2024 +₹56,800 / +₹68,900 / +₹58,100 / +₹71,000, worst fall ₹8.6 / ₹9.5 / ₹9.6 / ₹9.6 lakh, 66% won, 5 to 9 margin calls.
 
 ## The exit department (Exit analysis page, since 24 Dec 2026)
 
@@ -534,7 +584,8 @@ Ideas are tested on share prices of the large companies in the database, with fi
 - Results were much better before 2019 than since. Judge it on the recent years.
 - Falls of ₹5 to ₹11 lakh from a high are normal for these rules, and nothing stops trading for good.
 - The exchange's position limits (F&O ban days) are not in the test or the account: the ban history is
-  not in the stored data. Past margins and slippage are estimates. Profits are not reinvested.
+  not in the stored data. Slippage is an estimate; past margins are NSE's, without its extra
+  margins for single stocks. Profits are not reinvested.
 - The account's margin rates are as of 21 Dec 2026 and must be refreshed; a stock without one is never traded.
 - Intraday, open trades are shown with the share's delayed price; the evening file settles them.
 - If NSE's files are late, the account waits and says so.
