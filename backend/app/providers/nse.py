@@ -7,6 +7,7 @@ holiday or not published yet, and is left out; nothing is filled in."""
 from __future__ import annotations
 
 import datetime as dt
+import html
 import http.client
 import io
 import logging
@@ -237,7 +238,7 @@ def parse_margins(text: str) -> pd.DataFrame:
     for block in text.split("<phyPf>")[1:]:
         found = _SCAN.search(block.split("</phyPf>")[0])
         if found and float(found[2]) > 0:
-            rows.append((found[1], float(found[2]), float(found[3])))
+            rows.append((html.unescape(found[1]), float(found[2]), float(found[3])))
     return pd.DataFrame(rows, columns=["sym", "p", "scan"])
 
 

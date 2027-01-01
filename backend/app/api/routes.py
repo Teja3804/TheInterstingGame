@@ -19,12 +19,13 @@ from app.api.deps import (
     get_quotes,
     get_riskdesk,
     get_settings_dep,
+    get_traders,
     get_world,
 )
 from app.config import Settings
 from app.core import freshness
 from app.db import get_db
-from app.services import events_page, options, world_page
+from app.services import events_page, options, together, world_page
 from app.services.analysis import AnalysisService, iso_utc, series_to_json
 from app.services.calendars import MarketClock, utc_now
 from app.services.futures import FuturesService
@@ -462,3 +463,15 @@ def option_accounts(
     if not sellers:
         raise HTTPException(status_code=404, detail="the option accounts are off")
     return options.page(sellers, db, utc_now())
+
+
+@router.get("/together")
+def all_accounts(
+    db: Session = Depends(get_db),
+    traders: dict[str, FuturesService] = Depends(get_traders),
+    sellers: dict[str, options.OptionsService] = Depends(get_options),
+) -> dict[str, Any]:
+    """Every PAPER account as if one person held them all."""
+    if not traders:
+        raise HTTPException(status_code=404, detail="the futures plan is off")
+    return together.page(traders, sellers, db, utc_now())

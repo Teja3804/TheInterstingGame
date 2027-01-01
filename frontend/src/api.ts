@@ -427,6 +427,8 @@ export interface FuturesResponse {
     fresh?: FreshStarts & { recent?: FreshStarts };
     stocks: number;
     ever: number;
+    /** 95% range of the average month when whole years are drawn again at random. */
+    redrawn?: [number, number];
     shaken: {
       runs: number;
       avg_month_pct: number;
@@ -835,10 +837,35 @@ export interface OptionAccount {
   fills?: OptionFill[];
   months?: { month: string; pnl: number }[];
   notes?: { date: string; title: string }[];
-  shocks?: { move_pct: number; pnl: number }[];
-  if_all_wrong_5?: number;
+  shocks?: { move_pct: number; pnl: number; margin: number }[];
+  /** Every stock moves 5% against us at once. */
+  all_wrong?: { pnl: number; margin: number; value: number };
   gap?: (OptionGap & { options: number }) | null;
 }
+/** together.json: every PAPER account as if one person held them all. */
+export interface TogetherResponse {
+  as_of: string | null;
+  accounts: { key: OptionAccountKey; kind: "futures" | "options"; open: number; margin: number; pnl: number }[];
+  trades: number;
+  different: number;
+  margin: number;
+  pnl: number;
+  one_stock_pct: number;
+  stocks: {
+    symbol: string;
+    futures: number;
+    options: number;
+    gains_if: "rises" | "falls" | "mixed";
+    worst: number;
+    worst_if: "falls" | "rises";
+  }[];
+  more: number;
+  wide_pct: number;
+  all_wrong: number;
+  market_down: number;
+  market_up: number;
+}
+
 export interface OptionsResponse {
   accounts: OptionAccount[];
 }
@@ -877,5 +904,6 @@ export const screens = {
   exits: () => request<ExitsResponse>(SNAPSHOT ? "./data/exits.json" : "/api/exits"),
   world: () => request<WorldResponse>(SNAPSHOT ? "./data/world.json" : "/api/world"),
   events: () => request<EventsResponse>(SNAPSHOT ? "./data/events.json" : "/api/events"),
+  together: () => request<TogetherResponse>(SNAPSHOT ? "./data/together.json" : "/api/together"),
   options: () => request<OptionsResponse>(SNAPSHOT ? "./data/options.json" : "/api/options"),
 };

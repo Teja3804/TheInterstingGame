@@ -133,6 +133,15 @@ def events_due(
     return out
 
 
+def keep_margins(state: Path, day: dt.date) -> None:
+    """NSE's margins of the session. Without them the last known ones are used."""
+    try:
+        if margins.keep_today(state, day):
+            print(f"margins for {day}")
+    except Exception:  # noqa: BLE001
+        logging.getLogger(__name__).exception("no margin file this time")
+
+
 def options_due(path: Path, feed: dict[str, Any]) -> bool:
     futures = get_settings().futures
     if futures is None or futures.options is None or not futures.options.enabled:
@@ -201,6 +210,7 @@ def update(
             print(f"{day}: not published")
             break
         nse_model.add_day(state, day, found)
+        keep_margins(state, day)
         have.append(day)
         print(f"{day}: {len(found.futures)} futures, {len(found.options)} option rows")
     feed = nse_model.read_feed(feed_path)
@@ -225,7 +235,7 @@ def update(
     data = nse_model.load(state)
     scores, rules, own = nse_model.update_scores(state, data)
     fut = nse_model.futures_table(state)
-    contracts = nse_model.load_contracts(data, fut)
+    contracts = nse_model.load_contracts(data, fut, state)
     if done:
         if also_world and world_path is not None:
             _world(state, world_path, now, data, (scores, rules, own), fut, contracts)

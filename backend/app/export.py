@@ -22,11 +22,12 @@ from app.api.deps import (
     get_paper,
     get_quotes,
     get_riskdesk,
+    get_traders,
     get_world,
 )
 from app.config import get_settings
 from app.db import get_session_factory, init_db
-from app.services import events_page, options, world_page
+from app.services import events_page, options, together, world_page
 from app.services.analysis import iso_utc
 from app.services.calendars import utc_now
 
@@ -78,13 +79,18 @@ def export(output: Path, scheduled: bool = False) -> int:
                 _write(output / "events.json", page)
             if get_options():
                 _write(output / "options.json", options.page(get_options(), db, utc_now()))
+            _write(
+                output / "together.json",
+                together.page(get_traders(), get_options(), db, utc_now()),
+            )
         else:
             _write(output / "paper.json", get_paper().payload(db, utc_now()))
             _write(output / "riskdesk.json", get_riskdesk().payload(db, utc_now()))
         # status, quotes, paper, riskdesk; with the futures plan also exits, and one file for the
-        # second account, one for the two with company events and one for the option accounts.
+        # second account, one for the two with company events, one for the option accounts
+        # and one for all of them together.
         more = [get_world(), get_events(), get_options()]
-        count = 4 if futures is None else 5 + sum(bool(x) for x in more)
+        count = 4 if futures is None else 6 + sum(bool(x) for x in more)
     return count
 
 

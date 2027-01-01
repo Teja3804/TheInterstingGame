@@ -120,12 +120,21 @@ def test_a_planted_link_is_found_and_the_rest_is_not() -> None:
     assert world.explain(links, levels, len(DAYS) - 1, "S5", set()) == []
 
 
-def test_a_bad_print_is_ignored_and_an_old_price_is_not_used() -> None:
+def test_a_bad_print_is_left_out_only_once_the_next_price_has_shown_it() -> None:
     known = prices()
     spiked = known["SPX"].copy()
     spiked.iloc[900] *= 1.4
     clean = world.levels(known | {"SPX": spiked}, MARKETS, DAYS, NEXT)
-    assert clean.morning["us"].iloc[900] == known["SPX"].iloc[899]
+    # On that day nobody can know: the reading is the one the live job would have made.
+    assert clean.morning["us"].iloc[900] == spiked.iloc[900]
+    cut = world.levels(known | {"SPX": spiked.iloc[:901]}, MARKETS, DAYS[:901], DAYS[901])
+    for made in (lambda x: x.night(), lambda x: x.over(1), lambda x: x.over(5), lambda x: x.day()):
+        pd.testing.assert_frame_equal(made(clean).iloc[:901], made(cut), check_freq=False)
+    # A day later it is known, and the way back is not read as a crash.
+    assert clean.over(1)["us"].iloc[901] == pytest.approx(
+        np.log(known["SPX"].iloc[901] / known["SPX"].iloc[899])
+    )
+    assert clean.night()["us"].iloc[901] == clean.over(1)["us"].iloc[901]
     ended = world.levels(known | {"SPX": known["SPX"].iloc[:1000]}, MARKETS, DAYS, NEXT)
     assert np.isnan(ended.morning["us"].iloc[1100])
 

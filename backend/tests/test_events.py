@@ -286,3 +286,35 @@ def test_the_reason_starts_with_the_company_event() -> None:
     out = events_model.lead_with_events({"A.NS": "calm", "B.NS": "jumpy"}, seen)
     assert out["A.NS"] == "moved +8.0% on its results (16 Jan), funds sold a block (20 Jan), calm"
     assert out["B.NS"] == "jumpy"
+
+
+def test_every_evening_knows_only_what_was_filed_by_then() -> None:
+    """The whole history, made today, holds on each evening what the live job would have made then."""
+    rng = np.random.default_rng(8)
+    index = pd.DatetimeIndex(pd.to_datetime([d.isoformat() for d in DAYS]))
+    names = list("ABCDEF")
+    steps = rng.normal(0, 0.02, (len(index), len(names)))
+    close = pd.DataFrame(100 * np.exp(steps.cumsum(axis=0)), index, names)
+    usual = pd.DataFrame(0.02, index, names)
+    ranked = close.notna()
+    met, sent = [], []
+    for name in names:
+        for start in range(3, len(DAYS) - 6, 12):
+            when = pd.Timestamp(DAYS[start + int(rng.integers(0, 4))])
+            met.append((name, when))
+            if rng.random() < 0.85:  # filed up to two days later, at any hour
+                sent.append(
+                    (name, when + pd.Timedelta(minutes=int(rng.integers(9 * 60, 3 * 1440))))
+                )
+    meets = pd.DataFrame(met, columns=["sym", "d"])
+    files = pd.DataFrame(sent, columns=["sym", "at"])
+    none = pd.DataFrame({"sym": [], "d": pd.to_datetime([]), "net": []})
+    whole = events.find(close, usual, ranked, meets, files, none)
+    for n in range(5, len(index)):
+        evening = index[n] + pd.Timedelta(hours=18, minutes=30)
+        then = events.find(
+            close.iloc[: n + 1], usual.iloc[: n + 1], ranked.iloc[: n + 1], meets,
+            files[files["at"] < evening], none,
+        )  # fmt: skip
+        for made, known in ((whole.age, then.age), (whole.z, then.z)):
+            pd.testing.assert_series_equal(made.iloc[n], known.iloc[n])

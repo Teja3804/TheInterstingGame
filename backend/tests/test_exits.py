@@ -277,8 +277,13 @@ def test_a_jumpy_stock_needs_a_bigger_move_and_a_better_replacement_counts() -> 
     seen = verdict(view, 10, 1.0, 5, 0.25)
     assert seen["state"] == "too early"
     assert (seen["too_early"], seen["no_difference"]) == (6, 6)
-    covered = verdict(view, 10, 1.0, 5, 0.25, {t.key: 50.0 for t in trades})
-    assert covered["state"] == "worth it" and covered["swaps_ahead"] == 600
+    covered = verdict(view, 10, 1.0, 5, 0.25, {t.key: 40.0 + n for n, t in enumerate(trades)})
+    assert covered["state"] == "worth it" and covered["swaps_ahead"] == 546
+    # One lucky replacement, or a few, or gains no better than luck excuse nothing.
+    one = {trades[0].key: 1.0}
+    luck = {t.key: 500.0 if n == 0 else -40.0 for n, t in enumerate(trades)}
+    for thin in (one, {t.key: 50.0 + n for n, t in enumerate(trades[:4])}, luck):
+        assert verdict(view, 10, 1.0, 5, 0.25, thin)["state"] == "too early"
 
 
 # -- the account and its page ------------------------------------------------------------------

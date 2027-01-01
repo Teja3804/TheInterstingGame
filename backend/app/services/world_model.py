@@ -31,7 +31,7 @@ from app.services.exit_review import exit_plan
 logger = logging.getLogger(__name__)
 
 WORLD_FEED = "futures-world.json"
-VERSION = "2026-12-25.1"  # change when the conditions or their timing change
+VERSION = "2026-12-31.1"  # change when the conditions or their timing change
 STOPS = (200_000.0, 300_000.0, 400_000.0, None)  # monthly loss limits compared on the page
 STOP_RUNS = 4
 # The markets the risk desk shakes one by one, for both accounts.

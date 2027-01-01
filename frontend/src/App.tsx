@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { asFutures, screens, SNAPSHOT, type StatusResponse } from "./api";
 import { formatInstant } from "./format";
 import { AlertBanner, RiskDeskPanel } from "./components/RiskDesk";
+import { Together } from "./components/Together";
 import { DataStatus } from "./pages/DataStatus";
 import { CompanyEvents } from "./pages/CompanyEvents";
 import { ExitAnalysis } from "./pages/Exits";
@@ -113,6 +114,7 @@ export function App() {
               {view === "risk" && (
                 <>
                   {desk.data && <RiskDeskPanel desk={desk.data} zone={ZONE} />}
+                  <Together />
                   <FuturesRisk data={futures} />
                 </>
               )}

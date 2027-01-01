@@ -15,8 +15,10 @@ import numpy as np
 import pandas as pd
 
 LATE = 15 * 60 + 15  # minutes: results filed after this move the next session
+EVENING = 18 * 60 + 30  # a filing later than this is not known when that evening's ranking is made
 HABIT = 6  # filing time unknown: judged by the company's last six
 FAR = 9999
+NEVER = 10**9
 BIG = 3.0  # a reaction counts up to three usual daily ranges
 
 
@@ -24,7 +26,7 @@ BIG = 3.0  # a reaction counts up to three usual daily ranges
 class Events:
     """Sessions by stocks. `age` counts the sessions since the reaction (0 on its day)."""
 
-    results: pd.DataFrame  # sym, d, session (index of the reaction), move, z
+    results: pd.DataFrame  # sym, d, session (index of the reaction), until, move, z
     age: pd.DataFrame
     z: pd.DataFrame  # the reaction in usual daily ranges, against the market
     sold: pd.DataFrame  # funds' net selling in block deals that day, crore
@@ -34,11 +36,19 @@ def reaction_sessions(
     days: Sequence[dt.date], meetings: pd.DataFrame, filings: pd.DataFrame
 ) -> pd.DataFrame:
     """For each meeting on results, the first session whose close knows them. Filed during trading:
-    that session; later: the next one. Without a filing time the company's own habit decides."""
+    that session; later: the next one. Without a filing time the company's own habit decides.
+
+    Until the filing arrives only the habit is known. So a meeting can have two rows: the guess, which
+    counts until the evening that knows the filing (`until`, a session), and the final one."""
     at = np.array([d.isoformat() for d in days], dtype="datetime64[D]")
     filed = {str(s): np.sort(g.to_numpy()) for s, g in filings.groupby("sym")["at"]}
     habit: dict[str, list[bool]] = {}
     rows = []
+
+    def session(day: pd.Timestamp, late: bool) -> int:
+        i = int(np.searchsorted(at, np.datetime64(day, "D")))
+        return i + 1 if late and i < len(at) and at[i] == np.datetime64(day, "D") else i
+
     announced: Any = meetings.sort_values(["d", "sym"]).itertuples()
     for m in announced:
         times = filed.get(str(m.sym))
@@ -47,20 +57,20 @@ def reaction_sessions(
             k = int(np.searchsorted(times, np.datetime64(m.d)))
             if k < len(times) and times[k] < np.datetime64(m.d + pd.Timedelta(days=3)):
                 when = pd.Timestamp(times[k])
+        guess = session(m.d, float(np.mean(habit.get(str(m.sym), [True])[-HABIT:])) >= 0.5)
         if when is None:
-            day = m.d
-            late = float(np.mean(habit.get(str(m.sym), [True])[-HABIT:])) >= 0.5
-        else:
-            day = when.normalize()
-            late = when.hour * 60 + when.minute >= LATE
-            # Filed after the meeting's own day counts as a late one when guessing next time.
-            habit.setdefault(str(m.sym), []).append(late or day > m.d)
-        i = int(np.searchsorted(at, np.datetime64(day, "D")))
-        if late and i < len(at) and at[i] == np.datetime64(day, "D"):
-            i += 1
-        rows.append((str(m.sym), m.d, i if i < len(at) else -1))
-    out = pd.DataFrame(rows, columns=["sym", "d", "session"])
-    return out[out["session"] > 0].drop_duplicates(["sym", "session"], ignore_index=True)
+            rows.append((str(m.sym), m.d, guess, NEVER))
+            continue
+        day, minute = when.normalize(), when.hour * 60 + when.minute
+        # Filed after the meeting's own day counts as a late one when guessing next time.
+        habit.setdefault(str(m.sym), []).append(minute >= LATE or day > m.d)
+        final, seen = session(day, minute >= LATE), session(day, minute >= EVENING)
+        if guess < min(seen, final):
+            rows.append((str(m.sym), m.d, guess, seen))
+        rows.append((str(m.sym), m.d, final, NEVER))
+    out = pd.DataFrame(rows, columns=["sym", "d", "session", "until"])
+    out = out[(out["session"] > 0) & (out["session"] < len(at))]
+    return out.drop_duplicates(["sym", "session", "until"], ignore_index=True)
 
 
 def find(
@@ -98,9 +108,12 @@ def find(
         moves.append(100 * own)
         sizes.append(z)
         if np.isfinite(z):
-            age[i:, j] = np.arange(len(days) - i)
-            size[i:, j] = z
+            end = min(int(r.until), len(days))
+            age[i:end, j] = np.arange(end - i)
+            size[i:end, j] = z
+    # The page names the reactions that still count: a guess the filing has corrected does not.
     table = table.assign(move=moves, z=sizes)
+    table = table[table["until"] > len(days)].drop_duplicates(["sym", "session"], ignore_index=True)
 
     at = np.array([d.isoformat() for d in days], dtype="datetime64[D]")
     sold = np.zeros(prices.shape)

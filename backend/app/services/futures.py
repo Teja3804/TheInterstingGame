@@ -258,6 +258,9 @@ class FuturesService:
                 wanted = near[0]
             if margin is None:
                 continue
+            # NSE's rate of the evening when it is higher than the one on file: rates change daily, and
+            # the one on file also holds the extra margin NSE asks for some stocks.
+            margin = max(margin, q.get("margin_pct") or 0.0)
             o, h, low, c, lot = contracts[wanted][:5]
             traded, cost = contracts[wanted][5:7] if len(contracts[wanted]) > 5 else (1, None)
             out[symbol] = Quote(
@@ -363,6 +366,10 @@ class FuturesService:
             factor = (today["quotes"].get(position.symbol) or {}).get("factor") or 1.0
             if factor != 1.0:
                 engine.split(position, factor)
+        for order in state.pending:
+            factor = (today["quotes"].get(order.symbol) or {}).get("factor") or 1.0
+            if factor != 1.0:
+                engine.split_order(order, factor)
         quotes, signals, leave = self._evening(db, feed, state, day, extra, history)
         expiry = self.expiry(day).isoformat()
         result = engine.step(

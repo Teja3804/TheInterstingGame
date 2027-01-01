@@ -124,3 +124,16 @@ def get_options() -> dict[str, OptionsService]:
         for name in account_keys(settings)
         if (ranking := rankings[name]) is not None
     }
+
+
+@lru_cache(maxsize=1)
+def get_traders() -> dict[str, FuturesService]:
+    """Every futures account, by the ranking it follows."""
+    first, second, marked = get_futures(), get_world(), get_events()
+    found = {
+        "plain": first,
+        "world": second,
+        "events": marked.get("plain"),
+        "world-events": marked.get("world"),
+    }
+    return {name: service for name, service in found.items() if service is not None}

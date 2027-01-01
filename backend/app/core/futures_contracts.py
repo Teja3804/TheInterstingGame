@@ -14,7 +14,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from app.core.futures import Quote
+from app.core.futures import BASE_BPS, Quote
 
 Array = np.ndarray
 ROOM_DAYS = (
@@ -23,30 +23,36 @@ ROOM_DAYS = (
 # most traded, so it costs least; next month's was used too early before (BACKTEST: -0.25 a month)
 LEAVE_DAYS = 2  # a trade closes when its contract has this many sessions left
 MARGIN_FLOOR, MARGIN_BASE, MARGIN_SLOPE = 17.65, 9.4, 6.8
-BASE_BPS = 3.0  # half the usual gap between buyers and sellers, 0.01%
 
 
-def contract_lots(fut: pd.DataFrame) -> pd.Series:
-    """Shares per contract for every row: the stated size, or the one the turnover implies."""
+def contract_lots(fut: pd.DataFrame, factor: pd.DataFrame | None = None) -> pd.Series:
+    """Shares per contract for every row: the stated size, or the one the turnover implies. `factor`:
+    the split factors by day and stock, so a size seen before a split still counts after it."""
     middle = (fut["h"] + fut["l"] + fut["c"]) / 3
     seen = np.where((fut["n"] >= 5) & (fut["h"] > 0), fut["val"] * 1e5 / fut["n"] / middle, np.nan)
     frame = pd.DataFrame({"sym": fut["sym"], "exp": fut["exp"], "d": fut["d"], "seen": seen})
     # The size of a contract changes only with a split or a new rule, so nearby days agree.
     # Past and same-day values only.
     frame = frame.sort_values(["sym", "exp", "d"])
+    scale = pd.Series(1.0, frame.index)
+    if factor is not None:
+        grown = factor.fillna(1.0).cumprod().stack()
+        at = pd.MultiIndex.from_arrays([frame["d"], frame["sym"]])
+        scale = pd.Series(grown.reindex(at).to_numpy(float), frame.index).fillna(1.0)
+        frame["seen"] *= scale
     usual = frame.groupby(["sym", "exp"])["seen"].transform(
         lambda x: x.rolling(5, min_periods=1).median().ffill()
     )
     other = frame.assign(u=usual).groupby(["sym", "d"])["u"].transform("median")
-    lots = usual.fillna(other).round().reindex(fut.index)
+    lots = (usual.fillna(other) / scale).round().reindex(fut.index)
     stated = fut["lot"].where(fut["lot"] > 0)
     out: pd.Series = stated.fillna(lots)
     return out
 
 
 def usual_margin(volatility: Array) -> Array:
-    """Margin rate in percent from a stock's daily volatility. Past rates are not published in one
-    place; this is the pattern of the 197 rates read on 21 Dec 2026 (rank correlation 0.74)."""
+    """Margin rate in percent from a stock's daily volatility, where NSE's margin files have none: the
+    pattern of the 197 rates read on 21 Dec 2026 (rank correlation 0.74)."""
     out: Array = np.maximum(MARGIN_FLOOR, MARGIN_BASE + MARGIN_SLOPE * 100 * volatility)
     return out
 
@@ -67,6 +73,7 @@ class Contracts:
     volatility: Array
     margin_pct: Array
     room_days: int = ROOM_DAYS
+    margin_known: Array | None = None  # where the rate is NSE's own, not the estimate
 
     def sessions_left(self, i: int, end: dt.date) -> int:
         """Sessions after day `i` up to `end`; weekdays stand in for days not reached yet."""
@@ -150,10 +157,11 @@ def build(
     factor: pd.DataFrame,
     atr_pct: pd.DataFrame,
     volatility: pd.DataFrame,
+    margin_pct: pd.DataFrame | None = None,
 ) -> Contracts:
-    """`fut` is NSE's table of futures (renamed symbols, `d` as dates)."""
+    """`fut` is NSE's table of futures (renamed symbols, `d` as dates); `margin_pct` its real margins."""
     f = fut.copy()
-    f["lot"] = contract_lots(f)
+    f["lot"] = contract_lots(f, factor)
     where = {d: i for i, d in enumerate(days)}
     column = {s: j for j, s in enumerate(symbols)}
     f["r"], f["q"] = f["d"].dt.date.map(where), f["sym"].map(column)
@@ -183,6 +191,11 @@ def build(
 
     swing = panel(volatility)
     margin = usual_margin(np.nan_to_num(swing, nan=0.03))
+    known = np.zeros(margin.shape, bool)
+    if margin_pct is not None:
+        real = panel(margin_pct)
+        known = np.isfinite(real)
+        margin = np.where(known, real, margin)
     return Contracts(
         list(days),
         list(symbols),
@@ -195,4 +208,5 @@ def build(
         panel(atr_pct),
         swing,
         margin,
+        margin_known=known,
     )

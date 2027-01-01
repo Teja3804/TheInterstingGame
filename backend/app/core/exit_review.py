@@ -16,7 +16,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from app.core.futures import LONG, Fill
+from app.core.futures import ENDED, EXPIRING, GONE, LONG, Fill
 from app.core.futures_contracts import Contracts
 
 SAME_SIDE_FIRST_DAYS = 7  # a place left empty longer than this was not replaced
@@ -214,6 +214,7 @@ def study(
 
     after: list[dict[Any, Any]] = []
     swaps: list[dict[str, Any]] = []
+    mornings: list[dict[str, Any]] = []
     for number, fills in enumerate(runs):
         trades = trades_from(vars(f) for f in fills)
         by_key = {t.key: t for t in trades}
@@ -242,11 +243,29 @@ def study(
                 "reason": kind(old.reason),
                 "date": new.opened,
                 "run": number,
+                "same_day": old.closed == new.opened,
+                "same_side": old.side == new.side,
             }
             for h in SWAP_HORIZONS:
                 entry[f"old{h}"] = move(old, sold, new.opened, h)
                 entry[f"new{h}"] = move(new, bought, new.opened, h)
             swaps.append(entry)
+        # Who replaced whom is a guess when several change on one morning: all against all is not.
+        by_day: dict[str, tuple[list[Trade], list[Trade]]] = {}
+        for t in trades:
+            by_day.setdefault(t.opened, ([], []))[1].append(t)
+            if t.closed and t.exit is not None and not t.reason.startswith(STOPPED):
+                by_day.setdefault(t.closed, ([], []))[0].append(t)
+        for day, (out_, in_) in by_day.items():
+            if not out_ or not in_ or day not in row:
+                continue
+            entry = {"date": day, "run": number}
+            for h in SWAP_HORIZONS:
+                sold_moves = [move(t, level(t, t.exit or 0.0, day), day, h) for t in out_]
+                bought_moves = [move(t, level(t, t.entry, day), day, h) for t in in_]
+                entry[f"old{h}"] = float(np.mean(sold_moves))
+                entry[f"new{h}"] = float(np.mean(bought_moves))
+            mornings.append(entry)
 
     def count(frame: pd.DataFrame) -> int:
         return int((frame["run"] == 0).sum())
@@ -279,7 +298,15 @@ def study(
     }
     if not s.empty:
         kinds = [("every swap", s), *((str(k), g) for k, g in s.groupby("reason"))]
-        kinds += [(f"since {recent[:4]}", s[s["date"] >= recent])]
+        faded = s[s["reason"] == "rank faded"]
+        quick = faded["same_day"] & faded["same_side"]
+        kinds += [
+            ("rank faded, replaced the same morning, same side", faded[quick]),
+            ("rank faded, replaced on a later day", faded[~faded["same_day"]]),
+            ("replaced by the other side", s[~s["same_side"]]),
+            (f"since {recent[:4]}", s[s["date"] >= recent]),
+            ("all sold against all bought, per morning", pd.DataFrame(mornings)),
+        ]
         out["swap_horizons"] = list(SWAP_HORIZONS)
         out["swaps"] = [
             {
@@ -313,8 +340,12 @@ def kind(reason: str) -> str:
         "time limit": "time limit",
         "gave back part of its best profit": "gave back profit",
         "target": "target reached",
+        "risk limit": "monthly loss limit",
+        EXPIRING: "contract about to end",
+        ENDED: "contract about to end",
+        GONE: "left futures trading",
     }
-    return known.get(reason, "loss limit or contract end")
+    return known.get(reason, "other")
 
 
 def _round(value: float, digits: int = 2) -> float | None:

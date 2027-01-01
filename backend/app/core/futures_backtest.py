@@ -89,6 +89,10 @@ def run(
                 factor = float(contracts.factor[at, col_of[p.symbol]])
                 if factor != 1.0:
                     futures.split(p, factor)
+            for order in state.pending:
+                factor = float(contracts.factor[at, col_of[order.symbol]])
+                if factor != 1.0:
+                    futures.split_order(order, factor)
             using = {o.symbol: o.contract for o in state.pending}
             using |= {p.symbol: p.contract for p in state.positions.values()}
             for symbol in needed:

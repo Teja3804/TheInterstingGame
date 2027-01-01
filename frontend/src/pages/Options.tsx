@@ -324,15 +324,27 @@ function Risk({ data }: { data: OptionAccount }) {
                 </td>
               ))}
             </tr>
+            <tr>
+              <td>Margin then needed</td>
+              {data.shocks?.map((s) => (
+                <td key={s.move_pct} className="num">
+                  {inr(s.margin)}
+                </td>
+              ))}
+            </tr>
           </tbody>
         </table>
       </div>
-      <p>
-        If every stock moved 5% against us at once: <b>{inr(data.if_all_wrong_5, true)}</b>.
-      </p>
+      {data.all_wrong && (
+        <p>
+          If every stock moved 5% against us at once: <b>{inr(data.all_wrong.pnl, true)}</b>. The account
+          would be worth {inr(data.all_wrong.value)} and need {inr(data.all_wrong.margin)} of margin
+          {data.all_wrong.margin > data.all_wrong.value && ", so some trades would have to close"}.
+        </p>
+      )}
       <p className="footnote">
-        A sold option earns at most its premium and can lose many times that. Estimates at today&apos;s
-        volatility; in a real shock it jumps too, which costs more.
+        A sold option earns at most its premium and can lose many times that. Volatility is assumed to jump as
+        on the worst tenth of such days since 2013.
       </p>
     </Section>
   );
