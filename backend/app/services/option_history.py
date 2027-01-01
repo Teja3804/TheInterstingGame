@@ -2,8 +2,9 @@
 accounts run on, over NSE's own option prices since 2012.
 
 Prices: `strikes_<year>.parquet` and `far_<year>.parquet` on branch `nse-options`
-(d, sym, exp, k, call, o, c, n): every option of a ranked stock that traded, up to 48 days to expiry, within 15.5% of the nearest future or
-near a price the stock had in the 45 sessions before: an account can still hold such a strike."""
+(d, sym, exp, k, call, o, c, n): every option of a ranked stock that traded, up to 48
+days to expiry, within 15.5% of the nearest future or near a price the stock had in the 45 sessions
+before: an account can still hold such a strike."""
 
 from __future__ import annotations
 
