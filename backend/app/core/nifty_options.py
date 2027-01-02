@@ -323,18 +323,21 @@ def run(rules: Rules, state: State, plan: Plan, market: Market, upto: int = MINU
                 and abs(index - state.centre) >= rules.shift_points
             ):
                 waiting = "shift", f"Nifty moved {index - state.centre:+.0f} points"
-        elif not held and waiting is None and plan.sessions_left == 1:
-            if minute == rules.close_minute or (minute > rules.close_minute and not out.gauges):
-                seen = gauge(minute, index)
-                if seen is not None:
-                    out.gauges.append((minute, seen[1]))
-                    strike, level = seen[0], seen[2]
-                    if seen[1] >= rules.sell_from:
-                        waiting = "open", f"options are dear (D {seen[1]:.2f})"
-                    else:
-                        out.notes.append(
-                            f"No trade: D was {seen[1]:.2f}, below {rules.sell_from:g}"
-                        )
+        elif (
+            not held
+            and waiting is None
+            and plan.sessions_left == 1
+            and minute >= rules.close_minute
+            and not out.gauges
+        ):
+            seen = gauge(minute, index)
+            if seen is not None:
+                out.gauges.append((minute, seen[1]))
+                strike, level = seen[0], seen[2]
+                if seen[1] >= rules.sell_from:
+                    waiting = "open", f"options are dear (D {seen[1]:.2f})"
+                else:
+                    out.notes.append(f"No trade: D was {seen[1]:.2f}, below {rules.sell_from:g}")
         if waiting is None:
             continue
         what, why = waiting
