@@ -1,0 +1,26 @@
+{
+ "made_on": "2027-01-01",
+ "first": "2021-11-17",
+ "last": "2026-11-13",
+ "lots": 15,
+ "avg_month": 52843,
+ "recent_month": 57871,
+ "low_month": 34989,
+ "high_month": 71133,
+ "worst_month": -130235,
+ "worst_day": -168793,
+ "worst_fall": 245447,
+ "months_up_pct": 69,
+ "won_pct": 74,
+ "trades": 148,
+ "trades_per_month": 2.4,
+ "years": {
+  "2021": 143666,
+  "2022": 816287,
+  "2023": 238004,
+  "2024": 544740,
+  "2025": 863160,
+  "2026": 617569
+ },
+ "double_gap_month": 48919
+}
