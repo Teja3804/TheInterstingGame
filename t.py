@@ -1,28 +1,20 @@
-import json,time,urllib.request,urllib.parse,http.cookiejar,datetime as dt
-jar=http.cookiejar.CookieJar(); s=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar)); s.addheaders=[("User-Agent","Mozilla/5.0"),("Accept","application/json,*/*"),("Referer","https://www.nseindia.com/")]
-def get(u,data=None,h={}):
-    time.sleep(.7)
-    try:
-        r=s.open(urllib.request.Request(u,data=data,headers=h),timeout=25); return r.status,r.read().decode('utf-8','replace')
-    except Exception as e: return repr(e)[:150],(e.read().decode('utf-8','replace')[:200] if hasattr(e,'read') else '')
-B="https://www.nseindia.com/"
-print("LOOK first",get(B+"get-quotes/derivatives?symbol=NIFTY")[0])
-c,t=get(B+"api/NextApi/apiClient/GetQuoteApi?"+urllib.parse.urlencode(dict(functionName="getSymbolDerivativesData",symbol="NIFTY")))
-print("LOOK deriv",c,len(t))
-try:
-    d=json.loads(t)["data"]; print("LOOK n",len(d),{k:sum(x.get('instrumentType')==k for x in d) for k in {x.get('instrumentType') for x in d}}); o=[x for x in d if x.get('instrumentType')=='OPTIDX']; o.sort(key=lambda x:-float(x.get('totalTradedVolume') or 0)); print("LOOK row",json.dumps(o[0])); ident=o[0].get('identifier'); print("LOOK exp",sorted({x['expiryDate'] for x in o},key=lambda z:dt.datetime.strptime(z,'%d-%b-%Y'))[:8])
-except Exception as e: print("LOOK err",repr(e),t[:300]); ident="OPTIDXNIFTY05-01-2027CE25300.00"
-for nm,u in {
- "chain":B+"api/option-chain-v3?"+urllib.parse.urlencode(dict(type="Indices",symbol="NIFTY",expiry="05-Jan-2027")),
- "contract info":B+"api/option-chain-contract-info?symbol=NIFTY",
- "chart old":B+"api/chart-databyindex?"+urllib.parse.urlencode(dict(index=ident)),
- "chart next":B+"api/NextApi/apiClient/GetQuoteApi?"+urllib.parse.urlencode(dict(functionName="getSymbolChartData",symbol=ident,days="1D")),
- "chart next 2":B+"api/NextApi/apiClient/GetQuoteApi?"+urllib.parse.urlencode(dict(functionName="getIntradayChartData",identifier=ident)),
- "index chart":B+"api/NextApi/apiClient/indexTrackerApi?"+urllib.parse.urlencode(dict(functionName="getIndexChart",index="NIFTY 50",flag="1D")),
- "index old":B+"api/chart-databyindex?"+urllib.parse.urlencode(dict(index="NIFTY 50",indices="true")),
-}.items():
-    c,t=get(u); print("LOOK",nm,c,len(t),t[:420].replace("\n"," "),"...",t[-160:].replace("\n"," "))
-print("LOOK charting",get("https://charting.nseindia.com/")[0])
-for nm,u,b in (("dyn","https://charting.nseindia.com/v1/exchanges/symbolsDynamic",dict(symbol="NIFTY",segment="FO")),("search","https://charting.nseindia.com/v1/exchanges/symbolsDynamic?symbol=NIFTY&segment=FO",None)):
-    c,t=get(u,json.dumps(b).encode() if b else None,{"Content-Type":"application/json"} if b else {}); print("LOOK",nm,c,len(t),t[:500])
-y=get("https://query1.finance.yahoo.com/v8/finance/chart/%5ENSEI?interval=1m&range=5d"); print("LOOK yahoo",y[0],len(y[1]),y[1][:300])
+# The account's own code on NSE's charts of the last session, as if 1 Jan 2027 were the day before expiry
+import sys,json,datetime as dt,pathlib,copy; sys.path.insert(0,'be')
+import app.services.nifty_options as s
+from app.core import nifty_options as core, nifty_swings as sw
+from app.providers.nse_intraday import NseIntraday
+from app.config import get_settings
+cfg=get_settings(); src=NseIntraday(); day=src.today(); print("LOOK day",day.day,"open",day.open,"known",day.known,"closes",day.closes()[:2],day.closes()[-2:],[day.index(m) for m in (355,359,360,365,374)])
+ex=src.expiries(); print("LOOK expiries",ex[:4])
+pathlib.Path('data').mkdir(exist_ok=True); s.REPO_ROOT=pathlib.Path('.'); import shutil; shutil.copy('seeds/nifty-swings.parquet','data/')
+svc=s.NiftyOptionsService(cfg,src); hist={"swings":[]}
+before=svc._swings(hist,day.day); print("LOOK swings before",len(before),before[-1]); 
+m=sw.measure(day.day.isoformat(),day.open,day.closes(),before[-1].close); print("LOOK measured from NSE",m); import pandas as pd; t=pd.read_parquet('data/nifty-swings.parquet'); print("LOOK same day in the table",t[t.date==day.day.isoformat()].values.tolist())
+st=core.State(value=5e6); seen,plan=svc._replay(st,hist,day,ex); print("LOOK real plan: sessions left",plan.sessions_left,"fills",len(seen.fills))
+ask=s.gauge(before,day.day.isoformat(),1,day.open,day.closes(),svc.cfg.day_profile); st=core.State(value=5e6)
+seen=core.run(svc.rules,st,core.Plan(day.day,ex[0],1,ask),day,day.known)
+print("LOOK pretend: gauges",seen.gauges,"notes",seen.notes,"finished",seen.finished,"failed",day.failed)
+for f in seen.fills: print("LOOK",f)
+print("LOOK centre",st.centre,"value",round(st.value),"margin",round(core.margin(svc.rules,st.legs,day.closes()[-1],day.day,ex[0],True)) if st.legs else 0)
+for mm in (365,): print("LOOK straddle",core.straddle(svc.rules,day,ex[0],day.index(mm),mm))
+e=src.earlier(); print("LOOK yahoo sessions",len(e),sorted(e)[-3:],[len(e[k][1]) for k in sorted(e)[-3:]],e[sorted(e)[-1]][0])

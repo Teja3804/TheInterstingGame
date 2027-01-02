@@ -1,0 +1,661 @@
+# The futures plan (PAPER only; asked for by the owner on 21 Dec 2026). While `enabled`, this
+# account replaces the share account in paper.yaml: that one stops moving and is kept.
+# Long and short stock futures, up to 16 stocks at a time, with at most 20 lakh used as margin out
+# of 50 lakh (the owner raised it from 10 to 15 lakh on 24 Dec and to 20 lakh on 25 Dec 2026). Both
+# accounts use these limits. Nothing here places a real order.
+enabled: true
+market: IN
+account_key: IN-futures-50L
+capital: 5000000
+margin_cap: 2000000            # the money put at work as margin
+notional_cap: 10000000         # total contract value: twice the account, about what 20 lakh of margin buys
+target_per_month: 200000       # 4% of 50 lakh. A goal to measure against; sizes never chase it
+max_positions: 16              # more stocks at the same size each; better than 12 bigger trades (BACKTEST)
+max_per_side: 8                # at most 8 longs and 8 shorts, so a market fall hits only one side
+max_per_sector: 4
+margin_share: 1.5              # one trade may need 1.5 equal shares of the margin (1.88 lakh). At 1.25 many
+                               # good stocks were skipped (BACKTEST: about +0.3 points a month)
+
+risk:
+  month_loss_limit: 200000     # lose this in a calendar month: close all, wait for the next month
+  total_loss_limit: null       # no stop on the total loss (the owner's decision, 24 Dec 2026)
+  fall_warning: 1200000        # the deepest fall from the highest value the owner accepts (25 Dec 2026). It
+                               # warns, it does not stop. About the usual worst fall since 2012 in the
+                               # tests; the worst of 24 repeats fell 15.5 lakh
+
+# Charges on stock futures at a discount broker (Zerodha charge list, read 21 Dec 2026).
+# STT 0.05% on the sell side applies since 1 Apr 2026. Slippage is an ESTIMATE.
+costs:
+  # The owner's rates (24 Dec 2026), INR: `first_lot` for the first lot of a trade and `extra_lot`
+  # for each further one, paid on entry; leaving is free. They replace the percentage charges
+  # below, which the AI lab still uses so that its older tests stay comparable.
+  first_lot: 350
+  extra_lot: 200
+  brokerage_pct: 0.03
+  brokerage_max: 20
+  stt_sell_pct: 0.05
+  exchange_pct: 0.00183
+  sebi_pct: 0.0001
+  stamp_buy_pct: 0.002
+  gst_pct: 18
+  slippage_bps: 5
+  carry_pct_per_year: 0        # real futures prices are used, so the premium is already in them
+
+# Monthly expiry days. Later months are worked out as the last Tuesday (or the session before).
+expiries: [2026-12-29, 2027-01-25, 2027-02-23]
+
+# Margin rate of each stock's January 2027 contract: overnight (NRML), Zerodha margin calculator,
+# read 21 Dec 2026. A stock without a rate here is ranked but never traded. Rates change daily:
+# NSE's own rate of the evening counts when it is higher. Refresh this list now and then. Contract sizes and prices come from NSE's file every evening.
+contracts:
+  as_of: 2026-12-21
+  # The group each stock counts in for `max_per_sector`: Yahoo's sector where it gives one (read
+  # 24 Dec 2026), the same groups by hand for the 48 stocks it leaves empty. The account and the
+  # past test both use this list; companies that left futures earlier are in `past_sectors`.
+  sectors:
+    Basic Materials:
+      [AMBUJACEM, APLAPOLLO, ASIANPAINT, GRASIM, HINDALCO, HINDZINC, JINDALSTEL, JSWSTEEL,
+       NATIONALUM, NMDC, PIDILITIND, PIIND, SAIL, SHREECEM, SOLARINDS, TATASTEEL,
+       ULTRACEMCO, UPL, VEDL]
+    Communication Services:
+      [BHARTIARTL, INDUSTOWER, NAUKRI]
+    Consumer Cyclical:
+      [AMBER, BAJAJ-AUTO, BOSCHLTD, CROMPTON, EICHERMOT, ETERNAL, HEROMOTOCO, HYUNDAI,
+       INDHOTEL, JUBLFOOD, KALYANKJIL, "M&M", MARUTI, MOTHERSON, NYKAA, PAGEIND, SONACOMS,
+       SWIGGY, TITAN, TMPV, TRENT, TVSMOTOR, UNOMINDA, VOLTAS]
+    Consumer Defensive:
+      [BRITANNIA, COLPAL, DABUR, DMART, GODFRYPHLP, GODREJCP, HINDUNILVR, ITC, MARICO,
+       NESTLEIND, PATANJALI, TATACONSUM, UNITDSPR, VBL]
+    Energy:
+      [ADANIENT, BPCL, COALINDIA, HINDPETRO, IOC, OIL, ONGC, PETRONET, RELIANCE]
+    Financial Services:
+      ["360ONE", ABCAPITAL, ANGELONE, AUBANK, AXISBANK, BAJAJFINSV, BAJFINANCE, BANDHANBNK,
+       BANKBARODA, BANKINDIA, BSE, CAMS, CANBK, CDSL, CHOLAFIN, FEDERALBNK, HDFCAMC,
+       HDFCBANK, HDFCLIFE, ICICIBANK, ICICIGI, IDFCFIRSTB, INDIANB, INDUSINDBK, IRFC,
+       JIOFIN, KFINTECH, KOTAKBANK, LICHSGFIN, LICI, LTF, MANAPPURAM, MCX, MFSL, MOTILALOFS,
+       MUTHOOTFIN, PAYTM, PFC, PNB, PNBHOUSING, POLICYBZR, RBLBANK, RECLTD, SBICARD,
+       SBILIFE, SBIN, SHRIRAMFIN, UNIONBANK, YESBANK]
+    Healthcare:
+      [ALKEM, APOLLOHOSP, AUROPHARMA, BIOCON, CIPLA, DIVISLAB, DRREDDY, FORTIS, GLENMARK,
+       LAURUSLABS, LUPIN, MANKIND, MAXHEALTH, SUNPHARMA, TORNTPHARM, ZYDUSLIFE]
+    Industrials:
+      [ABB, ADANIPORTS, ASHOKLEY, ASTRAL, BDL, BEL, BHARATFORG, BHEL, BLUESTARCO, CGPOWER,
+       COCHINSHIP, CONCOR, CUMMINSIND, DELHIVERY, GMRAIRPORT, "GVT&D", HAL, HAVELLS, INDIGO,
+       KEI, LT, MAZDOCK, NBCC, POLYCAB, POWERINDIA, RVNL, SIEMENS, SRF, SUPREMEIND, SUZLON,
+       TIINDIA]
+    Real Estate:
+      [DLF, GODREJPROP, LODHA, OBEROIRLTY, PHOENIXLTD, PRESTIGE]
+    Technology:
+      [COFORGE, DIXON, HCLTECH, INFY, KAYNES, KPITTECH, LTM, MPHASIS, OFSS, PERSISTENT,
+       PGEL, PREMIERENE, TATAELXSI, TCS, TECHM, WAAREEENER, WIPRO]
+    Utilities:
+      [ADANIENSOL, ADANIGREEN, ADANIPOWER, GAIL, JSWENERGY, NHPC, NTPC, POWERGRID,
+       TATAPOWER]
+  # The same groups by hand for companies that left futures before and for newer ones (read 1 Jan 2027).
+  past_sectors:
+    Basic Materials:
+      [AARTIIND, ACC, ATUL, BERGEPAINT, BHUSANSTL, CENTURYTEX, CHAMBLFERT, COROMANDEL,
+       DALBHARAT, DALMIABHA, DEEPAKNTR, FLUOROCHEM, GMDCLTD, GNFC, GSFC, HINDCOPPER,
+       INDIACEM, JKCEMENT, JSWISPAT, KSCL, NAVINFLUOR, RAIN, RAMCOCEM, STER, TATACHEM,
+       UNIPHOS, WELCORP, LLOYDSME]
+    Communication Services:
+      [DISHTV, IDEA, INDIAMART, INFRATEL, JUSTDIAL, MTNL, ONMOBILE, PVR, PVRINOX, RCOM,
+       SUNTV, TATACOMM, TV18BRDCST, ZEEL]
+    Consumer Cyclical:
+      [ABFRL, ALOKTEXT, AMARAJABAT, AMTEKAUTO, APOLLOTYRE, ARVIND, ATHERENERG, BALKRISIND,
+       BATAINDIA, BOMDYEING, BRFL, CEATLTD, DELTACORP, EXIDEIND, FORCEMOT, FRL, GITANJALI,
+       ICIL, IRCTC, MRF, PANTALOONR, PCJEWELLER, RAYMOND, SKUMARSYNF, TATAMTRDVR,
+       TTKPRESTIG, VIDEOIND, VIPIND, WHIRLPOOL, LENSKART]
+    Consumer Defensive:
+      [BAJAJHIND, BALRAMCHIN, COREEDUTEC, EDUCOMP, GSKCONS, MCLEODRUSS, RADICO, RENUKA,
+       RUCHISOYA, TATACOFFEE, TATAGLOBAL, UBL, CUPID, VMM]
+    Energy:
+      [ABAN, CAIRN, CASTROLIND, CHENNPETRO, ESSAROIL, HINDOILEXP, MRPL]
+    Financial Services:
+      [ALBK, ANDHRABANK, BHARATFIN, CANFINHOME, CAPF, CENTRALBK, CUB, DCB, DCBBANK,
+       DENABANK, DHANBANK, DHFL, EQUITAS, HDFC, HUDCO, ICICIPRULI, IDBI, IDFC, IDFCBANK,
+       IEX, IFCI, IIFL, IOB, IREDA, KTKBANK, "M&MFIN", MAHABANK, NAM-INDIA, ORIENTBANK, PEL,
+       POONAWALLA, RELCAPITAL, SAMMAANCAP, SKSMICRO, SOUTHBANK, SYNDIBANK, UCOBANK, UJJIVAN,
+       VIJAYABANK, ANANDRATHI, GROWW, KARURVYSYA, UJJIVANSFB]
+    Healthcare:
+      [ABBOTINDIA, AJANTPHARM, GRANULES, IPCALAB, LALPATHLAB, METROPOLIS, OPTOCIRCUI,
+       ORCHIDCHEM, PFIZER, PIRHEALTH, RANBAXY, STAR, SYNGENE, WOCKPHARMA, ACUTAAS]
+    Industrials:
+      [ABGSHIP, ABIRLANUVO, APIL, BEML, BGRENERGY, ENGINERSIN, ESCORTS, GODREJIND, HCC,
+       INOXWIND, IRB, IVRCLINFRA, JETAIRWAYS, JISLJALEQS, JPASSOCIAT, KAJARIACER, KFA, LITL,
+       NCC, PATELENG, PRAJIND, PUNJLLOYD, RNAVAL, SCI, SINTEX, TITAGARH, VGUARD, APARINDS,
+       DATAPATTNS, ENRIN, HBLENGINE, TDPOWERSYS]
+    Real Estate:
+      [HDIL, IBREALEST, UNITECH]
+    Technology:
+      [BSOFT, FINANTECH, FSL, HEXAWARE, HFCL, INFIBEAM, LTTS, MINDTREE, POLARIS, ROLTA,
+       STRTECH, TATATECH, SAGILITY, SYRMA]
+    Utilities:
+      [BFUTILITIE, CESC, GSPL, GUJGASLTD, GVKPIL, IGL, JPPOWER, MGL, PTC, RELINFRA, RPOWER,
+       TORNTPOWER]
+  margin_pct:
+    360ONE.NS:      20.96
+    ABB.NS:         19.95
+    ABCAPITAL.NS:   20.56
+    ADANIENSOL.NS:  40.41
+    ADANIENT.NS:    22.67
+    ADANIGREEN.NS:  26.24
+    ADANIPORTS.NS:  19.25
+    ADANIPOWER.NS:  23.52
+    ALKEM.NS:       17.64
+    AMBER.NS:       26.83
+    AMBUJACEM.NS:   34.01
+    ANGELONE.NS:    25.84
+    APLAPOLLO.NS:   40.91
+    APOLLOHOSP.NS:  17.65
+    ASHOKLEY.NS:    22.07
+    ASIANPAINT.NS:  17.65
+    ASTRAL.NS:      19.59
+    AUBANK.NS:      20.1
+    AUROPHARMA.NS:  17.64
+    AXISBANK.NS:    17.65
+    BAJAJ-AUTO.NS:  17.71
+    BAJAJFINSV.NS:  17.68
+    BAJFINANCE.NS:  19.72
+    BANDHANBNK.NS:  40.24
+    BANKBARODA.NS:  19.26
+    BANKINDIA.NS:   21.86
+    BDL.NS:         24.37
+    BEL.NS:         17.64
+    BHARATFORG.NS:  20.13
+    BHARTIARTL.NS:  17.71
+    BHEL.NS:        23.3
+    BIOCON.NS:      18.49
+    BLUESTARCO.NS:  22.5
+    BOSCHLTD.NS:    19.12
+    BPCL.NS:        18.84
+    BRITANNIA.NS:   17.82
+    BSE.NS:         25.83
+    CAMS.NS:        20.94
+    CANBK.NS:       34.8
+    CDSL.NS:        21.44
+    CGPOWER.NS:     21.83
+    CHOLAFIN.NS:    20.82
+    CIPLA.NS:       17.78
+    COALINDIA.NS:   17.69
+    COCHINSHIP.NS:  25.24
+    COFORGE.NS:     23.94
+    COLPAL.NS:      17.8
+    CONCOR.NS:      18.43
+    CROMPTON.NS:    36.27
+    CUMMINSIND.NS:  20.85
+    DABUR.NS:       17.87
+    DELHIVERY.NS:   19.79
+    DIVISLAB.NS:    17.89
+    DIXON.NS:       25.69
+    DLF.NS:         19.4
+    DMART.NS:       17.84
+    DRREDDY.NS:     17.75
+    EICHERMOT.NS:   17.65
+    ETERNAL.NS:     21.43
+    FEDERALBNK.NS:  17.74
+    FORTIS.NS:      19.58
+    GAIL.NS:        18.21
+    GLENMARK.NS:    34.8
+    GMRAIRPORT.NS:  20.59
+    GODFRYPHLP.NS:  28.53
+    GODREJCP.NS:    18.25
+    GODREJPROP.NS:  22.93
+    GRASIM.NS:      17.69
+    GVT&D.NS:       26.49
+    HAL.NS:         18.87
+    HAVELLS.NS:     17.76
+    HCLTECH.NS:     20.25
+    HDFCAMC.NS:     20.06
+    HDFCBANK.NS:    17.67
+    HDFCLIFE.NS:    17.63
+    HEROMOTOCO.NS:  18.39
+    HINDALCO.NS:    18.27
+    HINDPETRO.NS:   21.16
+    HINDUNILVR.NS:  17.78
+    HINDZINC.NS:    23.31
+    HYUNDAI.NS:     18.75
+    ICICIBANK.NS:   17.64
+    ICICIGI.NS:     17.64
+    IDFCFIRSTB.NS:  34.74
+    INDHOTEL.NS:    17.78
+    INDIANB.NS:     19.98
+    INDIGO.NS:      20.28
+    INDUSINDBK.NS:  21.56
+    INDUSTOWER.NS:  33.04
+    INFY.NS:        19.89
+    IOC.NS:         17.73
+    IRFC.NS:        20.82
+    ITC.NS:         17.76
+    JINDALSTEL.NS:  18.4
+    JIOFIN.NS:      18.76
+    JSWENERGY.NS:   20.89
+    JSWSTEEL.NS:    17.77
+    JUBLFOOD.NS:    20.75
+    KALYANKJIL.NS:  28.98
+    KAYNES.NS:      48.4
+    KEI.NS:         23.62
+    KFINTECH.NS:    24.34
+    KOTAKBANK.NS:   17.65
+    KPITTECH.NS:    25.19
+    LAURUSLABS.NS:  21.92
+    LICHSGFIN.NS:   33.91
+    LICI.NS:        32.83
+    LODHA.NS:       25.02
+    LT.NS:          17.68
+    LTF.NS:         22.12
+    LTM.NS:         20.65
+    LUPIN.NS:       17.82
+    M&M.NS:         18.39
+    MANAPPURAM.NS:  37.98
+    MANKIND.NS:     18.46
+    MARICO.NS:      17.85
+    MARUTI.NS:      17.76
+    MAXHEALTH.NS:   19.54
+    MAZDOCK.NS:     23.89
+    MCX.NS:         24.79
+    MFSL.NS:        19.3
+    MOTHERSON.NS:   22.25
+    MOTILALOFS.NS:  25.66
+    MPHASIS.NS:     20.14
+    MUTHOOTFIN.NS:  22.67
+    NATIONALUM.NS:  25.04
+    NAUKRI.NS:      20.56
+    NBCC.NS:        38.22
+    NESTLEIND.NS:   17.64
+    NHPC.NS:        17.71
+    NMDC.NS:        33.51
+    NTPC.NS:        17.82
+    NYKAA.NS:       18.83
+    OBEROIRLTY.NS:  19.03
+    OFSS.NS:        20.89
+    OIL.NS:         20.15
+    ONGC.NS:        17.65
+    PAGEIND.NS:     18.65
+    PATANJALI.NS:   38.73
+    PAYTM.NS:       26.23
+    PERSISTENT.NS:  22.02
+    PETRONET.NS:    19.27
+    PFC.NS:         34.53
+    PGEL.NS:        43.62
+    PHOENIXLTD.NS:  19.86
+    PIDILITIND.NS:  17.72
+    PIIND.NS:       28.81
+    PNB.NS:         34.37
+    PNBHOUSING.NS:  21.36
+    POLICYBZR.NS:   34.46
+    POLYCAB.NS:     20.13
+    POWERGRID.NS:   17.66
+    POWERINDIA.NS:  27.51
+    PREMIERENE.NS:  23.16
+    PRESTIGE.NS:    23.25
+    RBLBANK.NS:     21.36
+    RECLTD.NS:      19.79
+    RELIANCE.NS:    17.67
+    RVNL.NS:        24.54
+    SAIL.NS:        37.61
+    SBICARD.NS:     18.52
+    SBILIFE.NS:     17.69
+    SBIN.NS:        17.78
+    SHREECEM.NS:    17.89
+    SHRIRAMFIN.NS:  22.67
+    SIEMENS.NS:     20.35
+    SOLARINDS.NS:   22.89
+    SONACOMS.NS:    20.69
+    SRF.NS:         18.33
+    SUNPHARMA.NS:   17.78
+    SUPREMEIND.NS:  19.75
+    SUZLON.NS:      23.26
+    SWIGGY.NS:      28.71
+    TATACONSUM.NS:  17.7
+    TATAELXSI.NS:   22.33
+    TATAPOWER.NS:   17.62
+    TATASTEEL.NS:   18.61
+    TCS.NS:         19.22
+    TECHM.NS:       19.24
+    TIINDIA.NS:     21.81
+    TITAN.NS:       17.63
+    TMPV.NS:        21.15
+    TORNTPHARM.NS:  17.64
+    TRENT.NS:       22.1
+    TVSMOTOR.NS:    18.41
+    ULTRACEMCO.NS:  17.84
+    UNIONBANK.NS:   21.66
+    UNITDSPR.NS:    17.76
+    UNOMINDA.NS:    22.14
+    UPL.NS:         20.5
+    VBL.NS:         19.95
+    VEDL.NS:        22.23
+    VOLTAS.NS:      21.22
+    WAAREEENER.NS:  24.2
+    WIPRO.NS:       17.71
+    YESBANK.NS:     22.27
+    ZYDUSLIFE.NS:   17.7
+
+# What the account trades now, on trial. NOT proven: chosen on 21 Dec 2026 after seeing every
+# past period, so only new trading days can test them. A strategy the lab approves is served
+# before these. (The sector-gap strategy was dropped the same day: it lost on the wider list.)
+plays:
+  - key: ranking
+    name: Nightly ranking of every stock
+    description: >-
+      Each evening every liquid stock future is ranked from about 90 readings: price, season,
+      volatility, open interest, options, delivery buying and who holds index futures. Each stock
+      also has its own strategies, picked from about 40,000 tried on that stock's past. The account
+      buys the best ranked and shorts the worst, and closes a trade when its rank fades.
+    family: ranking            # app/core/ranker.py
+    # A long is kept while it ranks in the best 35%, a short in the worst 35%. swap_lead: sold only
+    # when a replacement ranks at least 20 points better. The exit debate may change these
+    # (app/core/exits.py lists every setting); its approved change wins over this file.
+    # swing_tilt 0: picked by score alone; 1 preferred jumpy stocks, which only looked good while the
+    # test gave them positions they could not have had. cost_weight: the estimated cost of getting in
+    # and out is taken off the expected move.
+    params: {keep_rank: 0.65, swap_lead: 0.2, swing_tilt: 0, cost_weight: 1}
+    stop_atr: 3.0
+    target_r: null
+    max_hold: 20
+    priority: 3
+
+# The exit department: follows every stock after we sell it, compares it with what replaced it,
+# and lets the free models fight over better exit rules. Shown on the Exit analysis page.
+exits:
+  follow_sessions: 60          # keep following a sold stock this long (about 3 months)
+  judge_after: 10              # an exit is judged this many sessions later
+  no_difference_pct: 1.0       # a move smaller than this either way made no real difference
+  no_difference_share: 0.25    # nor did one smaller than this share of the stock's usual move over that time
+  enough_exits: 30             # no overall verdict from the account's own exits before this many
+  live_stocks: 25              # the latest exits also get live prices
+  recent_from: 2024-01-01      # shown separately in the study of past exits
+  lab:
+    seats: 12                  # every free model on offer, best known first
+    skip_models: ["scaledown/toolcall:free", "liquid/lfm-3-1.7b:free"]  # not made for reasoning
+    answer_minutes: 6          # a slower answer is dropped; the model may try again next round
+    debate_minutes: 60         # no new round after this
+    max_rounds: 12             # it normally ends when the day's free requests do
+    ideas_per_member: 2
+    keep_requests: 1
+    prior_tests: 52            # exit rules tried by hand on 21 to 24 Dec 2026; they raise the bar
+    shaken_runs: 3
+    alpha: 0.05
+    max_extra_fall: 1.15
+    menu:
+      keep_rank: {type: float, min: 0.4, max: 0.9}
+      winner_slack: {type: float, min: -0.3, max: 0.6}
+      loser_slack: {type: float, min: -0.3, max: 0.6}
+      winner_from: {type: float, min: 0, max: 3}
+      confirm: {type: int, min: 1, max: 5}
+      unranked: {type: int, min: 1, max: 10}
+      swap_lead: {type: float, min: 0, max: 0.6}
+      cooldown: {type: int, min: 0, max: 20}
+      trail: {type: float, min: 0, max: 5}
+      stop_atr: {type: float, min: 1.5, max: 6}
+      target_r: {type: float, min: 0, max: 5}
+      max_hold: {type: int, min: 5, max: 21}
+
+# A race on future sessions only: frozen rules keep trading on paper next to the live ones, from the
+# same scores, prices and costs. Never change a frozen version; add a new one when the rules change.
+race:
+  start: 2026-12-24
+  frozen:
+    - key: limits15              # today's rules with the limits before 25 Dec: was the raise worth it?
+      name: Same rules, ₹15 lakh and 12 stocks
+      margin_cap: 1500000
+      notional_cap: 7500000
+      max_positions: 12
+      max_per_side: 6
+      margin_share: 1.5
+      room_days: 9
+      swing_tilt: 0
+      cost_weight: 1
+      keep_rank: 0.65
+      swap_lead: 0.2
+      stop_atr: 3
+      max_hold: 20
+    - key: v1
+      name: Version 1 (rules of 24 Dec 2026)
+      margin_cap: 1500000
+      notional_cap: 7500000
+      max_positions: 12
+      max_per_side: 6
+      margin_share: 1.25
+      room_days: 19
+      swing_tilt: 1
+      cost_weight: 0
+      keep_rank: 0.65
+      swap_lead: 0.2
+      stop_atr: 3
+      max_hold: 20
+
+# The second PAPER account, "WRT other": the same money, engine, stocks and rules, but its ranking also
+# reads other markets. Orders are decided again each morning, when America has closed and before
+# India opens. app/core/world.py says what is read and when it was known.
+world:
+  enabled: true
+  account_key: IN-futures-50L-world
+  name: WRT other
+  month_loss_limit: 200000
+  weight: 0.5                  # share of the world-aware model in the score; the rest is the plain ranking
+  ready_utc: "22:30"           # America has closed and the free source has its day
+  history_from: 2006-01-01
+  markets:                     # Yahoo Finance symbols (free, delayed, unofficial). same_day: closes before
+    # India does, so its day is known the same evening. rate: a yield, its change counts in points.
+    # Tried and left out: natural gas (the free series jumps whenever the contract changes), cotton,
+    # sugar and soybean oil (no link with any stock beyond luck).
+    - {key: us, symbol: "^GSPC", name: "S&P 500 (US)", group: us}
+    - {key: ustech, symbol: "^NDX", name: "Nasdaq 100 (US tech)", group: us}
+    - {key: itfirms, symbol: "ACN", name: "Accenture (US IT services)", group: us}
+    - {key: usbank, symbol: "XLF", name: "US banks", group: us}
+    - {key: credit, symbol: "HYG", name: "US risky bonds", group: us}
+    - {key: vix, symbol: "^VIX", name: "US fear index", group: us}
+    - {key: cars, symbol: "GM", name: "General Motors", group: us}
+    - {key: pharma, symbol: "XLV", name: "US health care", group: us}
+    - {key: infy, symbol: "INFY", name: "Infosys in New York", group: twins}
+    - {key: wit, symbol: "WIT", name: "Wipro in New York", group: twins}
+    - {key: hdb, symbol: "HDB", name: "HDFC Bank in New York", group: twins}
+    - {key: ibn, symbol: "IBN", name: "ICICI Bank in New York", group: twins}
+    - {key: rdy, symbol: "RDY", name: "Dr Reddys in New York", group: twins}
+    - {key: inda, symbol: "INDA", name: "India fund in New York", group: twins}
+    - {key: oil, symbol: "BZ=F", name: "Oil (Brent)", group: energy}
+    - {key: oilshares, symbol: "XLE", name: "US oil companies", group: energy}
+    - {key: gold, symbol: "GC=F", name: "Gold", group: metals}
+    - {key: silver, symbol: "SI=F", name: "Silver", group: metals}
+    - {key: copper, symbol: "HG=F", name: "Copper", group: metals}
+    - {key: steel, symbol: "SLX", name: "Steel makers", group: metals}
+    - {key: miners, symbol: "BHP", name: "BHP (mining)", group: metals}
+    - {key: alu, symbol: "AA", name: "Alcoa (aluminium)", group: metals}
+    - {key: japan, symbol: "^N225", name: "Nikkei 225 (Japan)", group: asia, same_day: true}
+    - {key: hk, symbol: "^HSI", name: "Hang Seng (Hong Kong)", group: asia, same_day: true}
+    - {key: china, symbol: "000001.SS", name: "Shanghai (China)", group: asia, same_day: true}
+    - {key: korea, symbol: "^KS11", name: "Kospi (Korea)", group: asia, same_day: true}
+    - {key: uk, symbol: "^FTSE", name: "FTSE 100 (UK)", group: europe}
+    - {key: germany, symbol: "^GDAXI", name: "DAX (Germany)", group: europe}
+    - {key: em, symbol: "EEM", name: "Emerging markets", group: us}
+    - {key: dollar, symbol: "DX-Y.NYB", name: "US dollar index", group: money}
+    - {key: inr, symbol: "INR=X", name: "Rupees per dollar", group: money}
+    - {key: yen, symbol: "JPY=X", name: "Yen per dollar", group: money}
+    - {key: us10y, symbol: "^TNX", name: "US 10-year yield", group: money, rate: true}
+
+# Futures prices while the market is open, for the page only (the evening file decides every trade).
+live:
+  from_nse: true          # NSE's public website at each site update, for held and ordered stocks
+  usual_sessions: 10      # without it: share price plus the stock's usual gap over these sessions
+  max_gap_pct: 10         # a future further from its share than this is not believed
+  after_close_minutes: 60 # futures trade until 15:40, the shares' calendar ends at 15:30
+  give_up_after: 3        # stop asking for this update after so many failures in a row
+
+# Two more PAPER accounts (asked for by the owner on 28 Dec 2026): each ranking above, plus company results
+# and block deals from NSE's public website. Same money, limits and exits as the account beside it, so the
+# only difference is this data. The weights are shares of the day's usual spread of scores. The mix was picked
+# out of about 25 rules on past data (BACKTEST), so only new trading days can test it.
+events:
+  enabled: true
+  account_key: IN-futures-50L-events
+  world_account_key: IN-futures-50L-world-events
+  history_from: 2011-01-01
+  results_weight: 0.2          # lean the way the stock moved on its results, fading to half
+  results_sessions: 20
+  block_weight: 0.3            # mark a stock down after funds sold more than `block_crore` in block deals
+  block_sessions: 20
+  block_crore: 10
+
+# Four PAPER accounts that sell options (asked for by the owner on 31 Dec 2026), one per ranking above. A
+# put is sold on a stock in the best 6%, a call on one in the worst 6%, at the money, at the option's
+# first trade of the day. Independent of the futures accounts: own money, own limits.
+options:
+  enabled: true
+  new_trades: false            # the owner's decision of 1 Jan 2027: open trades run off, nothing new is sold
+  account_key: IN-options-20L
+  capital: 2000000
+  margin_cap: 2000000          # never more margin than this, nor than the account is still worth
+  fill_to: 0.9                 # new trades use 90% of it; the rest waits for days when margins rise
+  month_loss_limit: 200000     # lose this in a calendar month: close all, wait for the next month
+  trade_value: 700000          # contract value aimed at per trade; one lot when a lot is bigger
+  largest: 1.8                 # skip a stock whose single lot is worth more than 1.8 times that
+  enter_rank: 0.94
+  keep_rank: 0.65              # bought back when the stock is no longer in the better 35% of its side
+  least_days: 11               # days to expiry of a new trade: the nearest month with that much time
+  leave_days: 5                # bought back before the last days, when shares would have to be delivered
+  least_contracts: 50          # traded the day before, or the strike is not used
+  keep_sessions: 10            # days of NSE's option prices kept beside the ranking
+  # Charges on the premium (Zerodha charge list) and 20 a trade for the broker. The gap between buyers and
+  # sellers is an ESTIMATE by volume (app/core/option_math.py).
+  costs:
+    sell_tax_pct: 0.15
+    exchange_pct: 0.03553
+    stamp_buy_pct: 0.003
+    gst_pct: 18
+    per_order: 20
+
+# One PAPER account on Nifty options (since 2 Jan 2027, instead of the stock options above). It sells a call
+# and a put the afternoon before a weekly expiry when they are dear. Tests: docs/FUTURES_PLAN.md.
+nifty_options:
+  enabled: true
+  account_key: IN-nifty-options-50L
+  capital: 5000000
+  margin_cap: 3000000          # the owner's limit: 20 to 30 lakh in use, the rest is backup
+  lots: 15                     # fewer when the margin limit is reached first
+  lot_size: 65                 # NSE, as of January 2027
+  strike_step: 50
+  distance: 100                # points from the at-the-money strike, each side
+  protect_pct: 3.0             # the call and put bought this far away
+  sell_from: 1.0               # D: what option prices expect against what past swings suggest
+  keep_from: 0.8               # the next morning, or out
+  shift_points: 150            # both sold strikes move when Nifty is this far from the centre
+  stop_pct: 0.4                # out for the day after losing this much of Nifty's value
+  check_at: "09:20"
+  close_at: "15:20"
+  last_shift_at: "15:15"
+  # Margin is an ESTIMATE: NSE's price scan for Nifty (9.3% on 31 Dec 2026), its exposure part on each sold
+  # option and the extra part on expiry day.
+  scan_pct: 9.3
+  volatility_step: 0.04
+  exposure_pct: 2.0
+  expiry_extra_pct: 2.0
+  # Estimated half gap between buyers and sellers: points, plus a share of the premium. Charges as above.
+  gap_points: 0.05
+  gap_share: 0.0025
+  # How a normal day's swings spread over its half hours (Nifty by the minute, 2017 to 2026).
+  day_profile: [0.187, 0.103, 0.075, 0.058, 0.053, 0.051, 0.054, 0.057, 0.066, 0.075, 0.088, 0.103, 0.032]
+
+# The daily AI lab under this plan: free models propose long/short ideas from these families.
+lab:
+  development_end: 2025-12-09
+  final_test_start: 2026-06-16
+  alpha: 0.05
+  prior_tests: 300             # setups tried by hand on 21 Dec 2026; they count toward the bar
+  min_trades: 100
+  final_min_trades: 10
+  max_approved: 4
+  # Ideas are tested on share prices (long history, no evening files needed), so the futures
+  # premium is charged on top. Measured on 21 Dec 2026: about 8.5% a year.
+  # Its limits stay as they were when the first ideas were tested, so results stay comparable.
+  test_account:
+    margin_cap: 1000000
+    notional_cap: 5000000
+    max_positions: 4
+    max_per_side: 2
+    max_per_sector: 2
+    carry_pct_per_year: 8.5
+  exits:
+    stop_atr: {type: float, min: 1, max: 4}
+    target_r: {type: float, min: 1, max: 6}
+    max_hold: {type: int, min: 3, max: 21}
+  families:
+    momentum:
+      description: Long the strongest and short the weakest stocks over `lookback` sessions; `share` is the fraction at each end.
+      params:
+        lookback: {type: int, min: 10, max: 250}
+        share: {type: float, min: 0.05, max: 0.35}
+    momentum_skip:
+      description: Momentum over `lookback` sessions leaving out the latest 21.
+      params:
+        lookback: {type: int, min: 63, max: 250}
+        share: {type: float, min: 0.05, max: 0.35}
+    reversal:
+      description: Long the biggest losers and short the biggest winners of the last `lookback` sessions.
+      params:
+        lookback: {type: int, min: 1, max: 20}
+        share: {type: float, min: 0.05, max: 0.35}
+    sector_spread:
+      description: Long a stock that lags its sector peers and short one that leads them by at least `gap_pct` points over `lookback` sessions.
+      params:
+        lookback: {type: int, min: 3, max: 40}
+        gap_pct: {type: float, min: 2, max: 15}
+    breakout:
+      description: Long a close above the previous `window`-session high, short a close below the low.
+      params:
+        window: {type: int, min: 10, max: 120}
+    trend_pullback:
+      description: Above the `trend`-session average long when the 3-session RSI is below `dip`; below the average short when it is above 100 - `dip`.
+      params:
+        trend: {type: int, min: 20, max: 250}
+        dip: {type: float, min: 5, max: 40}
+    strong_dip:
+      description: Long strong stocks (over `lookback`) that dipped this week, short weak ones that bounced.
+      params:
+        lookback: {type: int, min: 40, max: 250}
+        share: {type: float, min: 0.05, max: 0.35}
+    macd_turn:
+      description: Trade the session the MACD histogram changes sign, in its new direction.
+      params: {}
+    shock_follow:
+      description: After a one-day move of at least `atrs` ATR on twice the usual volume, trade in its direction.
+      params:
+        atrs: {type: float, min: 1, max: 5}
+    market_direction:
+      description: Nifty above its `window`-session average - only longs in the strongest stocks; below - only shorts in the weakest.
+      params:
+        window: {type: int, min: 20, max: 250}
+    blend:
+      description: Average rank of 63- and 126-session momentum and one-week reversal; long the top, short the bottom `share`.
+      params:
+        share: {type: float, min: 0.05, max: 0.35}
+    # The owner's ideas of 21 Dec 2026. `market` limits a family to one kind of market:
+    # 0 any, 1 calm, 2 jumpy, 3 Nifty above its 100-session average, 4 below it.
+    average_gap:
+      description: A stock at least `gap_pct` % away from its `window`-session average. follow=0 expects it to come back (long below, short above); follow=1 expects it to keep going. `market` 0 any, 1 calm, 2 jumpy, 3 rising, 4 falling.
+      params:
+        window: {type: int, min: 3, max: 30}
+        gap_pct: {type: float, min: 2, max: 15}
+        follow: {type: int, min: 0, max: 1}
+        market: {type: int, min: 0, max: 4}
+    average_cross:
+      description: The `fast`-session average has just crossed the `slow` one after at least 10 sessions on the other side. follow=1 trades in the direction of the cross, follow=0 against it. `market` as in average_gap.
+      params:
+        fast: {type: int, min: 3, max: 20}
+        slow: {type: int, min: 21, max: 120}
+        follow: {type: int, min: 0, max: 1}
+        market: {type: int, min: 0, max: 4}
+    season:
+      description: Long the stocks that did best against the market over the next `days` sessions at this time of year in earlier years, short the worst; `share` at each end. `market` as in average_gap.
+      params:
+        days: {type: int, min: 5, max: 20}
+        share: {type: float, min: 0.02, max: 0.35}
+        market: {type: int, min: 0, max: 4}
+    unpredictable:
+      description: Only the `share` of stocks that swing the most, when at least `gap_pct` % from their 5-session average. follow=0 expects them to come back, follow=1 to keep going. `market` as in average_gap.
+      params:
+        share: {type: float, min: 0.05, max: 0.5}
+        gap_pct: {type: float, min: 2, max: 15}
+        follow: {type: int, min: 0, max: 1}
+        market: {type: int, min: 0, max: 4}
