@@ -1,0 +1,68 @@
+{
+ "made_on": "2027-01-01",
+ "first": "2012-02-01",
+ "last": "2026-12-29",
+ "repeats": 8,
+ "accounts": {
+  "plain": {
+   "avg_month": 61197,
+   "recent_month": 54796,
+   "worst_month": -426129,
+   "worst_fall": 937554,
+   "months_up_pct": 68,
+   "won_pct": 66,
+   "trades_per_month": 33,
+   "margin_calls": 8,
+   "short_evenings": 21,
+   "largest_shortage": 685020,
+   "settled": 10,
+   "low": 55493,
+   "high": 65618
+  },
+  "world": {
+   "avg_month": 65294,
+   "recent_month": 65531,
+   "worst_month": -531044,
+   "worst_fall": 1031955,
+   "months_up_pct": 69,
+   "won_pct": 66,
+   "trades_per_month": 33,
+   "margin_calls": 6,
+   "short_evenings": 15,
+   "largest_shortage": 741938,
+   "settled": 10,
+   "low": 58852,
+   "high": 72644
+  },
+  "events": {
+   "avg_month": 62117,
+   "recent_month": 57111,
+   "worst_month": -464923,
+   "worst_fall": 1004009,
+   "months_up_pct": 69,
+   "won_pct": 66,
+   "trades_per_month": 32,
+   "margin_calls": 8,
+   "short_evenings": 20,
+   "largest_shortage": 700296,
+   "settled": 11,
+   "low": 51635,
+   "high": 67651
+  },
+  "world-events": {
+   "avg_month": 66373,
+   "recent_month": 73206,
+   "worst_month": -559847,
+   "worst_fall": 1082867,
+   "months_up_pct": 69,
+   "won_pct": 66,
+   "trades_per_month": 33,
+   "margin_calls": 5,
+   "short_evenings": 15,
+   "largest_shortage": 722545,
+   "settled": 11,
+   "low": 58686,
+   "high": 72004
+  }
+ }
+}
