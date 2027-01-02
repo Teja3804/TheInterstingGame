@@ -280,7 +280,49 @@ then. BACKTEST, 180 months, 8 repeats, first account / WRT other:
   +0.19%. Even with the full evening files at 14:45, which is impossible, the first account made +1.69%.
 - Last evening's ranking traded a day later at the close: +0.64% / +0.79%.
 
-## Selling options for time decay (tested and built 31 Dec 2026: page "Options")
+## Nifty options (tested 1 Jan 2027, PAPER account since 2 Jan 2027: page "Options")
+
+Asked for by the owner: stop the stock options, sell Nifty or Bank Nifty options instead, with a formula that says when to sell what, when to
+shift strikes, and whether to hold overnight. ₹50 lakh, ₹20 to ₹30 lakh of it in use.
+
+**The gauge.** D = (straddle / 0.798 / Nifty)² / variance expected until expiry. The straddle is the at-the-money call plus put; the expected variance comes from a
+regression on Nifty's swings of the last 1, 5 and 22 sessions (5-minute moves), its nights and recent falls, learned only from earlier half-years
+(`core/nifty_swings.py`). Above 1, options cost more than the usual swings justify.
+
+**The rule** (`core/nifty_options.py`, settings `nifty_options:`). At 15:20 on the last session before the weekly expiry, if D is 1 or more: sell the call 100 points
+above and the put 100 points below the at-the-money strike, buy a call and a put 3% away. Out at 9:20 the next morning if D is below 0.8. Both sold strikes
+move when Nifty is 150 points from the centre. Out for the day after losing 0.4% of Nifty's value. All closed at 15:20 on expiry day. 15 lots, fewer if the
+estimated margin passes ₹30 lakh.
+
+**Past test with the account's own code** (BACKTEST, 17 Nov 2021 to 13 Nov 2026, minute prices, each order one minute after its signal, costs in): +₹52,800 a month, +₹57,900
+since 2024, 69% of months up, 74% of 148 trades won, worst month −₹1.3 lakh, worst day −₹1.7 lakh, worst fall ₹2.5 lakh, every year up. Redrawn months: +₹35,000 to
++₹71,100. Twice the estimated gap: +₹48,900. At today's Nifty level the rupees would be about a sixth higher, gains and losses alike. Run it again:
+`python -m app.nifty_test` (sources in its first lines).
+
+**Checks on data not used to find it**: Sensex weeklies 2023 to 2026, same rule: +0.22% of the index a month, every year up. Bank Nifty weeklies 2020 to 2024, sold the evening before
+and held to settlement, no gauge: up every year (t 3.7 over 265 expiries, the monthly ones since included). The gauge did not help there, so it only skips cheap weeks.
+
+**What it can lose**: a 5% gap overnight costs about ₹5 lakh with the protection, ₹10 lakh without. After strikes have moved, one side's protection is further away.
+
+**Tried and left out** (1 bp = 0.01% of Nifty)
+
+- Selling every day: inside the day -0.1 bp a day, overnight about 0 after costs; worst night -370 bp (7 Apr 2025).
+- Shifting every 25 or 50 points: costs eat it (-11.7 and -2.7 bp a day). 100 to 200 points work about equally.
+- Calendars (sell this week, buy 3 to 4 weeks away): -2.7 bp a day on other days; +4.2 on the day before expiry against +13.7 for the strangle.
+- Nine-strike ladder: +12.3 against +13.7, one and a half times the costs in orders. Tight protection (300 points): takes most of the profit.
+- Single options off the Black-Scholes curve: gain 0.0 to 0.4 points, cost about 1 point.
+- Buying options when D is low: loses over the long run.
+- Bank Nifty now: no weeklies since Nov 2024; monthly expiries 2025 +25, 2026 -17 bp a trade (24 in all).
+- The gauge above 1.4 did not help on Bank Nifty weeklies, so it is used only to skip cheap days.
+
+About 120 versions were compared on the same five years, so expect less than the past test.
+
+**How the account trades** (`services/nifty_options.py`, `providers/nse_intraday.py`): NSE's website shows each option's price of the day about every 10 seconds. Every site update replays
+the whole session from those charts, so a late update gives the same trades as a punctual one; the day is stored once it is over. An order gets the first
+trade after its minute, less an estimated gap and charges. Margin is an estimate of NSE's formula. If a whole day's charts are missed, nothing is traded and
+an option that ended that day is settled at Nifty's close.
+
+## Selling options for time decay (tested and built 31 Dec 2026; no new trades since 2 Jan 2027)
 
 Asked for by the owner: an options account beside each of the four, living from time decay, with ₹20 lakh of margin. BACKTEST on NSE's own
 daily prices of every strike within 16% of the share, 2012 to 24 Dec 2026, costs by traded volume, NSE's margin formula, out at least 5 days

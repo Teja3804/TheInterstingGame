@@ -1,9 +1,23 @@
 # Status
 
-Last updated: 2027-01-01. Futures plan (PAPER) run by a nightly ranking of
+Last updated: 2027-01-02. Futures plan (PAPER) run by a nightly ranking of
 every liquid stock future, on real NSE futures prices. PRs #5 to #45 merged before it.
 Earlier, on request, the one-phase-at-a-time rule was set aside to build a first version of
 three screens that span Phases 2, 2b and 4 (branch `three-screens`, merged).
+
+## 2027-01-02: one PAPER account on Nifty options, no new stock options
+
+Asked for by the owner after the tests in `docs/FUTURES_PLAN.md`, "Nifty options".
+
+- New: `core/nifty_options.py`, `core/nifty_swings.py`, `services/nifty_options.py`, `providers/nse_intraday.py`, past test `app/nifty_test.py`, settings `nifty_options:`,
+  page Options (`options.json`, key `nifty`). Account `IN-nifty-options-50L`, ₹50 lakh, up to 15 lots.
+- The four stock-option accounts sell nothing new (`options.new_trades: false`). Open trades are bought back by their old rules; the accounts stay on the page, folded.
+- Data made by hand on branch `nse-data` (the nightly job passes the first two on): `nifty-swings.parquet`, `nifty-option-tests.json`, `nifty-eves.parquet`.
+- Risk desk page: the combined view counts the Nifty account when the whole market moves.
+- Verified by running it: 450 backend and 17 frontend tests, linters, type checks; the past test with the account's own code; the same code on NSE's real charts of 1 Jan 2027 (prices,
+  times and Nifty's swing agree with the stored history); the page at 1280 and 390 pixels.
+- Not seen yet: a real trade. The first decision is on 4 Jan 2027, 15:20 India time.
+- Limits: depends on NSE's public charts, which can change or fail; margin and the buy/sell gap are estimates; lot size (65) and NSE's price scan (9.3%) are typed in the settings. No phone alerts.
 
 ## 2027-01-01: the second look of the outside review
 

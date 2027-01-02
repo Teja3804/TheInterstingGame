@@ -18,6 +18,7 @@ from app.api.deps import (
     get_analysis,
     get_events,
     get_futures,
+    get_nifty_options,
     get_options,
     get_paper,
     get_quotes,
@@ -78,10 +79,13 @@ def export(output: Path, scheduled: bool = False) -> int:
                 page = events_page.page(futures, second, marked, db, utc_now())
                 _write(output / "events.json", page)
             if get_options():
-                _write(output / "options.json", options.page(get_options(), db, utc_now()))
+                _write(
+                    output / "options.json",
+                    options.page(get_options(), db, utc_now(), get_nifty_options()),
+                )
             _write(
                 output / "together.json",
-                together.page(get_traders(), get_options(), db, utc_now()),
+                together.page(get_traders(), get_options(), db, utc_now(), get_nifty_options()),
             )
         else:
             _write(output / "paper.json", get_paper().payload(db, utc_now()))

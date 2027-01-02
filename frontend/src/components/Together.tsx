@@ -79,6 +79,12 @@ export function Together() {
               each one moves {data.wide_pct}% against us.
             </p>
           )}
+          {data.nifty && (
+            <p>
+              This includes the Nifty options: {inr(data.nifty.falls, true)} if Nifty falls {data.wide_pct}%,{" "}
+              {inr(data.nifty.rises, true)} if it rises.
+            </p>
+          )}
           <p className="footnote">
             At the {formatDate(data.as_of)} close. Sold options are valued with volatility jumping as on bad
             days. Nothing limits this total: each account only keeps to its own limits.

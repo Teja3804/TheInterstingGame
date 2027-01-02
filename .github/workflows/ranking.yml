@@ -60,9 +60,12 @@ jobs:
           after=$(sha256sum ../data/futures-*.json ../data/option-* 2>/dev/null || true)
           new=no
           if [ "$before" != "$after" ]; then new=yes; fi
-          # The option accounts' past test was made again: the page must get it too.
-          if [ -f ../nse-state/option-tests.json ] &&
-            ! cmp -s ../nse-state/option-tests.json ../data/option-tests.json; then new=yes; fi
+          # Files made by hand that the pages need: past tests, and Nifty's swings since 2017.
+          for name in option-tests.json nifty-option-tests.json nifty-swings.parquet; do
+            if [ -f "../nse-state/$name" ] && ! cmp -s "../nse-state/$name" "../data/$name"; then
+              new=yes
+            fi
+          done
           echo "new=$new" >> "$GITHUB_OUTPUT"
 
       - name: Save the tables and the ranking
@@ -74,7 +77,9 @@ jobs:
           done
           # Option prices of the last sessions, and the option accounts' past test (made once).
           if [ -f data/option-prices.parquet ]; then cp data/option-prices.parquet nse-model/; fi
-          if [ -f nse-state/option-tests.json ]; then cp nse-state/option-tests.json nse-model/; fi
+          for name in option-tests.json nifty-option-tests.json nifty-swings.parquet; do
+            if [ -f "nse-state/$name" ]; then cp "nse-state/$name" nse-model/; fi
+          done
           for branch in nse-data nse-model; do
             folder=$([ "$branch" = nse-data ] && echo nse-state || echo nse-model)
             (

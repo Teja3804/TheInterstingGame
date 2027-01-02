@@ -461,10 +461,39 @@ class OptionCostsConfig(BaseModel):
     per_order: float = Field(ge=0)
 
 
+class NiftyOptionsConfig(BaseModel):
+    """One PAPER account that sells a call and a put on Nifty before its weekly expiry."""
+
+    enabled: bool = True
+    account_key: str = Field(min_length=1)
+    capital: float = Field(gt=0)
+    margin_cap: float = Field(gt=0)
+    lots: int = Field(ge=1)
+    lot_size: int = Field(ge=1)
+    strike_step: float = Field(gt=0)
+    distance: float = Field(ge=0)
+    protect_pct: float = Field(gt=0, le=20)
+    sell_from: float = Field(ge=0)
+    keep_from: float = Field(ge=0)
+    shift_points: float = Field(gt=0)
+    stop_pct: float = Field(gt=0)
+    check_at: str = Field(pattern=r"^\d\d:\d\d$")
+    close_at: str = Field(pattern=r"^\d\d:\d\d$")
+    last_shift_at: str = Field(pattern=r"^\d\d:\d\d$")
+    scan_pct: float = Field(gt=0)
+    volatility_step: float = Field(ge=0)
+    exposure_pct: float = Field(ge=0)
+    expiry_extra_pct: float = Field(ge=0)
+    gap_points: float = Field(ge=0)
+    gap_share: float = Field(ge=0)
+    day_profile: list[float] = Field(min_length=13, max_length=13)
+
+
 class OptionsConfig(BaseModel):
     """Four PAPER accounts that sell options on the best and worst ranked stocks."""
 
     enabled: bool = False
+    new_trades: bool = True
     account_key: str  # the others add "-world", "-events" and "-world-events"
     capital: float = Field(gt=0)
     margin_cap: float = Field(gt=0)
@@ -506,6 +535,7 @@ class FuturesConfig(BaseModel):
     world: FuturesWorldConfig | None = None
     events: FuturesEventsConfig | None = None
     options: OptionsConfig | None = None
+    nifty_options: NiftyOptionsConfig | None = None
     live: FuturesLiveConfig = Field(default_factory=FuturesLiveConfig)
     follow_exit_debate: bool = True  # use the exit rule the models' debate got approved
 

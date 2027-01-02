@@ -14,6 +14,7 @@ from app.api.deps import (
     get_events,
     get_futures,
     get_ingestion,
+    get_nifty_options,
     get_options,
     get_paper,
     get_quotes,
@@ -30,6 +31,7 @@ from app.services.analysis import AnalysisService, iso_utc, series_to_json
 from app.services.calendars import MarketClock, utc_now
 from app.services.futures import FuturesService
 from app.services.ingestion import IngestionService
+from app.services.nifty_options import NiftyOptionsService
 from app.services.paper import PaperService
 from app.services.quotes import QuoteService
 from app.services.riskdesk import RiskDeskService
@@ -383,6 +385,7 @@ def paper_update(
     world: FuturesService | None = Depends(get_world),
     marked: dict[str, FuturesService] = Depends(get_events),
     sellers: dict[str, options.OptionsService] = Depends(get_options),
+    nifty: NiftyOptionsService | None = Depends(get_nifty_options),
 ) -> dict[str, Any]:
     """Move the paper account forward through every completed session not yet processed,
     then record the risk desk's alerts."""
@@ -396,6 +399,8 @@ def paper_update(
             report[f"events_{beside}"] = account.update(db, utc_now())
             report[f"events_{beside}"]["risk_desk"] = account.risk_update(db, utc_now())
         report["options"] = {n: seller.update(db, utc_now()) for n, seller in sellers.items()}
+        if nifty is not None:
+            report["nifty_options"] = nifty.update(db, utc_now())
         return report
     report = paper.update(db, utc_now())
     report["risk_desk"] = desk.update(db, utc_now())
@@ -458,11 +463,12 @@ def risk_desk(
 def option_accounts(
     db: Session = Depends(get_db),
     sellers: dict[str, options.OptionsService] = Depends(get_options),
+    nifty: NiftyOptionsService | None = Depends(get_nifty_options),
 ) -> dict[str, Any]:
-    """The PAPER accounts that sell options on ranked stocks."""
+    """The PAPER account on Nifty options, and the ones that sold options on ranked stocks."""
     if not sellers:
         raise HTTPException(status_code=404, detail="the option accounts are off")
-    return options.page(sellers, db, utc_now())
+    return options.page(sellers, db, utc_now(), nifty)
 
 
 @router.get("/together")
@@ -470,8 +476,9 @@ def all_accounts(
     db: Session = Depends(get_db),
     traders: dict[str, FuturesService] = Depends(get_traders),
     sellers: dict[str, options.OptionsService] = Depends(get_options),
+    nifty: NiftyOptionsService | None = Depends(get_nifty_options),
 ) -> dict[str, Any]:
     """Every PAPER account as if one person held them all."""
     if not traders:
         raise HTTPException(status_code=404, detail="the futures plan is off")
-    return together.page(traders, sellers, db, utc_now())
+    return together.page(traders, sellers, db, utc_now(), nifty)

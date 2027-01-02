@@ -807,6 +807,7 @@ export interface OptionTest {
 }
 export interface OptionAccount {
   key: OptionAccountKey;
+  new_trades?: boolean;
   capital: number;
   margin_cap: number;
   month_loss_limit: number;
@@ -845,7 +846,14 @@ export interface OptionAccount {
 /** together.json: every PAPER account as if one person held them all. */
 export interface TogetherResponse {
   as_of: string | null;
-  accounts: { key: OptionAccountKey; kind: "futures" | "options"; open: number; margin: number; pnl: number }[];
+  accounts: {
+    key: OptionAccountKey | "nifty";
+    kind: "futures" | "options" | "nifty options";
+    open: number;
+    margin: number;
+    pnl: number;
+  }[];
+  nifty?: { falls: number; rises: number } | null;
   trades: number;
   different: number;
   margin: number;
@@ -875,7 +883,93 @@ export interface TogetherResponse {
   };
 }
 
+export interface NiftyOrder {
+  date: string;
+  time: string;
+  action: "sell" | "buy";
+  kind: "call" | "put";
+  strike: number;
+  shares: number;
+  price: number;
+  reason: string;
+}
+
+export interface NiftyTest {
+  made_on: string;
+  first: string;
+  last: string;
+  lots: number;
+  avg_month: number;
+  recent_month: number;
+  low_month: number;
+  high_month: number;
+  worst_month: number;
+  worst_day: number;
+  worst_fall: number;
+  months_up_pct: number;
+  won_pct: number;
+  trades: number;
+  trades_per_month: number;
+  double_gap_month: number;
+  years: Record<string, number>;
+}
+
+/** The account that sells a call and a put on Nifty before its weekly expiry. */
+export interface NiftyOptions {
+  capital: number;
+  margin_cap: number;
+  lots: number;
+  lot_size: number;
+  sell_from: number;
+  keep_from: number;
+  rules: string[];
+  backtest: NiftyTest | null;
+  account: {
+    opened: string;
+    as_of: string;
+    as_of_time: string | null;
+    checked_at_utc: string;
+    value: number;
+    total_pnl: number;
+    total_pnl_pct: number;
+    month_pnl: number;
+    day_pnl: number | null;
+    margin_used: number;
+    costs: number;
+    closed: number;
+    won: number;
+  } | null;
+  problem?: string | null;
+  index?: number | null;
+  next_sale?: { date: string; time: string; expiry: string } | null;
+  gauge_now?: number | null;
+  waiting_for_price?: boolean;
+  open?: {
+    expiry: string;
+    opened: string;
+    gauge: number | null;
+    centre: number;
+    shift_low: number;
+    shift_high: number;
+    lots: number;
+    legs: {
+      kind: "call" | "put";
+      strike: number;
+      shares: number;
+      entry: number;
+      price: number;
+      pnl: number;
+    }[];
+    shocks: { move_pct: number; index: number; pnl: number }[];
+  } | null;
+  trades?: { expiry: string; pnl: number | null; orders: NiftyOrder[] }[];
+  gauges?: { date: string; time: string; d: number; left: number | null }[];
+  notes?: { date: string; title: string }[];
+  months?: { month: string; pnl: number }[];
+}
+
 export interface OptionsResponse {
+  nifty?: NiftyOptions | null;
   accounts: OptionAccount[];
 }
 

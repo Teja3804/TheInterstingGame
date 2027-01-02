@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.core import futures, options
 from app.models import FuturesAccount
 from app.services.futures import FuturesService
+from app.services.nifty_options import NiftyOptionsService
 from app.services.options import OptionsService
 from app.services.quotes import iso
 
@@ -102,6 +103,7 @@ def page(
     sellers: Mapping[str, OptionsService],
     db: Session,
     now: dt.datetime,
+    nifty: NiftyOptionsService | None = None,
 ) -> dict[str, Any]:
     """`traders` and `sellers`: the futures and the option accounts by ranking."""
     rows = {a.key: a for a in db.scalars(select(FuturesAccount))}
@@ -138,6 +140,20 @@ def page(
     for name, seller in sellers.items():
         if seller.key in rows:
             add(name, "options", rows[seller.key], seller.rules.capital, traders[name])
+    # The account on Nifty options holds no stock: it only counts when the whole market moves.
+    falls = rises = 0.0
+    if nifty is not None and nifty.key in rows:
+        own = nifty.payload(db, now)["account"]
+        falls, rises = nifty.loss_if(db, -WIDE), nifty.loss_if(db, WIDE)
+        accounts.append(
+            {
+                "key": "nifty",
+                "kind": "nifty options",
+                "open": int(bool(falls or rises)),
+                "margin": own["margin_used"],
+                "pnl": own["total_pnl"],
+            }
+        )
     day = last or now.date()
     stocks: dict[str, list[tuple[str, str, futures.Position | options.Position]]] = {}
     for item in held:
@@ -165,7 +181,9 @@ def page(
     def all_at_once(
         move: float | None, parts: list[futures.Position | options.Position] = now_held
     ) -> int:
-        return round(sum(_loss(p, -_side(p) * WIDE if move is None else move, day) for p in parts))
+        index = min(falls, rises) if move is None else falls if move < 0 else rises
+        ours = (_loss(p, -_side(p) * WIDE if move is None else move, day) for p in parts)
+        return round(sum(ours) + index)
 
     bets = {(p.symbol, _side(p)) for _, _, p in held}
     return {
@@ -175,6 +193,7 @@ def page(
         "accounts": accounts,
         "trades": len(held),
         "different": len(bets),
+        "nifty": {"falls": round(falls), "rises": round(rises)} if falls or rises else None,
         "margin": round(sum(a["margin"] for a in accounts)),
         "pnl": round(sum(a["pnl"] for a in accounts)),
         "one_stock_pct": round(100 * MOVE),
