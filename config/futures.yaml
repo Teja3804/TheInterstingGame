@@ -503,6 +503,7 @@ events:
 # first trade of the day. Independent of the futures accounts: own money, own limits.
 options:
   enabled: true
+  new_trades: false            # the owner's decision of 1 Jan 2027: open trades run off, nothing new is sold
   account_key: IN-options-20L
   capital: 2000000
   margin_cap: 2000000          # never more margin than this, nor than the account is still worth
@@ -524,6 +525,37 @@ options:
     stamp_buy_pct: 0.003
     gst_pct: 18
     per_order: 20
+
+# One PAPER account on Nifty options (since 2 Jan 2027, instead of the stock options above). It sells a call
+# and a put the afternoon before a weekly expiry when they are dear. Tests: docs/FUTURES_PLAN.md.
+nifty_options:
+  enabled: true
+  account_key: IN-nifty-options-50L
+  capital: 5000000
+  margin_cap: 3000000          # the owner's limit: 20 to 30 lakh in use, the rest is backup
+  lots: 15                     # fewer when the margin limit is reached first
+  lot_size: 65                 # NSE, as of January 2027
+  strike_step: 50
+  distance: 100                # points from the at-the-money strike, each side
+  protect_pct: 3.0             # the call and put bought this far away
+  sell_from: 1.0               # D: what option prices expect against what past swings suggest
+  keep_from: 0.8               # the next morning, or out
+  shift_points: 150            # both sold strikes move when Nifty is this far from the centre
+  stop_pct: 0.4                # out for the day after losing this much of Nifty's value
+  check_at: "09:20"
+  close_at: "15:20"
+  last_shift_at: "15:15"
+  # Margin is an ESTIMATE: NSE's price scan for Nifty (9.3% on 31 Dec 2026), its exposure part on each sold
+  # option and the extra part on expiry day.
+  scan_pct: 9.3
+  volatility_step: 0.04
+  exposure_pct: 2.0
+  expiry_extra_pct: 2.0
+  # Estimated half gap between buyers and sellers: points, plus a share of the premium. Charges as above.
+  gap_points: 0.05
+  gap_share: 0.0025
+  # How a normal day's swings spread over its half hours (Nifty by the minute, 2017 to 2026).
+  day_profile: [0.187, 0.103, 0.075, 0.058, 0.053, 0.051, 0.054, 0.057, 0.066, 0.075, 0.088, 0.103, 0.032]
 
 # The daily AI lab under this plan: free models propose long/short ideas from these families.
 lab:

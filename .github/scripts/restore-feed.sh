@@ -18,6 +18,10 @@ if [ "$state" = present ]; then
   for name in option-prices.parquet option-tests.json; do
     git show "FETCH_HEAD:$name" > "data/$name" 2>/dev/null || rm -f "data/$name"
   done
+  # For the account on Nifty options: Nifty's daily swings since 2017 and its past test.
+  for name in nifty-swings.parquet nifty-option-tests.json; do
+    git show "FETCH_HEAD:$name" > "data/$name" 2>/dev/null || rm -f "data/$name"
+  done
   echo "restored the nightly ranking ($(du -h data/futures-model.json | cut -f1))"
 else
   echo "no nightly ranking yet"

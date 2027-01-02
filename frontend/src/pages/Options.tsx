@@ -1,4 +1,4 @@
-// "Options": four PAPER accounts that sell options on the best and worst ranked stocks, one per ranking.
+// "Options": the PAPER account on Nifty options, and below it the four earlier ones on ranked stocks.
 // Display only: every figure comes from the backend (options.json).
 import { useState } from "react";
 import {
@@ -10,6 +10,7 @@ import {
   type OptionPosition,
 } from "../api";
 import { BacktestTag, Gauge, Section, signed, Stat } from "../components/bits";
+import { NiftyAccount } from "../components/NiftyAccount";
 import { formatDate, formatInstant, formatNumber, signClass } from "../format";
 import { useLoad } from "../useLoad";
 import { exact, inr, name, PaperTag, tone } from "./Futures";
@@ -208,7 +209,7 @@ function OpenTrades({ rows }: { rows: OptionPosition[] }) {
 }
 
 function Orders({ rows, next, zone }: { rows: OptionOrder[]; next?: string | null; zone: string }) {
-  if (rows.length === 0) return <p className="notice">None. New ones come after tonight&apos;s ranking.</p>;
+  if (rows.length === 0) return <p className="notice">None.</p>;
   return (
     <div className="table-scroll stack">
       <table>
@@ -355,9 +356,7 @@ function Account({ data, zone }: { data: OptionAccount; zone: string }) {
   if (!a) {
     return (
       <Section title={NAMES[data.key]} aside={<PaperTag />}>
-        <p className="notice">
-          Not open yet. It opens after the next evening ranking, with its first orders for the morning after.
-        </p>
+        <p className="notice">Not open.</p>
         <ul className="findings">
           {data.rules.map((rule) => (
             <li key={rule}>{rule}</li>
@@ -479,30 +478,21 @@ function Account({ data, zone }: { data: OptionAccount; zone: string }) {
   );
 }
 
-export function Options({ zone }: { zone: string }) {
-  const load = useLoad(screens.options, "options");
+/** The four accounts on ranked stocks: their open trades run off, nothing new is sold. */
+function StockAccounts({ accounts, zone }: { accounts: OptionAccount[]; zone: string }) {
   const [tab, setTab] = useState<"compare" | OptionAccountKey>("compare");
-  if (load.error) return <p className="notice notice-error">Not available: {load.error}</p>;
-  if (!load.data) return <p className="notice">Loading the option accounts…</p>;
-  const { accounts } = load.data;
   const one = accounts.find((x) => x.key === tab);
-  const waiting = accounts.length > 0 && accounts.every((x) => !x.account);
+  const open = accounts.reduce((n, x) => n + (x.positions?.length ?? 0), 0);
   return (
-    <>
-      <Section title="Selling options on ranked stocks" aside={<PaperTag />}>
-        <p>
-          Four ₹20 lakh paper accounts, separate from the futures ones. Each follows one of our four rankings:
-          it sells a put on the best stocks and a call on the worst, keeps the premium as time passes, and
-          buys the option back when the stock loses its place.
-        </p>
-        {waiting && (
-          <p className="notice">
-            They open after the next evening ranking (about 7 to 8 PM India time), with orders for the morning
-            after.
-          </p>
-        )}
-      </Section>
-      <div className="subtabs" role="tablist" aria-label="Option accounts">
+    <details className="old-accounts">
+      <summary>
+        Stock options: the four earlier accounts, {open ? `${open} trades still open` : "all closed"}
+      </summary>
+      <p>
+        These sold options on our best and worst ranked stocks. Since 2 January 2027 they sell nothing new.
+        What is open is bought back by their usual rules.
+      </p>
+      <div className="subtabs" role="tablist" aria-label="Stock option accounts">
         {(["compare", ...accounts.map((x) => x.key)] as const).map((key) => (
           <button
             key={key}
@@ -517,6 +507,19 @@ export function Options({ zone }: { zone: string }) {
         ))}
       </div>
       {one ? <Account key={one.key} data={one} zone={zone} /> : <Compare accounts={accounts} />}
+    </details>
+  );
+}
+
+export function Options({ zone }: { zone: string }) {
+  const load = useLoad(screens.options, "options");
+  if (load.error) return <p className="notice notice-error">Not available: {load.error}</p>;
+  if (!load.data) return <p className="notice">Loading the option accounts…</p>;
+  const { nifty, accounts } = load.data;
+  return (
+    <>
+      {nifty && <NiftyAccount data={nifty} zone={zone} />}
+      {accounts.length > 0 && <StockAccounts accounts={accounts} zone={zone} />}
     </>
   );
 }

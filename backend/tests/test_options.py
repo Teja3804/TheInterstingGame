@@ -371,7 +371,9 @@ def seller(
     ranking = FuturesService(settings, research=None)  # type: ignore[arg-type]
     db_engine = create_engine("sqlite://")
     Base.metadata.create_all(db_engine)
-    return options.OptionsService(settings, ranking, "plain"), tmp_path / "data", db_engine
+    service = options.OptionsService(settings, ranking, "plain")
+    service.rules = replace(service.rules, new_trades=True)  # switched off in the real settings
+    return service, tmp_path / "data", db_engine
 
 
 BEST = {"SBIN.NS": 0.99, "TCS.NS": 0.01, "ITC.NS": 0.5, "INFY.NS": 0.5}

@@ -7,11 +7,13 @@ from functools import lru_cache
 from app.config import Settings, get_settings
 from app.db import get_session_factory
 from app.providers.base import MarketDataProvider
+from app.providers.nse_intraday import NseIntraday
 from app.providers.nse_live import NseLive
 from app.providers.yfinance_provider import YFinanceProvider
 from app.services.analysis import AnalysisService
 from app.services.futures import FuturesService
 from app.services.ingestion import IngestionService
+from app.services.nifty_options import NiftyOptionsService
 from app.services.options import OptionsService
 from app.services.paper import PaperService, openrouter_reviewer
 from app.services.quotes import QuoteService, account_keys
@@ -124,6 +126,18 @@ def get_options() -> dict[str, OptionsService]:
         for name in account_keys(settings)
         if (ranking := rankings[name]) is not None
     }
+
+
+@lru_cache(maxsize=1)
+def get_nifty_options() -> NiftyOptionsService | None:
+    """The PAPER account on Nifty options."""
+    settings = get_settings()
+    plan = settings.futures
+    if get_futures() is None or plan is None or plan.options is None:
+        return None
+    if plan.nifty_options is None or not plan.nifty_options.enabled:
+        return None
+    return NiftyOptionsService(settings, NseIntraday())
 
 
 @lru_cache(maxsize=1)

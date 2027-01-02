@@ -58,6 +58,7 @@ class Rules:
     leave_days: int  # closed when fewer would be left
     least_contracts: int  # traded the evening before, or the strike is not used
     fees: om.OptionFees
+    new_trades: bool = True  # False: what is open runs off, nothing new is sold
 
 
 @dataclass
@@ -446,7 +447,7 @@ def decide(
                 reason,
             )  # fmt: skip
         )
-    if halted:
+    if halted or not rules.new_trades:
         return
     staying = {s for s in state.positions if s not in reasons}
     wanted = [(max(r, 1 - r), s, r) for s, r in ranks.items() if max(r, 1 - r) >= rules.enter_rank]

@@ -9,8 +9,8 @@ A paper-only trading system for Indian stock futures (US support is built but sw
    commodities, currencies and bonds, with the links that proved real.
 3. **Results & deals**: two more ₹50 lakh paper accounts, one beside each of the first two, whose rankings
    also read company results and block deals from NSE's public website; with a side-by-side comparison.
-4. **Options**: four ₹20 lakh paper accounts, one per ranking, that sell a put on the best and a call on the
-   worst ranked stocks.
+4. **Options**: a ₹50 lakh paper account that sells a call and a put on Nifty the afternoon before its weekly
+   expiry, when they cost more than Nifty's swings justify. Four earlier accounts on stock options are running off.
 5. **Risk desk**: alerts, limits, the loss if every stop is hit, and the BACKTEST of the account's rules.
 6. **Exit analysis**: what closed trades did afterwards, compared with what replaced them.
 7. **Strategies**: tonight's ranking of about 150 stock futures, each stock's own rules, the live rules

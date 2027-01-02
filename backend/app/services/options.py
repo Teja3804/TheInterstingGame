@@ -21,6 +21,7 @@ from app.models import FuturesAccount, LiveFuture, LiveOption
 from app.services import option_prices
 from app.services.calendars import MarketCalendar
 from app.services.futures import FuturesService
+from app.services.nifty_options import NiftyOptionsService
 from app.services.quotes import account_keys, iso
 
 SHOWN_FILLS = 80
@@ -59,6 +60,7 @@ class OptionsService:
                 c.costs.gst_pct,
                 c.costs.per_order,
             ),
+            new_trades=c.new_trades,
         )
 
     def _calendar(self) -> MarketCalendar:
@@ -261,6 +263,7 @@ class OptionsService:
             "margin_cap": r.margin_cap,
             "month_loss_limit": r.month_loss_limit,
             "keep_rank": r.keep_rank,
+            "new_trades": r.new_trades,
             "rules": self.rule_lines(),
             "backtest": self._backtest(),
             "account": None,
@@ -449,9 +452,15 @@ class OptionsService:
             return None
 
 
-def page(services: Mapping[str, OptionsService], db: Session, now: dt.datetime) -> dict[str, Any]:
+def page(
+    services: Mapping[str, OptionsService],
+    db: Session,
+    now: dt.datetime,
+    nifty: NiftyOptionsService | None = None,
+) -> dict[str, Any]:
     return {
         "label": "PAPER",
         "generated_at_utc": iso(now),
+        "nifty": None if nifty is None else nifty.payload(db, now),
         "accounts": [s.payload(db, now) for s in services.values()],
     }

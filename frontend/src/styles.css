@@ -1186,3 +1186,68 @@ select {
     animation: none;
   }
 }
+
+/* Nifty options: the strikes of the open trade on a line */
+.ladder {
+  margin: 1.1rem 0 1.3rem;
+  padding: 0 6px;
+}
+
+.ladder-line {
+  position: relative;
+  height: 10px;
+  background: var(--line);
+}
+
+.ladder-line i,
+.ladder-line b {
+  position: absolute;
+  display: block;
+}
+
+.ladder-sold {
+  top: 0;
+  height: 100%;
+  background: var(--indigo);
+  opacity: 0.35;
+}
+
+.ladder-mark {
+  top: -5px;
+  width: 2px;
+  height: 20px;
+  margin-left: -1px;
+  background: var(--muted);
+}
+
+.ladder-mark.sold {
+  background: var(--indigo);
+}
+
+.ladder-now {
+  top: -4px;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  border: 3px solid var(--sheet);
+  border-radius: 50%;
+  background: var(--marigold);
+}
+
+.week {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.week:first-of-type {
+  border-top: 0;
+}
+
+.old-accounts {
+  margin-top: 1.5rem;
+}
+
+.old-accounts > summary {
+  padding: 0.9rem 0;
+  font-size: 1.15rem;
+}

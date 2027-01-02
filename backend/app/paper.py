@@ -16,7 +16,15 @@ import json
 import logging
 import sys
 
-from app.api.deps import get_events, get_futures, get_options, get_paper, get_riskdesk, get_world
+from app.api.deps import (
+    get_events,
+    get_futures,
+    get_nifty_options,
+    get_options,
+    get_paper,
+    get_riskdesk,
+    get_world,
+)
 from app.db import get_session_factory, init_db
 from app.services.calendars import utc_now
 
@@ -49,6 +57,9 @@ def main(argv: list[str] | None = None) -> int:
             report["options"] = {
                 name: account.update(db, utc_now()) for name, account in get_options().items()
             }
+            nifty = get_nifty_options()
+            if nifty is not None:
+                report["nifty_options"] = nifty.update(db, utc_now())
         print(json.dumps(report, indent=2))
         return 0
     if args[:1] == ["enter-at-close"]:
